@@ -1,0 +1,146 @@
+"""Load and validate independent case packs. No case-specific branches in engine."""
+import json
+import re
+from pathlib import Path
+
+
+class CaseError(ValueError):
+    pass
+
+
+def validate_case(case: dict) -> None:
+    required = ['id', 'version', 'title', 'summary', 'duration', 'tags', 'brief', 'actors', 'nodes',
+                'tools', 'start', 'sources', 'reviews', 'outcomes', 'adaptation', 'takeaways', 'global_actions']
+    for key in required:
+        if key not in case:
+            raise CaseError(f'案例缺少字段：{key}')
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,79}', case['id']):
+        raise CaseError('案例 id 只能使用小写字母、数字和短横线')
+    for key in ['actors', 'nodes', 'tools', 'outcomes']:
+        if not isinstance(case[key], dict) or not case[key]:
+            raise CaseError(f'{key} 必须为非空对象')
+    for key in ['tags', 'sources', 'reviews', 'takeaways', 'global_actions']:
+        if not isinstance(case[key], list) or not case[key]:
+            raise CaseError(f'{key} 必须为非空数组')
+    def need(value, keys, label):
+        if not isinstance(value, dict) or any(not value.get(k) for k in keys):
+            raise CaseError(f'{label} 缺少必需内容：{", ".join(keys)}')
+    for key, actor in case['actors'].items():
+        need(actor, ['name', 'role', 'initial', 'color'], f'角色 {key}')
+    for source in case['sources']:
+        need(source, ['title', 'url', 'date'], '来源')
+        if not source['url'].startswith(('https://', 'http://')):
+            raise CaseError('来源必须提供可访问的网页地址')
+    flags = set()
+    for key, tool in case['tools'].items():
+        need(tool, ['title', 'subtitle', 'icon', 'source_label', 'rows', 'finding', 'body'], f'工具 {key}')
+        flags.update(tool.get('sets', []))
+    for outcome in case['outcomes'].values():
+        need(outcome, ['title', 'summary'], '结局')
+        if 'verdict' in outcome and outcome['verdict'] not in ('success', 'failure'):
+            raise CaseError('结局 verdict 应为 success 或 failure')
+    for node in case['nodes'].values():
+        flags.update(node.get('sets', []))
+        for action in node.get('actions', []):
+            flags.update(action.get('sets', []))
+    for action in case['global_actions']:
+        flags.update(action.get('sets', []))
+    for key, tool in case['tools'].items():
+        if not set(tool.get('requires', [])) <= flags:
+            raise CaseError(f'工具 {key} 依赖了无法设置的标记')
+    def check_action(action):
+        need(action, ['id', 'target', 'label'], '动作')
+        if action['id'].startswith(('tool:', 'system:')):
+            raise CaseError('动作 id 使用了系统保留前缀')
+        if not set(action.get('requires', [])) <= flags:
+            raise CaseError(f'动作 {action["id"]} 依赖了无法设置的标记')
+    nodes, actors = case['nodes'], case['actors']
+    if case['start'] not in nodes:
+        raise CaseError('start 必须指向有效节点')
+    if not case['sources']:
+        raise CaseError('案例需要真实来源')
+    ids = set()
+    edges = {key: [] for key in nodes}
+    for key, node in nodes.items():
+        need(node, ['phase', 'actor', 'messages'], f'节点 {key}')
+        if 'scene' in node:
+            need(node['scene'], ['surface', 'channel', 'clock', 'chapter'], f'节点 {key} 的场景')
+            if node['scene']['surface'] not in {'incoming', 'call', 'sms_alert', 'sms', 'document', 'chat', 'handoff', 'form', 'receipt', 'permission', 'support', 'end'}:
+                raise CaseError(f'{key}: 不支持的场景界面')
+        if not isinstance(node['messages'], list) or not all(isinstance(m, str) and m.strip() for m in node['messages']):
+            raise CaseError(f'{key}: messages 必须为非空文本数组')
+        if node.get('outcome') and node['outcome'] not in case['outcomes']:
+            raise CaseError(f'{key}: 结局说明不存在')
+        if node.get('actor') not in actors:
+            raise CaseError(f'{key}: actor 不存在')
+        if not node.get('messages'):
+            raise CaseError(f'{key}: messages 不能为空')
+        if node.get('outcome') and node.get('actions'):
+            raise CaseError(f'{key}: 结局节点不能继续跳转')
+        if not node.get('outcome') and not node.get('actions'):
+            raise CaseError(f'{key}: 非结局节点必须提供动作')
+        for action in node.get('actions', []):
+            check_action(action)
+            if action['target'] not in nodes:
+                raise CaseError(f'{key}: 无效目标 {action["target"]}')
+            if action['id'] in ids or action['id'].startswith(('tool:', 'system:')):
+                raise CaseError(f'重复或保留的动作编号：{action["id"]}')
+            ids.add(action['id'])
+            edges[key].append(action['target'])
+    for action in case.get('global_actions', []):
+        check_action(action)
+        if action['id'] in ids or action['target'] not in nodes:
+            raise CaseError('全局动作重复或目标不存在')
+        ids.add(action['id'])
+        for key, node in nodes.items():
+            if not node.get('outcome'):
+                edges[key].append(action['target'])
+    stop = next((a for a in case['global_actions'] if a['id'] == 'stop'), None)
+    if not stop or stop.get('requires') or not nodes[stop['target']].get('outcome'):
+        raise CaseError('必须提供无前置条件、直达结局的全局 stop 动作')
+    reached, pending = set(), [case['start']]
+    while pending:
+        key = pending.pop()
+        if key not in reached:
+            reached.add(key)
+            pending.extend(edges[key])
+    if reached != set(nodes):
+        raise CaseError(f'存在不可达节点：{set(nodes) - reached}')
+    terminal = {k for k, n in nodes.items() if n.get('outcome')}
+    if not terminal:
+        raise CaseError('案例至少需要一个结局')
+    # Each node needs a structural route to an ending (conditions tested separately).
+    can_end = set(terminal)
+    while True:
+        expanded = can_end | {k for k, targets in edges.items() if any(t in can_end for t in targets)}
+        if expanded == can_end:
+            break
+        can_end = expanded
+    if can_end != set(nodes):
+        raise CaseError('存在无法到达结局的节点')
+    valid_events = ids | {f'tool:{k}' for k in case['tools']}
+    review_ids = set()
+    for rule in case['reviews']:
+        need(rule, ['id', 'title', 'body', 'mechanism', 'tone', 'when_any'], '复盘规则')
+        if rule['id'] in review_ids:
+            raise CaseError('复盘规则 id 重复')
+        review_ids.add(rule['id'])
+        if not set(rule.get('when_any', [])) <= valid_events:
+            raise CaseError(f'复盘规则 {rule["id"]} 引用了不存在的动作')
+
+
+def load_cases(directory: Path) -> dict:
+    cases = {}
+    for path in sorted(directory.glob('*/case.json')):
+        case = json.loads(path.read_text(encoding='utf-8'))
+        validate_case(case)
+        if case['id'] in cases:
+            raise CaseError(f'重复案例编号：{case["id"]}')
+        cases[case['id']] = case
+    if not cases:
+        raise CaseError('未找到案例包')
+    return cases
+
+
+def public_case(case: dict) -> dict:
+    return {key: case[key] for key in ['id', 'version', 'title', 'summary', 'duration', 'tags', 'brief']}

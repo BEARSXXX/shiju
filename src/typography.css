@@ -1,0 +1,100 @@
+/* Shared sizes for recurring UI roles. The bounds use rem so browser text preferences apply. */
+:root {
+  --type-caption: clamp(.9375rem, 1.15vw, 1.0625rem);
+  --type-label: clamp(1rem, 1.35vw, 1.1875rem);
+  --type-body: clamp(1.125rem, 1.5vw, 1.3125rem);
+  --type-section: clamp(1.5rem, 2vw, 1.875rem);
+}
+
+.home-kicker {
+  font-size: clamp(1.125rem, 1.55vw, 1.375rem);
+  color: #c3d5dc;
+  letter-spacing: .06em;
+}
+.home-intro p {
+  font-size: clamp(1.25rem, 1.85vw, 1.625rem);
+  line-height: 1.65;
+  color: #c4d4dc;
+}
+.story-section-title > span, .section-line h2 {
+  font-size: var(--type-section);
+  font-weight: 600;
+  line-height: 1.45;
+}
+.story-section-title { color: #e0ebef; }
+.home-index > span, .story-meta, .story-features span, .story-duration,
+.new-home-footer, .home-principles > div > span { font-size: var(--type-caption); color: #b7ccd4; }
+.story-section-title small, .home-index small { font-size: var(--type-caption); color: #a8c1cd; }
+.visual-chapter, .visual-time, .preview-device > span, .preview-caller p,
+.visual-message small, .brand small { font-size: .875rem; }
+.visual-message > div, .new-resume, .sidebar nav button { font-size: var(--type-label); }
+.visual-message small { color: #495746; }
+.story-description > p, .home-principles p {
+  font-size: var(--type-body);
+  color: #c2d3db;
+  line-height: 1.7;
+  max-width: none;
+}
+.home-principles h3 { font-size: clamp(1.25rem, 1.6vw, 1.5rem); color: #e2ecee; }
+.enter-story { font-size: var(--type-body); }
+.story-duration, .new-home-footer { flex-wrap: wrap; }
+.sidebar nav button { min-height: 44px; }
+.sidebar .nav-count { font-size: .875rem; }
+.brand small { letter-spacing: .14em; }
+
+/* Explanations, metadata and controls in the library, review and entry dialog. */
+.simple-heading p, .studio-callout p, .author-steps p, .developer-note p,
+.empty-state p, .modal > p, .review-hero > p, .insight p, .timeline-row p,
+.takeaway p, .event-dialogue p, .sources p { font-size: var(--type-body); line-height: 1.65; }
+.simple-heading p, .studio-callout p, .author-steps p, .developer-note p,
+.empty-state p, .modal > p, .consent-notes p { color: #455e70; }
+.page .eyebrow, .modal .eyebrow, .modal-foot, .tag, .tiny-tag, .validated,
+.health-title p, .health-metrics span, .large-count small, .section-line > span,
+.history-list p, .history-footnote, .outcome-tag, .event-kind, .timeline-index,
+.sources .measurement-note, .insight-label, .event-dialogue b, .event-dialogue small,
+.review-stats span, .developer-note code, .comparison span, .comparison small, .comparison p {
+  font-size: var(--type-caption);
+}
+.consent-notes p, .primary, .secondary, .replay-button, .sources a, .sources summary,
+.event-dialogue summary, .comparison b, .error-banner, .loading-page { font-size: var(--type-label); }
+.page .text-button { font-size: var(--type-label) !important; }
+.timeline-row h3, .history-list h3, .health-title h3, .author-steps h3,
+.insight h3 { font-size: var(--type-body); }
+.health-metrics, .review-toolbar { flex-wrap: wrap; }
+
+/* Small labels in the phone and surrounding scene. Message text has its own larger scale. */
+.world-nav button, .world-nav > span:nth-child(2), .scene-index, .call-source,
+.call-pickup button, .call-view > p, .os-apps > button, .notification-preview strong,
+.notification-preview p, .conversation-list b, .service-recent h3, .help-app h3,
+.history-transcript h3, .history-transcript p, .scene-overlay button { font-size: var(--type-label); }
+.simulation-label, .device-hint, .world-foot, .world-foot button, .world-caption > small,
+.branch-indicator, .branch-indicator small, .notification-preview small, .os-weather,
+.call-transcript small, .call-tools button, .thread-time, .phone-message small,
+.mobile-bar small, .portal-origin, .portal-category, .portal-foot, .receipt-status,
+.receipt-number, .conversation-list p, .conversation-list small, .service-greeting small,
+.service-greeting > span, .life-card > span, .service-recent p, .service-recent span,
+.service-tabs button, .account-profile p, .service-menu small, .account-note,
+.help-search, .help-app > p, .record-source, .notes-app small, .notes-app > span,
+.call-history-row p, .scene-overlay section > span, .contact-handoff p,
+.phone-error, .phone-loading, .tool-load-error p { font-size: var(--type-caption); }
+.support-entry { font-size: var(--type-label) !important; }
+.scene-overlay p { font-size: var(--type-body); }
+.scene-overlay section { max-height: 90dvh; overflow: auto; }
+.sms-arrival .arrival-sender, .inline-document b { font-size: var(--type-label); }
+
+@media (max-width: 680px) {
+  .home-intro p > span { display: inline-block; max-width: 100%; }
+  .home-principles > div { grid-template-columns: max-content 1fr; }
+  .new-home-footer { display: grid; gap: 4px; }
+  .story-duration { column-gap: 8px; }
+  .story-duration > span { margin-left: 0; }
+  .health-metrics { justify-content: flex-start; gap: 8px 18px; }
+}
+@media (max-width: 480px) {
+  .sidebar { flex-wrap: wrap; height: auto; gap: 4px 12px; padding-block: 8px !important; }
+  .sidebar nav { flex-wrap: wrap; }
+  .sidebar nav button { padding-inline: 6px; }
+  .world-nav > button { font-size: 1rem; }
+  .world-nav .simulation-label { font-size: .9375rem; }
+  .review-stats { flex-wrap: wrap; }
+}

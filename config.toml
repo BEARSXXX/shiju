@@ -1,0 +1,16 @@
+[server]
+host = "127.0.0.1"
+port = 18765
+database = "data/shiju.sqlite3"
+
+[dialogue]
+# scripted works completely offline. compatible enables an optional chat API.
+provider = "scripted"
+base_url = ""
+model = ""
+api_key_env = "SHIJU_MODEL_API_KEY"
+timeout_seconds = 6
+
+[training]
+max_free_messages = 20
+max_events = 150
