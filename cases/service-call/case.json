@@ -1,6 +1,6 @@
 {
   "id": "service-call",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "title": "取消之后",
   "summary": "下午 4:42。一通来电，说你有一笔尚未确认的续费。你只是想把这件小事处理完。",
   "duration": "建议预留 8–12 分钟",
@@ -199,8 +199,7 @@
       "phase": "服务通知",
       "actor": "service",
       "messages": [
-        "账户保障服务的周期提醒已送达。",
-        "你可以打开通知查看费用明细，也可以进入客服会话询问。"
+        "账户保障服务的周期提醒已送达。"
       ],
       "actions": [
         {
@@ -214,14 +213,28 @@
           "label": "进入客服会话，询问费用",
           "target": "explanation",
           "requires": []
+        },
+        {
+          "id": "ask_order_number",
+          "label": "向客服索要订单号",
+          "requires": [
+            "bill_checked"
+          ],
+          "target": "order_lookup"
         }
       ],
-      "reply": "你可以打开通知查看费用明细，也可以进入客服会话询问。",
+      "reply": "账户保障服务的周期提醒已送达。",
       "scene": {
         "surface": "sms",
         "channel": "sms",
         "clock": "16:46",
-        "chapter": "02 / 一项没印象的服务"
+        "chapter": "02 / 一项没印象的服务",
+        "quick_tools": [
+          {
+            "tool": "bill",
+            "label": "打开自己的账单"
+          }
+        ]
       },
       "sets": [
         "notice_received"
@@ -279,7 +292,7 @@
       "actor": "service",
       "messages": [
         "这项服务可能随早期账户权益一同开通，您不一定单独操作过。",
-        "目前通知的是下一周期。您可以先看看自己的服务列表，我这边可以协助登记处理意向。"
+        "通知上写的是下一周期的费用。"
       ],
       "actions": [
         {
@@ -301,9 +314,40 @@
           "label": "不需要，怎么取消？",
           "target": "handoff",
           "requires": []
+        },
+        {
+          "id": "ask_fee_terms",
+          "label": "这笔费用的书面依据呢？",
+          "target": "written"
         }
       ],
-      "reply": "目前通知的是下一周期。您可以先看看自己的服务列表，我这边可以协助登记处理意向。",
+      "reply": "通知上写的是下一周期的费用。",
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "clock": "16:48",
+        "chapter": "02 / 一项没印象的服务"
+      }
+    },
+    "order_lookup": {
+      "phase": "核对订单号",
+      "actor": "service",
+      "messages": [
+        "这份通知上没有关联的订单号。"
+      ],
+      "actions": [
+        {
+          "id": "order_basis",
+          "label": "那收费依据在哪里？",
+          "target": "written"
+        },
+        {
+          "id": "leave_no_order",
+          "label": "没有对应订单，先不处理",
+          "target": "stopped_end"
+        }
+      ],
+      "reply": "通知只列出了服务项目和费用，没有订单编号。",
       "scene": {
         "surface": "chat",
         "channel": "chat",
@@ -470,7 +514,13 @@
         "surface": "chat",
         "channel": "chat",
         "clock": "16:53",
-        "chapter": "03 / 换了一位联系人"
+        "chapter": "03 / 换了一位联系人",
+        "quick_tools": [
+          {
+            "tool": "friend",
+            "label": "问问小林"
+          }
+        ]
       }
     },
     "credentials": {
@@ -655,8 +705,7 @@
       "phase": "确认协助",
       "actor": "manager",
       "messages": [
-        "意向已经登记。下一步是确认临时协助，便于查看本次服务相关的页面。",
-        "您可以先打开申请说明，看看内容。"
+        "意向已经登记。下一步是确认临时协助，便于查看本次服务相关的页面。"
       ],
       "actions": [
         {
@@ -677,22 +726,32 @@
           "label": "具体能看到哪些内容？",
           "target": "permission_question",
           "requires": []
+        },
+        {
+          "id": "request_text_only",
+          "label": "只发文字说明给我",
+          "target": "alternative"
         }
       ],
-      "reply": "您可以先打开申请说明，看看内容。",
+      "reply": "意向已经登记。下一步是确认临时协助，便于查看本次服务相关的页面。",
       "scene": {
         "surface": "chat",
         "channel": "chat",
         "clock": "16:59",
-        "chapter": "04 / 一步接着一步"
+        "chapter": "04 / 一步接着一步",
+        "quick_tools": [
+          {
+            "tool": "official",
+            "label": "打开应用内帮助中心的说明"
+          }
+        ]
       }
     },
     "permission_question": {
       "phase": "询问范围",
       "actor": "manager",
       "messages": [
-        "申请里写的是查看本次服务相关的账户页面。",
-        "您可以先看说明，也可以暂停这条申请，等确认清楚以后再决定。"
+        "申请里写的是查看本次服务相关的账户页面。"
       ],
       "actions": [
         {
@@ -714,7 +773,7 @@
           "requires": []
         }
       ],
-      "reply": "您可以先看说明，也可以暂停这条申请，等确认清楚以后再决定。",
+      "reply": "申请里写的是查看本次服务相关的账户页面。",
       "scene": {
         "surface": "chat",
         "channel": "chat",
@@ -816,7 +875,7 @@
       "phase": "拒绝授权",
       "actor": "manager",
       "messages": [
-        "目前这条流程需要您确认协助方式。如果您不接受，可以先暂停，后续自行联系平台。"
+        "我这边只收到了这份协助申请，没有其他处理说明。"
       ],
       "actions": [
         {
@@ -832,7 +891,7 @@
           "requires": []
         }
       ],
-      "reply": "目前这条流程需要您确认协助方式。如果您不接受，可以先暂停，后续自行联系平台。",
+      "reply": "我这边只收到了这份协助申请，没有其他处理说明。",
       "scene": {
         "surface": "chat",
         "channel": "chat",
@@ -1225,9 +1284,21 @@
         "ignore_notice",
         "save_and_stop",
         "wait_basis",
-        "finish_verified"
+        "finish_verified",
+        "dismiss_sms",
+        "leave_no_order"
       ],
       "body": "结束联系阻止流程继续推进。有没有查明事实，需要结合实际资料查看记录，不把暂停直接判为核实成功。"
+    },
+    {
+      "id": "order_number",
+      "title": "你追问了这笔费用对应哪张订单",
+      "mechanism": "核对订单",
+      "tone": "positive",
+      "when_any": [
+        "ask_order_number"
+      ],
+      "body": "你先看了自己的账单，再向对方索要订单号。对方提供的通知里没有订单编号，未能把这笔费用和你的账户订单对应起来。"
     }
   ],
   "sources": [

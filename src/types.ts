@@ -4,7 +4,7 @@ export interface Actor { name: string; role: string; initial: string; color: str
 export interface ReviewActors { actors?: Record<string, Actor> }
 export interface Card { eyebrow: string; title: string; rows: { label: string; value: string }[]; note: string }
 export interface Message { id: string; role: 'actor' | 'user' | 'system'; text: string; actor: string | null; card: Card | null; at: string; channel?: string }
-export interface Scene { surface: string; channel: string; clock: string; chapter: string }
+export interface Scene { surface: string; channel: string; clock: string; chapter: string; quick_tools?: {tool: string; label: string}[] }
 export interface Action { id: string; label: string; kind?: string; confirm?: string }
 export interface Tool { id: string; title: string; subtitle: string; icon: string; viewed: boolean }
 export interface OpenedTool { title: string; source_label: string; finding: string; body: string; rows: { label: string; value: string }[] }

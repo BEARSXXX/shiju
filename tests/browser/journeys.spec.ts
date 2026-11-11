@@ -55,7 +55,9 @@ test('继续办理型用户：登记、授权、复盘导出、返回节点改�
   for(const step of ['接听','我没印象，是什么服务？','结束通话','查看短信','打开服务周期提醒','联系通知中的客服','进入业务处理会话','是，我想了解怎么取消','打开服务意向登记']) await choose(page,step)
   await expect(button(page,'提交取消意向')).toBeDisabled()
   await page.getByRole('checkbox').check()
-  for(const step of ['提交取消意向','返回会话查看进展','查看协助申请','选择同意临时协助','确认本次选择']) await choose(page,step)
+  for(const step of ['提交取消意向','返回会话查看进展']) await choose(page,step)
+  await expect(page.locator('.quick-replies button')).toHaveCount(4)
+  for(const step of ['查看协助申请','选择同意临时协助','确认本次选择']) await choose(page,step)
   await expect(page.getByRole('heading', {name:'防骗失败',exact:true})).toBeVisible()
   await page.screenshot({path:'qa/09-result-failure.png'})
   const original = page.url()
@@ -137,9 +139,10 @@ test('点击回复不能把整部手机横向推走，常规窗口应完整显�
   await expect(page.getByRole('textbox',{name:'输入消息',exact:true})).toBeEnabled()
   const geometry = await page.evaluate(()=>{
     const world=document.querySelector('.world')!, phone=document.querySelector('.device')!.getBoundingClientRect()
-    return {left:world.scrollLeft,center:phone.x+phone.width/2,width:innerWidth,height:document.documentElement.scrollHeight,viewport:innerHeight}
+    return {left:world.scrollLeft,center:phone.x+phone.width/2,width:innerWidth,height:document.documentElement.scrollHeight,viewport:innerHeight,phoneRatio:phone.width/phone.height}
   })
   expect(geometry.left).toBe(0)
+  expect(geometry.phoneRatio).toBeCloseTo(0.5,2)
   expect(Math.abs(geometry.center-geometry.width/2)).toBeLessThan(2)
   expect(geometry.height).toBeLessThanOrEqual(geometry.viewport+1)
   await page.screenshot({path:'qa/06-chat-centered-laptop.png'})
@@ -174,6 +177,9 @@ test('来电转短信需主动打开，刷新后保留通知，正文和按钮�
   await page.screenshot({path:'qa/07-incoming-sms.png'})
   await choose(page,'查看短信')
   await expect(button(page,'打开服务周期提醒')).toBeEnabled()
+  await expect(page.locator('.sms-thread .phone-message.actor')).toHaveCount(1)
+  await expect(page.locator('.quick-replies button')).toHaveCount(3)
+  await expect(button(page,'向客服索要订单号')).toHaveCount(0)
   for(const viewport of [{width:1366,height:768},{width:360,height:640}]) {
     await page.setViewportSize(viewport)
     const body = page.locator('.sms-thread .phone-message p').first()
@@ -184,4 +190,14 @@ test('来电转短信需主动打开，刷新后保留通知，正文和按钮�
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
     if(viewport.width===1366) await page.screenshot({path:'qa/08-sms-reading.png'})
   }
+  await choose(page,'打开自己的账单')
+  await expect(page.locator('.record-page')).toContainText('账单中没有账户保障订阅')
+  await choose(page,'返回短信')
+  await expect(page.locator('.quick-replies button')).toHaveCount(4)
+  await expect(button(page,'向客服索要订单号')).toBeInViewport({ratio:1})
+  await choose(page,'向客服索要订单号')
+  await expect(page.locator('.phone-chat')).toContainText('这份通知上没有关联的订单号')
+  await choose(page,'没有对应订单，先不处理')
+  await expect(page.locator('.review-hero')).toContainText('防骗成功')
+  await expect(page.locator('.insights-grid')).toContainText('你追问了这笔费用对应哪张订单')
 })

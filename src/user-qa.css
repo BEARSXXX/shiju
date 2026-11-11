@@ -7,9 +7,13 @@
 @media(min-width:481px) and (max-width:790px){.device{height:min(800px,calc(100dvh - 164px))}}
 @media(max-width:480px){.device{height:calc(100dvh - 32px);min-height:0}}
 
-/* Readable at normal browser zoom, including on a classroom projector. */
-@media (min-width: 791px) {
-  .device { width: clamp(420px, 35vw, 550px); }
+/* The framed phone follows its available height, even on a wide projector. */
+@media (min-width: 481px) {
+  .device {
+    width: auto;
+    aspect-ratio: 1 / 2;
+    margin-inline: auto;
+  }
 }
 .phone-screen {
   --message-size: clamp(18px, 1.5vw, 22px);

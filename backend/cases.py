@@ -73,6 +73,16 @@ def validate_case(case: dict) -> None:
         need(node, ['phase', 'actor', 'messages'], f'节点 {key}')
         if 'scene' in node:
             need(node['scene'], ['surface', 'channel', 'clock', 'chapter'], f'节点 {key} 的场景')
+            shortcuts = node['scene'].get('quick_tools', [])
+            if not isinstance(shortcuts, list):
+                raise CaseError(f'{key}: quick_tools 应为数组')
+            if shortcuts and node['scene']['surface'] not in ('sms', 'chat'):
+                raise CaseError(f'{key}: 资料快捷入口只用于短信和聊天')
+            for shortcut in shortcuts:
+                need(shortcut, ['tool', 'label'], f'{key} 的资料快捷入口')
+                if (not isinstance(shortcut['label'], str) or not isinstance(shortcut['tool'], str)
+                        or shortcut['tool'] not in case['tools']):
+                    raise CaseError(f'{key}: 请检查资料快捷入口的名称和工具编号')
             if node['scene']['surface'] not in {'incoming', 'call', 'sms_alert', 'sms', 'document', 'chat', 'handoff', 'form', 'receipt', 'permission', 'support', 'end'}:
                 raise CaseError(f'{key}: 不支持的场景界面')
         if not isinstance(node['messages'], list) or not all(isinstance(m, str) and m.strip() for m in node['messages']):
