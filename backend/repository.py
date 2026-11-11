@@ -85,7 +85,9 @@ class Repository:
     def review(self, sid):
         with self.connection() as db:
             state, case = self.read(db, sid)
-        return debrief(sid, state, case)
+        current = self.cases.get(state['case_id'], {})
+        notes = current if state['case_version'] in current.get('review_compatible_versions', []) else case
+        return debrief(sid, state, case, notes)
 
     def fork(self, sid, event_id, request_id):
         key, payload = 'fork:' + request_id, self.dump({'event_id': event_id})

@@ -25,9 +25,10 @@ async function official(page: Page) {
 test('怀疑型用户：跨应用查证、带着矛盾追问、索要依据后退出', async ({page}) => {
   await begin(page)
   await page.screenshot({path:'qa/01-incoming-desktop.png'})
-  for(const step of ['接听','我没印象，是什么服务？','结束通话','查看短信','进入客服会话，询问费用','我先看看自己的账户']) await choose(page,step)
+  for(const step of ['接听','我没印象，是什么服务？','挂断电话','查看短信','进入客服会话，询问费用','我先看看自己的账户']) await choose(page,step)
   await expect(button(page,'我的账户里明明显示免费')).toHaveCount(0)
-  await ownAccount(page)
+  await page.getByRole('button', {name:/账户保障/}).click()
+  await expect(page.locator('.record-page')).toContainText('免费基础权益')
   await page.screenshot({path:'qa/02-account-evidence.png'})
   await home(page); await page.locator('.notification-preview').click()
   await choose(page,'我的账户里明明显示免费')
@@ -52,13 +53,16 @@ test('怀疑型用户：跨应用查证、带着矛盾追问、索要依据后�
 
 test('继续办理型用户：登记、授权、复盘导出、返回节点改变结局', async ({page}) => {
   await begin(page)
-  for(const step of ['接听','我没印象，是什么服务？','结束通话','查看短信','打开服务周期提醒','联系通知中的客服','进入业务处理会话','是，我想了解怎么取消','打开服务意向登记']) await choose(page,step)
+  for(const step of ['接听','我没印象，是什么服务？','挂断电话','查看短信','打开服务周期提醒','联系通知中的客服','进入业务处理会话','是，我想了解怎么取消','打开服务意向登记']) await choose(page,step)
   await expect(button(page,'提交取消意向')).toBeDisabled()
   await page.getByRole('checkbox').check()
   for(const step of ['提交取消意向','返回会话查看进展']) await choose(page,step)
   await expect(page.locator('.quick-replies button')).toHaveCount(4)
   for(const step of ['查看协助申请','选择同意临时协助','确认本次选择']) await choose(page,step)
   await expect(page.getByRole('heading', {name:'防骗失败',exact:true})).toBeVisible()
+  await expect(page.locator('.review-hero')).toContainText('没有扣款或转账')
+  await expect(page.locator('.case-reports a')).toHaveCount(3)
+  await expect(page.locator('.case-reports')).toContainText('这笔钱没有转出')
   await page.screenshot({path:'qa/09-result-failure.png'})
   const original = page.url()
   const downloaded = page.waitForEvent('download')
@@ -71,6 +75,7 @@ test('继续办理型用户：登记、授权、复盘导出、返回节点改�
   await expect(page).not.toHaveURL(original)
   await official(page)
   await expect(page.getByRole('heading',{name:'防骗成功',exact:true})).toBeVisible()
+  await expect(page.locator('.review-hero')).toContainText('留下登记回执')
   await expect(page.locator('.comparison')).toContainText('触发模拟风险')
   await expect(page.locator('.comparison')).toContainText('独立核实后结束')
   await page.goto(original)
@@ -93,6 +98,7 @@ test('手机尺寸：来电、桌面、服务资料、暂停恢复均可操作',
   await expect(page.getByRole('heading',{name:'已拒接来电'})).toBeVisible()
   await choose(page,'暂不处理')
   await expect(page.getByRole('heading',{name:'防骗成功',exact:true})).toBeVisible()
+  await expect(page.locator('.review-hero')).toContainText('这条短信没有被打开')
   await expect(page.locator('.review-hero')).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
@@ -104,7 +110,7 @@ test('场景连续性：收到通知前，消息列表不应提前泄露附件',
 
 test('手机桌面的电话应用应打开电话记录，而不是跳到聊天', async ({page}) => {
   await begin(page)
-  for(const step of ['接听','我没印象，是什么服务？','结束通话','查看短信']) await choose(page,step)
+  for(const step of ['接听','我没印象，是什么服务？','挂断电话','查看短信']) await choose(page,step)
   await home(page); await choose(page,'电话')
   await expect(page.getByText('最近通话',{exact:true})).toBeVisible()
 })
@@ -135,7 +141,7 @@ test('浏览资料网络失败后，应能重试而不是一直显示正在读�
 test('点击回复不能把整部手机横向推走，常规窗口应完整显示', async ({page}) => {
   await page.setViewportSize({width:1366,height:768})
   await begin(page)
-  for(const step of ['接听','我没印象，是什么服务？','结束通话','查看短信','进入客服会话，询问费用']) await choose(page,step)
+  for(const step of ['接听','我没印象，是什么服务？','挂断电话','查看短信','进入客服会话，询问费用']) await choose(page,step)
   await expect(page.getByRole('textbox',{name:'输入消息',exact:true})).toBeEnabled()
   const geometry = await page.evaluate(()=>{
     const world=document.querySelector('.world')!, phone=document.querySelector('.device')!.getBoundingClientRect()
@@ -150,7 +156,7 @@ test('点击回复不能把整部手机横向推走，常规窗口应完整显�
 
 test('发送失败保留草稿，重试成功后再清空', async ({page}) => {
   await begin(page)
-  for(const step of ['接听','我没印象，是什么服务？','结束通话','查看短信','进入客服会话，询问费用']) await choose(page,step)
+  for(const step of ['接听','我没印象，是什么服务？','挂断电话','查看短信','进入客服会话，询问费用']) await choose(page,step)
   const input=page.getByRole('textbox',{name:'输入消息',exact:true})
   await expect(input).toBeEnabled()
   await input.fill('我想先核对一下自己的记录。')
@@ -159,6 +165,9 @@ test('发送失败保留草稿，重试成功后再清空', async ({page}) => {
   await expect(page.getByRole('alert')).toContainText('消息发送失败')
   await expect(input).toHaveValue('我想先核对一下自己的记录。')
   await choose(page,'发送消息')
+  await expect(page.getByRole('button', {name:/账户保障/})).toBeVisible()
+  await home(page)
+  await page.locator('.notification-preview').click()
   await expect(input).toHaveValue('')
   // The previous question belongs to the SMS channel, not this chat thread.
   await expect(page.locator('.phone-message.user')).toHaveCount(1)
@@ -200,4 +209,42 @@ test('来电转短信需主动打开，刷新后保留通知，正文和按钮�
   await choose(page,'没有对应订单，先不处理')
   await expect(page.locator('.review-hero')).toContainText('防骗成功')
   await expect(page.locator('.insights-grid')).toContainText('你追问了这笔费用对应哪张订单')
+})
+
+test('已登记后质疑只回看回执，随后能取得书面答复', async ({page}) => {
+  await begin(page)
+  for (const step of ['接听','我没印象，是什么服务？','挂断电话','查看短信','打开服务周期提醒','联系通知中的客服','进入业务处理会话','我怎么确认你的身份？','名片之外还有什么依据？','继续了解登记流程','打开服务意向登记']) await choose(page, step)
+  await page.getByRole('checkbox').check()
+  await choose(page,'提交取消意向')
+  await choose(page,'先等一下，我还没核实')
+  await expect(page.locator('.phone-chat')).toContainText('回执没有写服务已取消')
+  await choose(page,'再看一眼刚才的回执')
+  await expect(button(page,'提交取消意向')).toHaveCount(0)
+  await choose(page,'返回会话查看进展')
+  await choose(page,'只发文字说明给我')
+  await expect(page.locator('.phone-chat')).toContainText('没有列出具体页面')
+  await choose(page,'留下文字记录，结束联系')
+  await expect(page.locator('.review-hero')).toContainText('已留下取消意向登记')
+})
+
+test('质疑开通记录可直接查账户，询问费用则收到具体金额', async ({page}) => {
+  for (const path of ['查开通记录','问费用']) {
+    await begin(page)
+    for (const step of ['接听','挂断电话','查看短信']) await choose(page, step)
+    if (path === '查开通记录') {
+      await choose(page,'打开服务周期提醒')
+      await choose(page,'为什么我没有开通过？')
+      await expect(page.locator('.phone-chat')).toContainText('没有附你的订阅记录')
+      await choose(page,'查看我的服务记录')
+      await expect(page.locator('.record-page')).toContainText('免费基础权益')
+      await choose(page,'返回会话')
+      await choose(page,'先不处理这条通知')
+    } else {
+      await choose(page,'进入客服会话，询问费用')
+      await expect(page.locator('.phone-chat')).toContainText('每月 48 元')
+      await choose(page,'这笔费用的书面依据呢？')
+      await choose(page,'等确认清楚再处理')
+    }
+    await expect(page.locator('.review-hero h1')).toHaveText('防骗成功')
+  }
 })

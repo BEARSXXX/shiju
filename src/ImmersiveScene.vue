@@ -21,6 +21,7 @@ const toolBackLabel = computed(() => {
   if (previousPane.value !== 'story') return '返回应用'
   return surface.value === 'sms' ? '返回短信' : '返回会话'
 })
+const callReplies = computed(() => actions.value.filter(a => a.kind !== 'hangup'))
 const verified = computed(() => props.session.actions.find(a => a.id === 'verified_stop'))
 const messages = computed(() => props.session.messages.slice(0, visibleCount.value).filter(m => m.role !== 'system' && (m.channel || 'chat') === scene.value.channel))
 const notification = computed(() => props.session.messages.filter(m => m.channel === 'notification' && m.role === 'actor').at(-1))
@@ -51,7 +52,17 @@ watch(() => props.session.messages.length, (count, old) => {
   const reveal = () => { visibleCount.value++; void scrollChat(); if(visibleCount.value < count) timer=setTimeout(reveal,650); else typing.value=false }
   timer=setTimeout(reveal,350)
 })
-watch(() => scene.value.surface + props.session.phase, () => { pane.value='story'; selected.value=false; void scrollChat() })
+watch(() => [surface.value, props.session.phase], ([nextSurface, phase], previous) => {
+  if (previous && previous[0] === nextSurface && previous[1] === phase) return
+  if (props.session.scene?.entry_pane === 'services') {
+    serviceTab.value = 'mine'
+    pane.value = 'service'
+  } else {
+    pane.value = 'story'
+  }
+  selected.value = false
+  void scrollChat()
+}, {immediate:true})
 watch(pane, scrollChat)
 onUnmounted(() => clearTimeout(timer))
 function choose(a: Action) { if(a.confirm) consent.value=a; else emit('action',a.id) }
@@ -99,7 +110,7 @@ onUnmounted(() => window.removeEventListener('keydown',pauseKeys))
         <div class="call-view"><div class="call-source">{{surface==='incoming'?'来电':'通话中 · 文字字幕'}}</div><div class="caller-symbol"><Phone :size="36" :stroke-width="1.4"/></div><h2>澄云服务联络</h2><p>未存入通讯录</p><div v-if="surface==='incoming'" class="incoming-rings"><i></i><i></i><i></i></div>
           <div v-else class="call-transcript" ref="chat"><template v-if="captions"><div v-for="m in messages" :key="m.id" :class="m.role"><small>{{m.role==='user'?'你':'对方'}}</small><p>{{m.text}}</p></div><span v-if="typing" class="call-typing">···</span></template><p v-else class="caption-off">通话字幕已收起</p></div>
           <div v-if="surface==='incoming'" class="call-pickup"><button v-for="a in actions" :key="a.id" @click="choose(a)" :disabled="!ready" :class="a.id==='answer'?'answer':'decline'"><span><Phone v-if="a.id==='answer'" :size="28"/><PhoneOff v-else :size="28"/></span>{{a.label}}</button></div>
-          <template v-else><div class="call-choices"><button v-for="a in actions" :key="a.id" @click="choose(a)" :disabled="!ready">{{a.label}}<ArrowRight :size="15"/></button></div><div class="call-tools"><button @click="captions=!captions">{{captions?'收起字幕':'显示字幕'}}</button><button class="hangup" @click="hangUp" :disabled="busy" aria-label="挂断电话"><PhoneOff :size="24"/></button><button @click="pane='home'">手机桌面</button></div></template>
+          <template v-else><div class="call-choices"><button v-for="a in callReplies" :key="a.id" @click="choose(a)" :disabled="!ready">{{a.label}}<ArrowRight :size="15"/></button></div><div class="call-tools"><button @click="captions=!captions">{{captions?'收起字幕':'显示字幕'}}</button><button class="hangup" @click="hangUp" :disabled="busy" aria-label="挂断电话"><PhoneOff :size="24"/></button><button @click="pane='home'">手机桌面</button></div></template>
         </div>
       </template>
 
@@ -121,15 +132,15 @@ onUnmounted(() => window.removeEventListener('keydown',pauseKeys))
       <template v-else-if="pane==='story' && isPaper">
         <div class="mobile-bar"><button @click="pane='messages'" aria-label="返回消息"><ArrowLeft :size="21"/></button><span>{{surface==='document'?'服务通知':'业务处理'}}</span><MoreHorizontal :size="20"/></div>
         <div class="phone-scroll portal-page"><div class="portal-origin"><LockKeyhole :size="12"/> {{surface==='document'?'会话中的附件':'会话内业务页面'}}</div><div class="portal-logo"><Cloud :size="26"/><span>澄云服务</span></div>
-          <template v-if="surface==='receipt'"><div class="receipt-check"><Check :size="36"/></div><h2>意向已登记</h2><p>请返回当前会话，查看后续处理事项。</p><div class="receipt-status"><span>登记意向</span><i></i><span>继续确认</span><i></i><span>处理完成</span></div><div class="receipt-number">服务项目：账户保障服务<br>处理意向：不再保留</div></template>
+          <template v-if="surface==='receipt'"><div class="receipt-check"><Check :size="36"/></div><h2>意向已登记</h2><p>取消意向已提交，服务状态尚未变更。</p><div class="receipt-number">服务项目：账户保障服务<br>处理意向：不再保留</div></template>
           <template v-else><span class="portal-category">{{latestCard?.eyebrow}}</span><h2>{{latestCard?.title}}</h2><dl><div v-for="r in latestCard?.rows" :key="r.label"><dt>{{r.label}}</dt><dd>{{r.value}}</dd></div></dl><p class="portal-note">{{latestCard?.note}}</p><label v-if="surface==='form'" class="form-selection"><input type="checkbox" v-model="selected"/>我希望登记取消这项服务的意向</label></template>
-          <div class="portal-actions"><button v-for="(a,i) in actions" :key="a.id" @click="choose(a)" :disabled="!ready||(surface==='form'&&!selected)" :class="{primary:i===0}">{{a.label}}</button></div><span class="portal-foot">{{surface==='permission'?'模拟页面，不连接真实设备权限':'服务联络 · 业务处理'}}</span>
+          <div class="portal-actions"><button v-for="(a,i) in actions" :key="a.id" @click="choose(a)" :disabled="!ready||(surface==='form'&&!selected)" :class="{primary:i===0}">{{a.label}}</button></div>
         </div>
       </template>
 
       <template v-else-if="pane==='story'">
         <div class="mobile-bar" :class="{'sms-bar':surface==='sms'}"><button @click="pane='messages'" aria-label="返回会话列表"><ArrowLeft :size="21"/></button><div><b>{{surface==='sms'?'澄云服务联络':actor?.name}}</b><small>{{surface==='sms'?'短信':surface==='support'?'澄云生活 · 应用内':'消息'}}</small></div><MoreHorizontal :size="21"/></div>
-        <div class="phone-chat" :class="{'sms-thread':surface==='sms'}" ref="chat"><div class="thread-time">周二 {{scene.clock}}</div><div v-if="surface==='handoff'" class="contact-handoff"><span class="app-icon blue"><MessageCircle/></span><b>业务处理 · 周先生</b><p>陈先生向你分享了一个联系人</p></div><div v-for="m in messages" :key="m.id" :class="['phone-message',m.role]"><span v-if="m.role==='actor' && surface!=='sms'" class="phone-avatar" :style="{background:session.actors[m.actor!]?.color}">{{session.actors[m.actor!]?.initial}}</span><div><small v-if="m.role==='actor' && surface!=='sms'">{{session.actors[m.actor!]?.name}}</small><p>{{m.text}}</p><div v-if="m.card" class="inline-document"><FileText :size="21"/><b>{{m.card.title}}</b><span v-for="r in m.card.rows" :key="r.label">{{r.label}}：{{r.value}}</span></div></div></div><div v-if="typing||busy" class="phone-typing"><i></i><i></i><i></i></div></div>
+        <div class="phone-chat" :class="{'sms-thread':surface==='sms'}" ref="chat"><div class="thread-time">周二 {{scene.clock}}</div><div v-if="surface==='handoff'" class="contact-handoff"><span class="app-icon blue"><MessageCircle/></span><b>业务处理 · 周先生</b></div><div v-for="m in messages" :key="m.id" :class="['phone-message',m.role]"><span v-if="m.role==='actor' && surface!=='sms'" class="phone-avatar" :style="{background:session.actors[m.actor!]?.color}">{{session.actors[m.actor!]?.initial}}</span><div><small v-if="m.role==='actor' && surface!=='sms'">{{session.actors[m.actor!]?.name}}</small><p>{{m.text}}</p><div v-if="m.card" class="inline-document"><FileText :size="21"/><b>{{m.card.title}}</b><span v-for="r in m.card.rows" :key="r.label">{{r.label}}：{{r.value}}</span></div></div></div><div v-if="typing||busy" class="phone-typing"><i></i><i></i><i></i></div></div>
         <div class="reply-tray"><div class="quick-replies"><button v-for="a in actions" :key="a.id" @click="choose(a)" :disabled="!ready">{{a.label}}<ChevronRight :size="14"/></button><button v-for="choice in toolChoices" :key="choice.tool" @click="openTool(choice.tool,'story')" :disabled="!ready">{{choice.label}}<ChevronRight :size="14"/></button></div><form v-if="!['handoff','sms'].includes(surface)" @submit.prevent="send" class="phone-composer"><input v-model="draft" maxlength="400" placeholder="输入消息…" aria-label="输入消息" :disabled="!ready"/><button :disabled="!draft.trim()||!ready" aria-label="发送消息"><ArrowRight :size="19"/></button></form></div>
       </template>
 

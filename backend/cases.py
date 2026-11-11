@@ -155,6 +155,11 @@ def validate_case(case: dict) -> None:
     if can_end != set(nodes):
         raise CaseError('存在无法到达结局的节点')
     valid_events = ids | {f'tool:{k}' for k in case['tools']}
+    for outcome in case['outcomes'].values():
+        for rule in outcome.get('consequence_rules', []):
+            need(rule, ['when_any', 'text'], '后果规则')
+            if not isinstance(rule['when_any'], list) or not set(rule['when_any']) <= valid_events:
+                raise CaseError('后果规则必须引用有效的操作')
     review_ids = set()
     for rule in case['reviews']:
         need(rule, ['id', 'title', 'body', 'mechanism', 'tone', 'when_any'], '复盘规则')

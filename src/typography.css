@@ -6,6 +6,25 @@
   --type-section: clamp(1.5rem, 2vw, 1.875rem);
 }
 
+.review-effect {
+  display: inline-block; margin-inline-end: .55em; padding: .05em .4em;
+  border: 1px solid currentColor; border-radius: 4px; font-size: var(--type-caption); font-weight: 600;
+}
+.case-reports { margin-block: 30px; }
+.case-reports h2 { margin: 0 0 12px; color: #2a4051; font-size: var(--type-section); }
+.case-reports ul {
+  margin: 0; padding: 0; list-style: none; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 14px;
+}
+.case-reports li {
+  padding: 18px; background: white; border: 1px solid #dce4e9; border-radius: 10px;
+  display: flex; flex-direction: column; align-items: flex-start;
+}
+.case-reports h3 { margin: 0; color: #294353; font-size: var(--type-body); line-height: 1.45; }
+.case-reports p { margin: 10px 0 14px; color: #445b6a; font-size: var(--type-label); line-height: 1.6; }
+.case-reports a { margin-top: auto; color: #315f78; font-size: var(--type-caption); text-decoration: underline; }
+.case-reports a svg { vertical-align: middle; }
+
 .home-kicker {
   font-size: clamp(1.125rem, 1.55vw, 1.375rem);
   color: #c3d5dc;

@@ -314,3 +314,27 @@ def test_case_rejects_ambiguous_or_operational_typed_routes():
     action['target'] = 'risk_end'
     with pytest.raises(CaseError, match='无操作效果'):
         validate_case(case)
+
+
+def test_compatible_debrief_adds_notes_without_rewriting_saved_history(tmp_path):
+    pack = json.loads((ROOT / 'cases/service-call/case.json').read_text(encoding='utf-8'))
+    pack['version'] = '2.4.0'
+    pack.pop('review_compatible_versions')
+    pack['sources'] = [dict(title='旧版案例来源', url=pack['sources'][0]['url'], date='2024-06-07')]
+    for outcome in pack['outcomes'].values():
+        outcome.pop('consequence', None)
+        outcome.pop('consequence_rules', None)
+    directory = tmp_path / 'old' / pack['id']
+    directory.mkdir(parents=True)
+    (directory / 'case.json').write_text(json.dumps(pack), encoding='utf-8')
+    database = tmp_path / 'history.sqlite3'
+    old = TestClient(create_app(database, directory.parent))
+    s = act(old, start(old), 'decline_call').json()
+    s = act(old, s, 'ignore_notice').json()
+    path = f"/api/sessions/{s['id']}/review"
+    original = old.get(path).json()
+    updated = TestClient(create_app(database)).get(path).json()
+    assert updated['events'] == original['events'] and updated['sources'] == original['sources']
+    assert updated['case_version'] == '2.4.0' and updated['verdict'] == original['verdict']
+    assert '短信没有被打开' in updated['consequence'] and len(updated['related_cases']) == 3
+    assert updated['notes_version'] != updated['case_version']

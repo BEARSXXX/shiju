@@ -144,7 +144,7 @@ def public_state(session_id: str, state: dict, case: dict) -> dict:
     }
 
 
-def debrief(session_id: str, state: dict, case: dict) -> dict:
+def debrief(session_id: str, state: dict, case: dict, notes: dict | None = None) -> dict:
     if state['status'] != 'completed':
         raise ActionError('结束演练后才会揭示复盘。')
     events = state['events']
@@ -156,10 +156,22 @@ def debrief(session_id: str, state: dict, case: dict) -> dict:
                 'event_ids': [e['id'] for e in evidence], 'message_ids': [m for e in evidence for m in e['message_ids']],
             })
     outcome = case['outcomes'][state['outcome']]
+    # Historical paths and verdicts stay pinned; compatible editions may add educational notes.
+    notes = notes or case
+    outcome_notes = notes['outcomes'].get(state['outcome'], outcome)
+    actions_taken = {e['action_id'] for e in events}
+    consequence = next(
+        (rule['text'] for rule in outcome_notes.get('consequence_rules', [])
+         if actions_taken.intersection(rule['when_any'])),
+        outcome_notes.get('consequence'),
+    )
     return {
         'id': session_id, 'title': case['title'], 'case_version': state['case_version'],
         'outcome': state['outcome'], 'verdict': outcome_verdict(case, state['outcome']),
         'headline': outcome['title'], 'summary': outcome['summary'],
+        'consequence': consequence,
+        'related_cases': [source for source in notes['sources'] if source.get('example_title')],
+        'notes_version': notes['version'],
         'insights': insights, 'sources': case['sources'], 'adaptation': case['adaptation'],
         'takeaways': case['takeaways'], 'parent_id': state.get('parent_id'),
         'events': [{k: v for k, v in e.items() if k != 'before'} for e in events],

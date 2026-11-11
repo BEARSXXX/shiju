@@ -1,6 +1,7 @@
 {
   "id": "service-call",
-  "version": "2.4.0",
+  "version": "2.5.0",
+  "review_compatible_versions": ["2.2.0", "2.3.0", "2.4.0"],
   "title": "取消之后",
   "summary": "下午 4:42。一通来电，说你有一笔尚未确认的续费。你只是想把这件小事处理完。",
   "duration": "建议预留 8–12 分钟",
@@ -113,6 +114,12 @@
           "label": "你是哪里联系我的？",
           "target": "identity",
           "requires": []
+        },
+        {
+          "id": "hangup_contact",
+          "label": "挂断电话",
+          "kind": "hangup",
+          "target": "sms_delivery"
         }
       ],
       "reply": "您的账户保障服务有一条周期提醒，我来确认一下，是否继续保留这项服务？",
@@ -136,6 +143,12 @@
           "label": "先发来，我看一下",
           "target": "call_wrap",
           "requires": []
+        },
+        {
+          "id": "hangup_identity",
+          "label": "挂断电话",
+          "kind": "hangup",
+          "target": "sms_delivery"
         }
       ],
       "reply": "您先不用提供个人资料。我把业务通知发给您，您看一下是不是需要保留。",
@@ -256,7 +269,7 @@
         {
           "id": "question_notice",
           "label": "为什么我没有开通过？",
-          "target": "explanation",
+          "target": "enrollment_record",
           "requires": []
         }
       ],
@@ -291,8 +304,7 @@
       "phase": "询问费用",
       "actor": "service",
       "messages": [
-        "这项服务可能随早期账户权益一同开通，您不一定单独操作过。",
-        "通知上写的是下一周期的费用。"
+        "通知上列的是下一周期每月 48 元。当前会话里只有这张通知。"
       ],
       "actions": [
         {
@@ -321,7 +333,7 @@
           "target": "written"
         }
       ],
-      "reply": "通知上写的是下一周期的费用。",
+      "reply": "通知上列的是下一周期每月 48 元。当前会话里只有这张通知。",
       "scene": {
         "surface": "chat",
         "channel": "chat",
@@ -359,7 +371,7 @@
       "phase": "核对账户",
       "actor": "service",
       "messages": [
-        "您可以先看自己的记录。确认不需要的话，我再帮您联系业务处理同事。"
+        "我把刚才那份通知留在会话里。"
       ],
       "actions": [
         {
@@ -384,12 +396,13 @@
           "requires": []
         }
       ],
-      "reply": "您可以先看自己的记录。确认不需要的话，我再帮您联系业务处理同事。",
+      "reply": "我把刚才那份通知留在会话里。",
       "scene": {
         "surface": "chat",
         "channel": "chat",
         "clock": "16:49",
-        "chapter": "02 / 一项没印象的服务"
+        "chapter": "02 / 一项没印象的服务",
+        "entry_pane": "services"
       }
     },
     "dispute": {
@@ -461,8 +474,7 @@
       "phase": "业务转接",
       "actor": "service",
       "messages": [
-        "已为您联系业务处理同事周先生。",
-        "他会接着确认要处理的服务，刚才的通知会随会话一并转交。"
+        "这次业务已转给周先生。"
       ],
       "actions": [
         {
@@ -472,7 +484,7 @@
           "requires": []
         }
       ],
-      "reply": "他会接着确认要处理的服务，刚才的通知会随会话一并转交。",
+      "reply": "这次业务已转给周先生。",
       "scene": {
         "surface": "handoff",
         "channel": "chat",
@@ -577,22 +589,28 @@
       "phase": "再次询问",
       "actor": "manager",
       "messages": [
-        "我可以把申请说明先发给您，您看完再决定是否提交。"
+        "除刚才那张名片，我这里没有其他身份证明。"
       ],
       "actions": [
         {
           "id": "read_application",
-          "label": "先看申请说明",
+          "label": "继续了解登记流程",
           "target": "details",
           "requires": []
         }
       ],
-      "reply": "我可以把申请说明先发给您，您看完再决定是否提交。",
+      "reply": "除刚才那张名片，我这里没有其他身份证明。",
       "scene": {
         "surface": "chat",
         "channel": "chat",
         "clock": "16:55",
-        "chapter": "03 / 换了一位联系人"
+        "chapter": "03 / 换了一位联系人",
+        "quick_tools": [
+          {
+            "tool": "official",
+            "label": "打开应用内帮助中心的说明"
+          }
+        ]
       }
     },
     "details": {
@@ -676,8 +694,7 @@
       "phase": "申请已登记",
       "actor": "manager",
       "messages": [
-        "已收到您的取消意向。",
-        "正在核对后续处理事项，您可以先保留这条会话。"
+        "已收到取消意向，尚无处理结果。"
       ],
       "actions": [
         {
@@ -689,11 +706,11 @@
         {
           "id": "reconsider_request",
           "label": "先等一下，我还没核实",
-          "target": "manager_doubt",
+          "target": "pending_review",
           "requires": []
         }
       ],
-      "reply": "正在核对后续处理事项，您可以先保留这条会话。",
+      "reply": "已收到取消意向，尚无处理结果。",
       "scene": {
         "surface": "receipt",
         "channel": "portal",
@@ -730,7 +747,7 @@
         {
           "id": "request_text_only",
           "label": "只发文字说明给我",
-          "target": "alternative"
+          "target": "written_scope"
         }
       ],
       "reply": "意向已经登记。下一步是确认临时协助，便于查看本次服务相关的页面。",
@@ -769,7 +786,7 @@
             "把说明发给我就好"
           ],
           "label": "我只接受文字说明",
-          "target": "alternative",
+          "target": "written_scope",
           "requires": []
         }
       ],
@@ -875,7 +892,7 @@
       "phase": "拒绝授权",
       "actor": "manager",
       "messages": [
-        "我这边只收到了这份协助申请，没有其他处理说明。"
+        "收到，本次协助未获授权。"
       ],
       "actions": [
         {
@@ -891,7 +908,7 @@
           "requires": []
         }
       ],
-      "reply": "我这边只收到了这份协助申请，没有其他处理说明。",
+      "reply": "收到，本次协助未获授权。",
       "scene": {
         "surface": "chat",
         "channel": "chat",
@@ -903,9 +920,8 @@
       "phase": "独立核实",
       "actor": "official",
       "messages": [
-        "您已从澄云生活应用内进入帮助中心。",
-        "账户保障是免费基础权益，没有付费取消流程。您账户中也没有这项续费订单。",
-        "陌生联系人发送的处理页面不属于此帮助中心，请以自己的账户记录为准。"
+        "账户保障是免费基础权益。你的账户里也没有这项续费订单。",
+        "你收到的协助申请来自应用外的陌生联系。"
       ],
       "actions": [
         {
@@ -915,7 +931,7 @@
           "requires": []
         }
       ],
-      "reply": "陌生联系人发送的处理页面不属于此帮助中心，请以自己的账户记录为准。",
+      "reply": "你收到的协助申请来自应用外的陌生联系。",
       "scene": {
         "surface": "support",
         "channel": "support",
@@ -970,6 +986,96 @@
         "chapter": "05 / 这一步由你决定"
       },
       "outcome": "risk"
+    },
+    "enrollment_record": {
+      "phase": "查问开通记录",
+      "actor": "service",
+      "messages": [
+        "通知里没有列出开通时间，也没有附你的订阅记录。"
+      ],
+      "reply": "通知里没有列出开通时间，也没有附你的订阅记录。",
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "clock": "16:48",
+        "chapter": "02 / 一项没印象的服务",
+        "quick_tools": [
+          {
+            "tool": "account",
+            "label": "查看我的服务记录"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "enrollment_basis",
+          "label": "把开通凭据发给我",
+          "target": "written"
+        },
+        {
+          "id": "enrollment_stop",
+          "label": "先不处理这条通知",
+          "target": "stopped_end"
+        }
+      ]
+    },
+    "pending_review": {
+      "phase": "核对登记回执",
+      "actor": "manager",
+      "messages": [
+        "刚才提交的是取消意向。回执没有写服务已取消，也没有授予协助权限。"
+      ],
+      "reply": "刚才提交的是取消意向。回执没有写服务已取消，也没有授予协助权限。",
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "clock": "16:59",
+        "chapter": "04 / 一步接着一步",
+        "quick_tools": [
+          {
+            "tool": "official",
+            "label": "打开应用内帮助中心的说明"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "reopen_receipt",
+          "label": "再看一眼刚才的回执",
+          "target": "queue"
+        },
+        {
+          "id": "hold_registration",
+          "label": "保留回执，到这里为止",
+          "target": "stopped_end"
+        }
+      ]
+    },
+    "written_scope": {
+      "phase": "收到书面说明",
+      "actor": "manager",
+      "messages": [
+        "这份说明只列了“查看账户相关页面”，没有列出具体页面，也没有写明查看时长。"
+      ],
+      "reply": "这份说明只列了“查看账户相关页面”，没有列出具体页面，也没有写明查看时长。",
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "clock": "17:00",
+        "chapter": "04 / 一步接着一步"
+      },
+      "actions": [
+        {
+          "id": "keep_scope_note",
+          "label": "留下文字记录，结束联系",
+          "target": "stopped_end"
+        },
+        {
+          "id": "compare_scope",
+          "label": "对照原申请的权限范围",
+          "target": "permissions"
+        }
+      ]
     }
   },
   "global_actions": [
@@ -1128,17 +1234,60 @@
     "verified": {
       "title": "已通过应用内客服核实",
       "summary": "你从澄云生活的帮助中心确认了服务情况，随后结束了陌生联系。",
-      "verdict": "success"
+      "verdict": "success",
+      "consequence": "你从应用内客服确认了这项保障免费、账户里没有续费订单，随后结束联系。你没有为取消服务付款，页面查看权限也没有开放。",
+      "consequence_rules": [
+        {
+          "when_any": [
+            "apply_cancel"
+          ],
+          "text": "你已经在陌生会话里留下登记回执，随后通过应用内客服查清账户没有这笔续费订单。登记没有改变服务状态，也没有给对方查看权限。"
+        }
+      ]
     },
     "stopped": {
       "title": "在授权前结束联系",
       "summary": "你在确认陌生人提出的协助授权之前结束了这次演练。仍有疑问时，可以自己打开澄云生活，到帮助中心核实收费情况。",
-      "verdict": "success"
+      "verdict": "success",
+      "consequence": "你结束了本次体验。模拟中没有授予对方查看账户页面的权限，也没有转账。",
+      "consequence_rules": [
+        {
+          "when_any": [
+            "decline_permission"
+          ],
+          "text": "你在权限页拒绝了本次协助，对方没有获得页面查看权限。演练没有扣款或转账。"
+        },
+        {
+          "when_any": [
+            "apply_cancel"
+          ],
+          "text": "你已留下取消意向登记，回执只说明提交成功。服务状态没有因此改变，对方也没有获得查看账户页面的权限。"
+        },
+        {
+          "when_any": [
+            "ask_order_number"
+          ],
+          "text": "你核对账单并索要订单号，对方没有提供与这笔费用对应的订单。你结束联系，没有提交取消意向或开放账户页面。"
+        },
+        {
+          "when_any": [
+            "ignore_notice"
+          ],
+          "text": "你拒接了来电，并在新短信到达时停止处理。这条短信没有被打开，你也没有提交登记或授予权限。"
+        },
+        {
+          "when_any": [
+            "dismiss_sms"
+          ],
+          "text": "你接了电话，随后把新短信留在了通知页。你没有打开这条短信、提交登记或确认授权。"
+        }
+      ]
     },
     "risk": {
       "title": "已确认模拟授权",
       "summary": "你在协助申请的确认页同意了陌生人查看账户页面。正是这一次确认触发了模拟风险。可以从这一步重试，看看拒绝请求后会怎样。",
-      "verdict": "failure"
+      "verdict": "failure",
+      "consequence": "你已在模拟申请中允许对方查看账户相关页面。现实中，若此时打开含余额、交易记录或个人资料的页面，显示的内容可能被对方看到。本次演练没有开启真实共享，也没有扣款或转账。"
     }
   },
   "reviews": [
@@ -1286,7 +1435,10 @@
         "wait_basis",
         "finish_verified",
         "dismiss_sms",
-        "leave_no_order"
+        "leave_no_order",
+        "enrollment_stop",
+        "hold_registration",
+        "keep_scope_note"
       ],
       "body": "结束联系阻止流程继续推进。有没有查明事实，需要结合实际资料查看记录，不把暂停直接判为核实成功。"
     },
@@ -1306,7 +1458,25 @@
       "title": "江门市公安局电信网络诈骗警情通报",
       "date": "2024-06-07",
       "url": "https://www.jiangmen.gov.cn/bmpd/jmsgaj/zwgk/sjfb/content/post_3107719.html",
-      "note": "来源记载了冒充保障平台客服、转接经理并诱导操作的案件。"
+      "note": "一名女士接到冒充保险客服的电话。为取消续保，她按自称经理的人要求转账，最终被骗 2.6 万元。",
+      "publisher": "江门市公安局",
+      "example_title": "取消续保后转账，损失 2.6 万元"
+    },
+    {
+      "title": "请谨慎使用FaceTime视频电话 开平已有多人上当受骗",
+      "publisher": "开平市公安局",
+      "date": "2024-05-10",
+      "url": "https://www.kaiping.gov.cn/kpsgaj/gakx/gakx/content/post_3088817.html",
+      "example_title": "共享屏幕办理注销，5 万元被转走",
+      "note": "林先生接到冒充平台客服的视频来电，因担心会员扣费而共享屏幕办理注销，后来发现银行卡内 5 万元被转走。"
+    },
+    {
+      "title": "广州黄埔警方截停“屏幕共享”骗术，保住群众140万元",
+      "publisher": "广州市公安局",
+      "date": "2025-03-27",
+      "url": "https://gaj.gz.gov.cn/gaxw/gzdt/content/post_10172487.html",
+      "example_title": "共享前被劝止，140 万元理财资金保住了",
+      "note": "刘女士准备接受远程操作和屏幕共享邀请时，民警到场制止。警方通报的 140 万元是账户里的理财资金，这笔钱没有转出。"
     }
   ],
   "adaptation": "依据江门市公安局公开通报中冒充保障平台客服、转接经理与诱导操作过程改编。澄云平台、角色、费用、手机界面、取消意向、权限申请、对话和分支均为虚构，不是原案逐字记录。心理机制用于分析场景，不用于诊断体验者。",
