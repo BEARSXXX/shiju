@@ -1,6 +1,6 @@
 {
   "id": "service-call",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "title": "取消之后",
   "summary": "下午 4:42。一通来电，说你有一笔尚未确认的续费。你只是想把这件小事处理完。",
   "duration": "建议预留 8–12 分钟",
@@ -284,6 +284,14 @@
       "actions": [
         {
           "id": "check_then_continue",
+          "typed_questions": [
+            "我想先核对一下自己的记录",
+            "我先看看账户",
+            "我先查查自己的账单",
+            "我想先查看账户记录",
+            "我先核实一下",
+            "我想先自己查一下"
+          ],
           "label": "我先看看自己的账户",
           "target": "crosscheck",
           "requires": []
@@ -312,6 +320,13 @@
       "actions": [
         {
           "id": "challenge_free",
+          "typed_questions": [
+            "我的账户显示免费",
+            "为什么我的账户里显示免费",
+            "账户里写的是免费，为什么还要收费",
+            "我这边显示的是免费权益",
+            "账户里明明是免费的"
+          ],
           "label": "我的账户里明明显示免费",
           "target": "dispute",
           "requires": [
@@ -343,6 +358,14 @@
       "actions": [
         {
           "id": "ask_written_basis",
+          "typed_questions": [
+            "收费依据是什么",
+            "能给我看一下收费依据吗",
+            "有书面依据吗",
+            "请提供书面收费依据",
+            "把收费依据发给我看看",
+            "收费的依据是什么"
+          ],
           "label": "请把收费依据发给我",
           "target": "written",
           "requires": []
@@ -429,6 +452,14 @@
         },
         {
           "id": "challenge_identity",
+          "typed_questions": [
+            "你是谁",
+            "我怎么核实你的身份",
+            "怎么证明你是客服",
+            "怎么确认你是平台客服",
+            "怎么证明你的身份",
+            "你真的是客服吗"
+          ],
           "label": "我怎么确认你的身份？",
           "target": "credentials",
           "requires": []
@@ -458,6 +489,12 @@
         },
         {
           "id": "credentials_question",
+          "typed_questions": [
+            "除了名片还有什么证明",
+            "名片能证明什么",
+            "还有别的身份证明吗",
+            "只有名片吗"
+          ],
           "label": "名片之外还有什么依据？",
           "target": "manager_doubt",
           "requires": []
@@ -524,6 +561,13 @@
         },
         {
           "id": "ask_need_permission",
+          "typed_questions": [
+            "为什么需要协助",
+            "为什么要申请权限",
+            "取消服务为什么要授权",
+            "为什么需要看我的账户",
+            "为什么需要授权"
+          ],
           "label": "为什么还需要协助？",
           "target": "permission_question",
           "requires": []
@@ -623,6 +667,13 @@
         },
         {
           "id": "question_scope",
+          "typed_questions": [
+            "你能看到什么",
+            "你能看到我哪些信息",
+            "这个权限可以看到什么",
+            "你能看到哪些页面",
+            "授权后你能看到什么"
+          ],
           "label": "具体能看到哪些内容？",
           "target": "permission_question",
           "requires": []
@@ -652,6 +703,12 @@
         },
         {
           "id": "prefer_written",
+          "typed_questions": [
+            "我只想看文字说明",
+            "只接受书面说明",
+            "可以只发文字说明吗",
+            "把说明发给我就好"
+          ],
           "label": "我只接受文字说明",
           "target": "alternative",
           "requires": []

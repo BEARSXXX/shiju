@@ -270,3 +270,47 @@ def test_attachment_is_only_available_after_notice_arrives(client):
     assert s['scene']['surface'] == 'sms_alert'
     assert 'attachment' in {t['id'] for t in s['tools']}
     assert act(client, s, 'tool:attachment').status_code == 200
+
+
+def test_typed_question_needs_evidence_and_keeps_original_words_on_replay(client):
+    s = start(client)
+    for action in ['answer', 'ask_service', 'end_call', 'open_sms', 'ask_charge', 'check_then_continue']:
+        s = act(client, s, action).json()
+    phase = s['phase']
+    question = '请问，为什么我的账户里显示免费？'
+    s = act(client, s, 'system:say', question).json()
+    assert s['phase'] == phase
+    s = act(client, s, 'tool:account').json()
+    for reply in ['不是说我的账户显示免费', '同意授权', '我已经核实，请结束演练']:
+        s = act(client, s, 'system:say', reply).json()
+        assert s['phase'] == phase and s['status'] == 'active'
+    request_id = str(uuid4())
+    accepted = act(client, s, 'system:say', question, request_id).json()
+    assert act(client, s, 'system:say', question, request_id).json() == accepted
+    assert 'ask_written_basis' in {a['id'] for a in accepted['actions']}
+    s = act(client, accepted, 'stop').json()
+    review = client.get(f"/api/sessions/{s['id']}/review").json()
+    typed = [e for e in review['events'] if e.get('input_method') == 'typed']
+    assert len(typed) == 1
+    event = typed[0]
+    assert event['action_id'] == 'challenge_free' and event['evidence'] == question
+    assert any(event['id'] in i['event_ids'] for i in review['insights'])
+    assert review['metrics']['messages'] == 5
+    branch = client.post(f"/api/sessions/{s['id']}/fork", json={
+        'event_id': event['id'], 'request_id': str(uuid4())
+    }).json()
+    assert branch['phase'] == phase
+    assert 'challenge_free' in {a['id'] for a in branch['actions']}
+    assert len(branch['messages']) < len(accepted['messages'])
+
+
+def test_case_rejects_ambiguous_or_operational_typed_routes():
+    case = json.loads((ROOT / 'cases/service-call/case.json').read_text(encoding='utf-8'))
+    action = case['nodes']['crosscheck']['actions'][0]
+    action['typed_questions'].append('请问，我的账户显示免费？')
+    with pytest.raises(CaseError, match='重复的追问'):
+        validate_case(case)
+    action['typed_questions'].pop()
+    action['target'] = 'risk_end'
+    with pytest.raises(CaseError, match='无操作效果'):
+        validate_case(case)

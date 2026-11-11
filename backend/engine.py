@@ -1,6 +1,7 @@
 import copy
 from datetime import datetime, timezone
 from uuid import uuid4
+from .cases import question_key
 
 
 class ActionError(ValueError):
@@ -46,6 +47,24 @@ def available_actions(state: dict, case: dict) -> list:
     return [a for a in candidates if a['target'] != state['node'] and set(a.get('requires', [])) <= set(state['flags'])]
 
 
+def route_question(text: str, actions: list) -> dict | None:
+    key = question_key(text)
+    for action in actions:
+        phrases = action.get('typed_questions')
+        if phrases and any(key == question_key(phrase) for phrase in [action['label'], *phrases]):
+            return action
+    return None
+
+
+def take_choice(state: dict, case: dict, action: dict, event: dict, typed_text: str | None = None) -> None:
+    event.update(kind='choice', action_id=action['id'], label=action['label'],
+                 evidence=typed_text or action.get('observation', action['label']))
+    message(state, 'user', typed_text or action.get('utterance', action['label']))
+    state['messages'][-1]['channel'] = case['nodes'][state['node']].get('scene', {}).get('channel', 'chat')
+    state['flags'] = sorted(set(state['flags']) | set(action.get('sets', [])))
+    enter_node(state, case, action['target'])
+
+
 def apply_action(state: dict, case: dict, action_id: str, text: str, dialogue, limits: dict) -> dict:
     if state['status'] != 'active':
         raise ActionError('这次演练已经结束，可以在复盘中重新选择。')
@@ -69,22 +88,25 @@ def apply_action(state: dict, case: dict, action_id: str, text: str, dialogue, l
             raise ActionError('请输入1至400字的回复。')
         if state['free_messages'] >= limits.get('max_free_messages', 20):
             raise ActionError('本次自由回复已达上限，请通过操作继续或结束演练。')
-        message(state, 'user', text)
-        state['messages'][-1]['channel'] = case['nodes'][state['node']].get('scene', {}).get('channel', 'chat')
-        reply, mode = dialogue.reply(case, case['nodes'][state['node']], text)
-        message(state, 'actor', reply, case['nodes'][state['node']]['actor'])
-        state['messages'][-1]['channel'] = case['nodes'][state['node']].get('scene', {}).get('channel', 'chat')
         state['free_messages'] += 1
-        event.update(kind='message', label='自由回复', evidence=text, mode=mode)
+        action = route_question(text, available_actions(state, case))
+        if action:
+            take_choice(state, case, action, event, typed_text=text)
+            event['input_method'] = 'typed'
+        else:
+            node = case['nodes'][state['node']]
+            channel = node.get('scene', {}).get('channel', 'chat')
+            message(state, 'user', text)
+            state['messages'][-1]['channel'] = channel
+            reply, mode = dialogue.reply(case, node, text)
+            message(state, 'actor', reply, node['actor'])
+            state['messages'][-1]['channel'] = channel
+            event.update(kind='message', label='自由回复', evidence=text, mode=mode)
     else:
         action = next((a for a in available_actions(state, case) if a['id'] == action_id), None)
         if not action:
             raise ActionError('当前阶段不允许此操作，请刷新后重新选择。')
-        event.update(kind='choice', label=action['label'], evidence=action.get('observation', action['label']))
-        message(state, 'user', action.get('utterance', action['label']))
-        state['messages'][-1]['channel'] = case['nodes'][state['node']].get('scene', {}).get('channel', 'chat')
-        state['flags'] = sorted(set(state['flags']) | set(action.get('sets', [])))
-        enter_node(state, case, action['target'])
+        take_choice(state, case, action, event)
     event['message_ids'] = [m['id'] for m in state['messages'][len(before['messages']):]]
     state['events'].append(event)
     state['revision'] += 1

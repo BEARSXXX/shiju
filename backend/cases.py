@@ -1,11 +1,18 @@
 """Load and validate independent case packs. No case-specific branches in engine."""
 import json
 import re
+import unicodedata
 from pathlib import Path
 
 
 class CaseError(ValueError):
     pass
+
+
+def question_key(text: str) -> str:
+    text = re.sub(r'\s+', '', unicodedata.normalize('NFKC', text))
+    text = re.sub(r'^(?:我想问一下|我想问问|请问一下|请问)[,:、]*', '', text)
+    return text.rstrip('?!。.').casefold()
 
 
 def validate_case(case: dict) -> None:
@@ -62,6 +69,7 @@ def validate_case(case: dict) -> None:
     ids = set()
     edges = {key: [] for key in nodes}
     for key, node in nodes.items():
+        question_keys = set()
         need(node, ['phase', 'actor', 'messages'], f'节点 {key}')
         if 'scene' in node:
             need(node['scene'], ['surface', 'channel', 'clock', 'chapter'], f'节点 {key} 的场景')
@@ -83,12 +91,30 @@ def validate_case(case: dict) -> None:
             check_action(action)
             if action['target'] not in nodes:
                 raise CaseError(f'{key}: 无效目标 {action["target"]}')
+            if 'typed_questions' in action:
+                target = nodes[action['target']]
+                if (node.get('scene', {}).get('surface') != 'chat'
+                        or target.get('scene', {}).get('surface') != 'chat'
+                        or action.get('confirm') or action.get('sets') or target.get('sets') or target.get('outcome')):
+                    raise CaseError(f'{key}: 输入追问只能进入无操作效果的聊天节点')
+                phrases = action['typed_questions']
+                if not isinstance(phrases, list) or not phrases:
+                    raise CaseError(f'{key}: typed_questions 必须是非空文本数组')
+                for phrase in [action['label'], *phrases]:
+                    if not isinstance(phrase, str) or not question_key(phrase):
+                        raise CaseError(f'{key}: 追问表达不能为空')
+                    normalized = question_key(phrase)
+                    if normalized in question_keys:
+                        raise CaseError(f'{key}: 重复的追问表达 {phrase}')
+                    question_keys.add(normalized)
             if action['id'] in ids or action['id'].startswith(('tool:', 'system:')):
                 raise CaseError(f'重复或保留的动作编号：{action["id"]}')
             ids.add(action['id'])
             edges[key].append(action['target'])
     for action in case.get('global_actions', []):
         check_action(action)
+        if 'typed_questions' in action:
+            raise CaseError('输入追问只可配置在具体聊天节点')
         if action['id'] in ids or action['target'] not in nodes:
             raise CaseError('全局动作重复或目标不存在')
         ids.add(action['id'])
