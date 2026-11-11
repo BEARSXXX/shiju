@@ -18,6 +18,7 @@ Thumbs.db
 # Local development diary links to machine-specific QA output.
 /开发记录.md
 runtime.local.json
+/识局-课堂演示-Windows-x64.zip
 qa/*.png
 qa/*.json
 qa/*.sqlite3*
