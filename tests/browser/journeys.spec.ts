@@ -106,6 +106,30 @@ test('手机尺寸：来电、桌面、服务资料、暂停恢复均可操作',
 test('场景连续性：收到通知前，消息列表不应提前泄露附件', async ({page}) => {
   await begin(page); await home(page); await choose(page,'消息')
   await expect(page.getByRole('button',{name:/服务通知.*账户保障/})).toHaveCount(0)
+  await expect(page.locator('.conversation-list')).not.toContainText('澄云服务联络')
+})
+
+test('从客服聊天翻回原短信，返回后保留草稿和剧情进度', async ({page}) => {
+  await begin(page)
+  for (const step of ['接听', '挂断电话']) await choose(page, step)
+  await home(page)
+  await choose(page, '消息')
+  await choose(page, '澄云服务联络 · 短信')
+  await choose(page, '进入客服会话，询问费用')
+  const input = page.getByRole('textbox', {name:'输入消息', exact:true})
+  await input.fill('我想核对当时的通知')
+  const actions: string[] = []
+  page.on('request', req => { if (req.method() === 'POST' && req.url().endsWith('/actions')) actions.push(req.url()) })
+  await choose(page, '返回会话列表')
+  await choose(page, '澄云服务联络 · 短信')
+  await expect(page.locator('.phone-chat')).toContainText('账户保障服务的周期提醒已送达')
+  await expect(page.locator('.phone-chat')).not.toContainText('每月 48 元')
+  await expect(input).toHaveCount(0)
+  await choose(page, '返回会话列表')
+  await choose(page, '业务会话')
+  await expect(input).toHaveValue('我想核对当时的通知')
+  await expect(page.locator('.phone-chat')).toContainText('每月 48 元')
+  expect(actions).toHaveLength(0)
 })
 
 test('手机桌面的电话应用应打开电话记录，而不是跳到聊天', async ({page}) => {

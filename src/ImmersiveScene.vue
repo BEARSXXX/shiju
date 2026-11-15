@@ -4,7 +4,10 @@ import { ArrowLeft, ArrowRight, BatteryFull, Check, ChevronRight, Cloud, FileTex
 import type { Action, OpenedTool, Session } from './types'
 const props = defineProps<{ session: Session; busy: boolean; tool: OpenedTool | null; error: string }>()
 const emit = defineEmits<{ action: [id: string, text?: string]; leave: []; 'close-tool': [] }>()
-type Pane = 'story' | 'home' | 'messages' | 'service' | 'help' | 'tool' | 'notes' | 'calls'
+type Pane = 'story' | 'home' | 'messages' | 'thread' | 'service' | 'help' | 'tool' | 'notes' | 'calls'
+type ThreadChannel = 'sms' | 'chat'
+const archiveChannel = ref<ThreadChannel>('sms')
+const threadNames = {sms: '澄云服务联络 · 短信', chat: '业务会话'}
 const pane = ref<Pane>('story'), toolId = ref(''), previousPane = ref<Pane>('service'), draft = ref('')
 const pause = ref(false), consent = ref<Action | null>(null), captions = ref(true), serviceTab = ref('home')
 const chat = ref<HTMLElement | null>(null), visibleCount = ref(props.session.messages.length), typing = ref(false)
@@ -23,7 +26,23 @@ const toolBackLabel = computed(() => {
 })
 const callReplies = computed(() => actions.value.filter(a => a.kind !== 'hangup'))
 const verified = computed(() => props.session.actions.find(a => a.id === 'verified_stop'))
-const messages = computed(() => props.session.messages.slice(0, visibleCount.value).filter(m => m.role !== 'system' && (m.channel || 'chat') === scene.value.channel))
+const readingArchive = computed(() => pane.value === 'thread')
+const displayChannel = computed(() => readingArchive.value ? archiveChannel.value : scene.value.channel)
+const smsThread = computed(() => displayChannel.value === 'sms')
+const delivered = computed(() => props.session.messages.slice(0, visibleCount.value))
+const messages = computed(() => delivered.value.filter(m => m.role !== 'system' && (m.channel || 'chat') === displayChannel.value))
+const inbox = computed(() => {
+  const previews = new Map<ThreadChannel, string>()
+  for (const message of delivered.value) {
+    if (message.role !== 'actor') continue
+    const channel = message.channel === 'notification' ? 'sms' : message.channel || 'chat'
+    if (channel === 'sms' || channel === 'chat') {
+      previews.delete(channel)
+      previews.set(channel, message.text)
+    }
+  }
+  return [...previews].reverse()
+})
 const notification = computed(() => props.session.messages.filter(m => m.channel === 'notification' && m.role === 'actor').at(-1))
 const latestCard = computed(() => [...props.session.messages].reverse().find(m => m.card)?.card)
 const ready = computed(() => !props.busy && !typing.value)
@@ -74,6 +93,20 @@ function hangUp() {
 function openTool(id: string, from: Pane = 'service') { if(props.busy) return; toolId.value=id; previousPane.value=from; pane.value='tool'; emit('close-tool'); emit('action','tool:'+id) }
 function send() { if(draft.value.trim() && ready.value) { pendingDraft.value=draft.value; emit('action','system:say',draft.value) } }
 function toStory() { pane.value='story'; void scrollChat() }
+function openThread(channel: ThreadChannel) {
+  if (channel === 'sms' && surface.value === 'sms_alert') {
+    const read = actions.value.find(a => a.id === 'open_sms' || a.id === 'read_notice')
+    if (read) choose(read)
+    else toStory()
+    return
+  }
+  if (channel === scene.value.channel && !isPaper.value) {
+    toStory()
+    return
+  }
+  archiveChannel.value = channel
+  pane.value = 'thread'
+}
 function pauseKeys(e: KeyboardEvent) {
   if(!modalOpen.value) return
   if(e.key==='Escape') { pause.value=false; consent.value=null }
@@ -138,13 +171,24 @@ onUnmounted(() => window.removeEventListener('keydown',pauseKeys))
         </div>
       </template>
 
-      <template v-else-if="pane==='story'">
-        <div class="mobile-bar" :class="{'sms-bar':surface==='sms'}"><button @click="pane='messages'" aria-label="返回会话列表"><ArrowLeft :size="21"/></button><div><b>{{surface==='sms'?'澄云服务联络':actor?.name}}</b><small>{{surface==='sms'?'短信':surface==='support'?'澄云生活 · 应用内':'消息'}}</small></div><MoreHorizontal :size="21"/></div>
-        <div class="phone-chat" :class="{'sms-thread':surface==='sms'}" ref="chat"><div class="thread-time">周二 {{scene.clock}}</div><div v-if="surface==='handoff'" class="contact-handoff"><span class="app-icon blue"><MessageCircle/></span><b>业务处理 · 周先生</b></div><div v-for="m in messages" :key="m.id" :class="['phone-message',m.role]"><span v-if="m.role==='actor' && surface!=='sms'" class="phone-avatar" :style="{background:session.actors[m.actor!]?.color}">{{session.actors[m.actor!]?.initial}}</span><div><small v-if="m.role==='actor' && surface!=='sms'">{{session.actors[m.actor!]?.name}}</small><p>{{m.text}}</p><div v-if="m.card" class="inline-document"><FileText :size="21"/><b>{{m.card.title}}</b><span v-for="r in m.card.rows" :key="r.label">{{r.label}}：{{r.value}}</span></div></div></div><div v-if="typing||busy" class="phone-typing"><i></i><i></i><i></i></div></div>
-        <div class="reply-tray"><div class="quick-replies"><button v-for="a in actions" :key="a.id" @click="choose(a)" :disabled="!ready">{{a.label}}<ChevronRight :size="14"/></button><button v-for="choice in toolChoices" :key="choice.tool" @click="openTool(choice.tool,'story')" :disabled="!ready">{{choice.label}}<ChevronRight :size="14"/></button></div><form v-if="!['handoff','sms'].includes(surface)" @submit.prevent="send" class="phone-composer"><input v-model="draft" maxlength="400" placeholder="输入消息…" aria-label="输入消息" :disabled="!ready"/><button :disabled="!draft.trim()||!ready" aria-label="发送消息"><ArrowRight :size="19"/></button></form></div>
+      <template v-else-if="pane==='story' || readingArchive">
+        <div class="mobile-bar" :class="{'sms-bar':smsThread}"><button @click="pane='messages'" aria-label="返回会话列表"><ArrowLeft :size="21"/></button><div><b>{{smsThread?'澄云服务联络':readingArchive ? threadNames.chat : actor?.name}}</b><small>{{smsThread?'短信':surface==='support'?'澄云生活 · 应用内':'消息'}}</small></div><MoreHorizontal :size="21"/></div>
+        <div class="phone-chat" :class="{'sms-thread':smsThread}" ref="chat"><div v-if="!readingArchive" class="thread-time">周二 {{scene.clock}}</div><div v-if="!readingArchive && surface==='handoff'" class="contact-handoff"><span class="app-icon blue"><MessageCircle/></span><b>业务处理 · 周先生</b></div><div v-for="m in messages" :key="m.id" :class="['phone-message',m.role]"><span v-if="m.role==='actor' && !smsThread" class="phone-avatar" :style="{background:session.actors[m.actor!]?.color}">{{session.actors[m.actor!]?.initial}}</span><div><small v-if="m.role==='actor' && !smsThread">{{session.actors[m.actor!]?.name}}</small><p>{{m.text}}</p><div v-if="m.card" class="inline-document"><FileText :size="21"/><b>{{m.card.title}}</b><span v-for="r in m.card.rows" :key="r.label">{{r.label}}：{{r.value}}</span></div></div></div><div v-if="!readingArchive && (typing||busy)" class="phone-typing"><i></i><i></i><i></i></div></div>
+        <div v-if="!readingArchive" class="reply-tray"><div class="quick-replies"><button v-for="a in actions" :key="a.id" @click="choose(a)" :disabled="!ready">{{a.label}}<ChevronRight :size="14"/></button><button v-for="choice in toolChoices" :key="choice.tool" @click="openTool(choice.tool,'story')" :disabled="!ready">{{choice.label}}<ChevronRight :size="14"/></button></div><form v-if="!['handoff','sms'].includes(surface)" @submit.prevent="send" class="phone-composer"><input v-model="draft" maxlength="400" placeholder="输入消息…" aria-label="输入消息" :disabled="!ready"/><button :disabled="!draft.trim()||!ready" aria-label="发送消息"><ArrowRight :size="19"/></button></form></div>
       </template>
 
-      <template v-else-if="pane==='messages'"><div class="mobile-bar"><button @click="pane='home'" aria-label="返回桌面"><ArrowLeft :size="21"/></button><b>消息</b><MoreHorizontal :size="21"/></div><div class="conversation-list"><button @click="toStory"><span class="app-icon blue"><MessageCircle/></span><div><b>{{actor?.name || '服务联络'}}</b><p>{{session.messages.filter(m=>m.role==='actor').at(-1)?.text}}</p></div><small>{{scene.clock}}</small></button><button @click="openTool('friend','messages')" v-if="session.tools.some(t=>t.id==='friend')"><span class="friend-avatar">林</span><div><b>小林</b><p>晚点一起吃饭吗？</p></div><small>16:40</small></button><button v-if="session.tools.some(t=>t.id==='attachment')" @click="openTool('attachment','messages')"><span class="app-icon slate"><FileText/></span><div><b>服务通知</b><p>账户保障服务周期提醒</p></div><small>今天</small></button></div></template>
+      <template v-else-if="pane==='messages'">
+        <div class="mobile-bar"><button @click="pane='home'" aria-label="返回桌面"><ArrowLeft :size="21"/></button><b>消息</b><MoreHorizontal :size="21"/></div>
+        <div class="phone-scroll conversation-list">
+          <button v-for="[channel, preview] in inbox" :key="channel" :aria-label="threadNames[channel]" @click="openThread(channel)" :disabled="busy">
+            <span class="app-icon" :class="channel==='sms'?'green':'blue'"><MessageCircle/></span>
+            <div><b>{{threadNames[channel]}}</b><p>{{preview}}</p></div>
+          </button>
+          <button v-if="isPaper" @click="toStory"><span class="app-icon slate"><FileText/></span><div><b>返回当前办理页面</b><p>{{session.phase}}</p></div></button>
+          <button v-if="session.tools.some(t=>t.id==='friend')" @click="openTool('friend','messages')"><span class="friend-avatar">林</span><div><b>小林</b><p>晚点一起吃饭吗？</p></div><small>16:40</small></button>
+          <button v-if="session.tools.some(t=>t.id==='attachment')" @click="openTool('attachment','messages')"><span class="app-icon slate"><FileText/></span><div><b>服务通知</b><p>账户保障服务周期提醒</p></div><small>今天</small></button>
+        </div>
+      </template>
 
       <template v-else-if="pane==='service'"><div class="mobile-bar cloud-bar"><button @click="pane='home'" aria-label="返回桌面"><ArrowLeft :size="21"/></button><b><Cloud :size="21"/> 澄云生活</b><MoreHorizontal :size="21"/></div><div class="phone-scroll service-app"><template v-if="serviceTab==='home'"><div class="service-greeting"><small>让日常，轻松一点。</small><h2>下午好，阿然</h2><span>今天也要照顾好自己。</span></div><div class="life-card"><span>城市生活</span><h3>慢一点，<br>去感受生活。</h3><div class="life-sun"></div><div class="life-hill"></div></div><div class="service-shortcuts"><button @click="serviceTab='mine'"><Shield/>我的服务</button><button @click="openTool('bill')" v-if="session.tools.some(t=>t.id==='bill')"><FileText/>账单</button><button @click="pane='help'"><MessageCircle/>帮助中心</button></div><div class="service-recent"><h3>最近使用</h3><p>城市通行 <span>昨天</span></p><p>生活缴费 <span>上周</span></p></div></template><template v-else><div class="account-profile"><span>然</span><div><h2>阿然</h2><p>普通账户 · 已登录</p></div></div><div class="service-menu"><button @click="openTool('account')"><Shield :size="20"/><span>账户保障</span><small>已开启</small><ChevronRight :size="17"/></button><button @click="openTool('bill')" v-if="session.tools.some(t=>t.id==='bill')"><FileText :size="20"/><span>账单与订阅</span><ChevronRight :size="17"/></button><button @click="pane='help'"><MessageCircle :size="20"/><span>帮助中心</span><ChevronRight :size="17"/></button></div><p class="account-note">服务信息以本应用内的记录为准。</p></template></div><div class="service-tabs"><button :class="{active:serviceTab==='home'}" @click="serviceTab='home'"><Home :size="20"/>首页</button><button :class="{active:serviceTab==='mine'}" @click="serviceTab='mine'"><Smartphone :size="20"/>我的</button></div></template>
 
