@@ -22,6 +22,33 @@ async function official(page: Page) {
   await choose(page,'结束陌生联系，保留记录')
 }
 
+test('在协助申请前后查账，复盘按当时打开的资料显示依据', async ({page}) => {
+  await begin(page)
+  for (const label of ['接听', '挂断电话', '查看短信', '打开服务周期提醒', '联系通知中的客服',
+    '进入业务处理会话', '是，我想了解怎么取消', '为什么还需要协助？', '打开申请说明']) {
+    await choose(page, label)
+  }
+  const refusal = '账单里没有这笔订单，拒绝并结束联系'
+  await expect(button(page, refusal)).toHaveCount(0)
+  await home(page)
+  await choose(page, '澄云生活')
+  await choose(page, '账单')
+  await expect(page.locator('.record-page')).toContainText('账单中没有账户保障订阅')
+  await home(page)
+  await page.locator('.notification-preview').click()
+  await choose(page, refusal)
+  await expect(page.locator('.review-hero')).toContainText('你在协助申请页据此拒绝')
+  const row = (label: string) => page.locator('.timeline-row').filter({has:page.getByRole('heading', {name:label,exact:true})})
+  for (const label of ['打开申请说明', refusal]) {
+    await row(label).locator('summary').click()
+  }
+  await expect(row('打开申请说明').locator('.choice-materials')).toContainText('48 元 / 月')
+  await expect(row('打开申请说明').locator('.choice-materials')).not.toContainText('最近账单')
+  await expect(row(refusal).locator('.choice-materials')).toContainText('48 元 / 月')
+  await expect(row(refusal).locator('.choice-materials')).toContainText('澄云生活 / 我的 / 账单')
+  await expect(row(refusal).locator('.choice-materials')).toContainText('没有账户保障订阅或待支付订单')
+})
+
 test('怀疑型用户：跨应用查证、带着矛盾追问、索要依据后退出', async ({page}) => {
   await begin(page)
   await page.screenshot({path:'qa/01-incoming-desktop.png'})

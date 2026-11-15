@@ -117,3 +117,11 @@
   .world-nav .simulation-label { font-size: .9375rem; }
   .review-stats { flex-wrap: wrap; }
 }
+.choice-materials > div {
+  margin-block: .6rem;
+  padding: .7rem 1rem;
+  border-inline-start: 3px solid #8eacb7;
+  background: white;
+}
+.choice-materials h4 { margin: 1rem 0 .4rem; }
+.choice-materials > div > small { display: block; margin-top: .25rem; }

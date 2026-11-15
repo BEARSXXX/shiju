@@ -16,6 +16,23 @@ const lastActive = ref('')
 const modalOpen = computed(() => Boolean(consentCase.value || confirmAction.value))
 let previousFocus: HTMLElement | null = null
 const realExamples = computed(() => review.value?.related_cases || [])
+const materialsBeforeChoice = computed(() => {
+  type Material = { id: string; label: string; source_label?: string; evidence: string }
+  const viewed = new Map<string, Material>()
+  const byChoice = new Map<string, Material[]>()
+  for (const event of review.value?.events || []) {
+    if (event.kind === 'tool') viewed.set(event.action_id, event)
+    if (event.document) {
+      const card = event.document
+      viewed.set('document:' + event.node, {
+        id: event.id, label: card.title, source_label: card.note,
+        evidence: card.rows.map(row => row.label + '：' + row.value).join('；')
+      })
+    }
+    if (event.kind === 'choice') byChoice.set(event.id, [...viewed.values()])
+  }
+  return byChoice
+})
 const completedCount = computed(() => history.value.filter(h => h.status === 'completed').length)
 const currentActor = computed(() => {
   const m = [...(current.value?.messages || [])].reverse().find(m => m.actor && m.actor !== 'system')
@@ -183,7 +200,14 @@ onMounted(async () => {
         </section>
         <div class="section-line"><h2>值得回看的时刻</h2><span>每条反馈，都连接一条真实操作记录</span></div>
         <div class="insights-grid"><article v-for="insight in review.insights" :key="insight.id" :class="['insight',insight.tone]"><span class="insight-label"><Check v-if="insight.tone==='positive'" :size="15"/><Search v-else :size="15"/>{{insight.mechanism}}</span><h3>{{insight.title}}</h3><p>{{insight.body}}</p><button class="text-button" @click="evidence(insight.event_ids[0])">查看操作依据 <ArrowUpRight :size="15"/></button></article></div>
-        <section class="timeline-section"><div class="section-line"><h2>你的决策路径</h2><span>从一个节点出发，试试另一种选择</span></div><div class="timeline"><div v-for="(event,i) in review.events" :key="event.id" :id="'event-'+event.id" :class="['timeline-row',{selected:selectedEvent===event.id}]"><span class="timeline-index">{{String(i+1).padStart(2,'0')}}</span><div><span class="event-kind">{{event.input_method==='typed'?'手动输入的追问':event.kind==='tool'?'查看资料':event.kind==='message'?'自由回复':'作出选择'}}</span><h3>{{event.label}}</h3><p>{{event.evidence}}</p><details v-if="event.kind!=='tool' && event.message_ids.length" class="event-dialogue"><summary>展开当时的对话与材料</summary><div v-for="m in review.messages.filter(m=>event.message_ids.includes(m.id))" :key="m.id"><b>{{m.role==='user'?'你':m.role==='system'?'演练记录':review.actors?.[m.actor||'']?.name||'对方'}}</b><p>{{m.text}}</p><small v-for="r in m.card?.rows" :key="r.label">{{r.label}}：{{r.value}}</small></div></details></div><button v-if="event.kind==='choice'" class="replay-button" @click="fork(event.id)" :disabled="busy"><RotateCcw :size="15"/><span>从这里再试</span></button></div></div></section>
+        <section class="timeline-section"><div class="section-line"><h2>你的决策路径</h2><span>从一个节点出发，试试另一种选择</span></div><div class="timeline"><div v-for="(event,i) in review.events" :key="event.id" :id="'event-'+event.id" :class="['timeline-row',{selected:selectedEvent===event.id}]"><span class="timeline-index">{{String(i+1).padStart(2,'0')}}</span><div><span class="event-kind">{{event.input_method==='typed'?'手动输入的追问':event.kind==='tool'?'查看资料':event.kind==='message'?'自由回复':'作出选择'}}</span><h3>{{event.label}}</h3><p>{{event.evidence}}</p><details v-if="event.kind!=='tool' && event.message_ids.length" class="event-dialogue"><summary>展开当时的对话与材料</summary><section v-if="event.kind==='choice'" class="choice-materials">
+          <h4>做这个选择前，你打开过的资料</h4>
+          <p v-if="!materialsBeforeChoice.get(event.id)?.length">当时还没有打开过查证资料。</p>
+          <div v-for="item in materialsBeforeChoice.get(event.id)" :key="item.id">
+            <b>{{item.label}}</b><small>{{item.source_label}}</small><p>{{item.evidence}}</p>
+          </div>
+          <h4>这次选择与随后的对话</h4>
+        </section><div v-for="m in review.messages.filter(m=>event.message_ids.includes(m.id))" :key="m.id"><b>{{m.role==='user'?'你':m.role==='system'?'演练记录':review.actors?.[m.actor||'']?.name||'对方'}}</b><p>{{m.text}}</p><small v-for="r in m.card?.rows" :key="r.label">{{r.label}}：{{r.value}}</small></div></details></div><button v-if="event.kind==='choice'" class="replay-button" @click="fork(event.id)" :disabled="busy"><RotateCcw :size="15"/><span>从这里再试</span></button></div></div></section>
         <section class="takeaway"><BookOpen :size="26"/><div><h2>把这几件事，带回日常。</h2><p v-for="(line,i) in review.takeaways" :key="line"><span>{{i+1}}.</span>{{line}}</p></div></section>
         <details class="sources"><summary>真实案例来源与教学改编说明 <Plus :size="17"/></summary><p>{{review.adaptation}}</p><a v-for="source in review.sources.filter(s => !s.example_title)" :key="source.url" :href="source.url" target="_blank" rel="noopener noreferrer">{{source.title}} · {{source.date}} <SquareArrowOutUpRight :size="14"/></a><p class="measurement-note">本次反馈只描述可观察的操作，不判断心理特征，也不代表现实防骗能力测评。</p></details>
         <button class="primary" @click="navigate('home')">回到情境演练 <ArrowRight :size="18"/></button>

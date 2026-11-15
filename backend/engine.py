@@ -174,9 +174,20 @@ def debrief(session_id: str, state: dict, case: dict, notes: dict | None = None)
         'notes_version': notes['version'],
         'insights': insights, 'sources': case['sources'], 'adaptation': case['adaptation'],
         'takeaways': case['takeaways'], 'parent_id': state.get('parent_id'),
-        'events': [{k: v for k, v in e.items() if k != 'before'} for e in events],
+        'events': [public_event(e, case) for e in events],
         'messages': state['messages'], 'actors': case['actors'],
         'metrics': {'decisions': sum(e['kind'] == 'choice' for e in events),
                     'tools': len({e.get('tool_id') for e in events if e['kind'] == 'tool'}),
                     'messages': state['free_messages']},
     }
+
+
+def public_event(event: dict, case: dict) -> dict:
+    record = {key: value for key, value in event.items() if key != 'before'}
+    node = case['nodes'][event['node']]
+    if event['kind'] == 'choice' and node.get('scene', {}).get('surface') == 'document' and node.get('card'):
+        record['document'] = node['card']
+    if event['kind'] == 'tool':
+        tool = case['tools'].get(event.get('tool_id'), {})
+        record['source_label'] = tool.get('source_label', '')
+    return record

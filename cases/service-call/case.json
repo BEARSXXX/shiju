@@ -1,7 +1,7 @@
 {
   "id": "service-call",
-  "version": "2.5.0",
-  "review_compatible_versions": ["2.2.0", "2.3.0", "2.4.0"],
+  "version": "2.6.0",
+  "review_compatible_versions": ["2.2.0", "2.3.0", "2.4.0", "2.5.0"],
   "title": "取消之后",
   "summary": "下午 4:42。一通来电，说你有一笔尚未确认的续费。你只是想把这件小事处理完。",
   "duration": "建议预留 8–12 分钟",
@@ -816,6 +816,12 @@
           "label": "不授权，换一种方式",
           "target": "alternative",
           "requires": []
+        },
+        {
+          "id": "decline_after_bill",
+          "label": "账单里没有这笔订单，拒绝并结束联系",
+          "target": "stopped_end",
+          "requires": ["bill_checked"]
         }
       ],
       "reply": "业务处理协助申请",
@@ -1251,6 +1257,12 @@
       "verdict": "success",
       "consequence": "你结束了本次体验。模拟中没有授予对方查看账户页面的权限，也没有转账。",
       "consequence_rules": [
+        {
+          "when_any": [
+            "decline_after_bill"
+          ],
+          "text": "你查过自己的账单，没有找到这笔续费订单。你在协助申请页据此拒绝并结束联系，对方没有获得查看账户页面的权限。"
+        },
         {
           "when_any": [
             "decline_permission"
