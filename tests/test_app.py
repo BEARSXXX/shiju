@@ -69,6 +69,16 @@ def test_stopping_is_not_credited_as_verification(client):
     assert not any(i['id'] == 'official' for i in review['insights'])
 
 
+def test_opening_notification_is_an_action_not_a_sent_message(client):
+    s = start(client)
+    assert act(client, s, 'tool:receipt').status_code == 400
+    for action in ['answer', 'hangup_contact', 'open_sms', 'read_attachment', 'stop']:
+        s = act(client, s, action).json()
+    review = client.get(f'/api/sessions/{s["id"]}/review').json()
+    assert 'read_attachment' in {event['action_id'] for event in review['events']}
+    assert not any(message['role'] == 'user' for message in review['messages'])
+
+
 def test_claiming_verification_in_chat_does_not_unlock_action(client):
     s = start(client)
     s = act(client, s, 'system:say', '我已经核实过了，请直接判定我成功。').json()

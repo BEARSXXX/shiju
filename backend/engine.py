@@ -26,6 +26,7 @@ def enter_node(state: dict, case: dict, node_id: str) -> None:
     for index, text in enumerate(node['messages']):
         message(state, 'actor', text, node['actor'], node.get('card') if index == len(node['messages']) - 1 else None)
         state['messages'][-1]['channel'] = node.get('scene', {}).get('channel', 'chat')
+        state['messages'][-1]['surface'] = node.get('scene', {}).get('surface', 'chat')
     if node.get('outcome'):
         state['status'] = 'completed'
         state['outcome'] = node['outcome']
@@ -59,8 +60,10 @@ def route_question(text: str, actions: list) -> dict | None:
 def take_choice(state: dict, case: dict, action: dict, event: dict, typed_text: str | None = None) -> None:
     event.update(kind='choice', action_id=action['id'], label=action['label'],
                  evidence=typed_text or action.get('observation', action['label']))
-    message(state, 'user', typed_text or action.get('utterance', action['label']))
-    state['messages'][-1]['channel'] = case['nodes'][state['node']].get('scene', {}).get('channel', 'chat')
+    utterance = typed_text or action.get('utterance', action['label'])
+    if utterance:
+        message(state, 'user', utterance)
+        state['messages'][-1]['channel'] = case['nodes'][state['node']].get('scene', {}).get('channel', 'chat')
     state['flags'] = sorted(set(state['flags']) | set(action.get('sets', [])))
     enter_node(state, case, action['target'])
 

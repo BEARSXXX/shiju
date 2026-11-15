@@ -19,7 +19,7 @@ async function official(page: Page) {
   await choose(page,'账户保障是否收费？')
   await expect(page.locator('.record-page')).toContainText('无需续费')
   await choose(page,'联系应用内客服')
-  await choose(page,'结束陌生联系，保留记录')
+  await choose(page,'结束咨询')
 }
 
 test('在协助申请前后查账，复盘按当时打开的资料显示依据', async ({page}) => {
@@ -164,6 +164,27 @@ test('手机桌面的电话应用应打开电话记录，而不是跳到聊天',
   for(const step of ['接听','我没印象，是什么服务？','挂断电话','查看短信']) await choose(page,step)
   await home(page); await choose(page,'电话')
   await expect(page.getByText('最近通话',{exact:true})).toBeVisible()
+  await expect(page.locator('.call-history-row')).toContainText('已接通')
+  await expect(page.locator('.history-transcript')).toContainText('现在方便吗')
+})
+
+test('拒接后没有通话字幕；打开表单可直接离开且没有登记回执', async ({page}) => {
+  await begin(page)
+  await choose(page,'拒接')
+  await home(page)
+  await choose(page,'电话')
+  await expect(page.locator('.call-history-row')).toContainText('未接通')
+  await expect(page.locator('.history-transcript')).toHaveCount(0)
+  await choose(page,'查看后续消息')
+  for (const step of ['查看短信','打开服务周期提醒','联系通知中的客服','进入业务处理会话','是，我想了解怎么取消','打开服务意向登记']) await choose(page,step)
+  await expect(button(page,'提交取消意向')).toBeDisabled()
+  await home(page)
+  await choose(page,'消息')
+  await expect(page.getByRole('button',{name:/取消意向登记回执/})).toHaveCount(0)
+  await page.getByRole('button',{name:/返回当前办理页面/}).click()
+  await choose(page,'不提交，结束办理')
+  await expect(page.locator('.review-hero')).toContainText('没有生成登记回执')
+  await expect(page.locator('.timeline-row h3').filter({hasText:'提交取消意向'})).toHaveCount(0)
 })
 
 test('键盘用户：暂停弹窗需要把焦点留在弹窗内', async ({page}) => {
@@ -267,9 +288,11 @@ test('已登记后质疑只回看回执，随后能取得书面答复', async ({
   for (const step of ['接听','我没印象，是什么服务？','挂断电话','查看短信','打开服务周期提醒','联系通知中的客服','进入业务处理会话','我怎么确认你的身份？','名片之外还有什么依据？','继续了解登记流程','打开服务意向登记']) await choose(page, step)
   await page.getByRole('checkbox').check()
   await choose(page,'提交取消意向')
-  await choose(page,'先等一下，我还没核实')
-  await expect(page.locator('.phone-chat')).toContainText('回执没有写服务已取消')
+  await choose(page,'我刚才提交的是什么？')
+  await expect(page.locator('.phone-chat')).toContainText('回执上的状态还是待处理')
   await choose(page,'再看一眼刚才的回执')
+  await expect(page.locator('.record-page')).toContainText('受理状态')
+  await choose(page,'返回会话')
   await expect(button(page,'提交取消意向')).toHaveCount(0)
   await choose(page,'返回会话查看进展')
   await choose(page,'只发文字说明给我')
