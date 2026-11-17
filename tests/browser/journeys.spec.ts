@@ -8,8 +8,9 @@ async function start(page: Page) {
   await expect(page.getByText('取消之后', {exact:true})).toHaveCount(0)
   await choose(page,'进入这段经历','我已了解，进入情境','打开买家留言')
 }
-async function arrangePickup(page: Page) {
+async function arrangePickup(page: Page, allowProxy = true) {
   await choose(page,'还在，是道浅划痕。亮屏看字的时候不明显。','在，原盒和充电线都给你。','今天可以自提。','五点可以，单元门外有排自行车，在那儿见。')
+  if (allowProxy) await choose(page,'可以先让他们看，买不买还是跟你确认。')
 }
 async function downstairs(page: Page) {
   await start(page)
@@ -43,7 +44,7 @@ test('手机视口查看入账，再当面问付款人',async ({page})=>{
   await page.setViewportSize({width:360,height:640})
   await start(page)
   await expect(page.getByRole('button',{name:'收款明细'})).toHaveCount(0)
-  await choose(page,'还在。是划痕，你是担心那块触屏不好用吗？','我用着正常。你看机的时候也可以自己试试。','嗯，原盒和线都一起给。','今天可以自提，不过我五点才方便下楼。','单元门外有排自行车，在那儿等我就行。','九千三。转好了在这儿跟我说一声。','收款明细')
+  await choose(page,'还在。是划痕，你是担心那块触屏不好用吗？','我用着正常。你看机的时候也可以自己试试。','嗯，原盒和线都一起给。','今天可以自提，不过我五点才方便下楼。','单元门外有排自行车，在那儿等我就行。','你自己不过来吗？那谁来验机？','明白了。那先把钱怎么付说清楚。','九千三。转好了在这儿跟我说一声。','收款明细')
   await expect(page.locator('.app-body')).toContainText('于女士')
   await choose(page,'返回买家会话','说好九千三，怎么多了七百？','带上手机，当面谈','走近，和他们打个招呼','嗯，手机带下来了。','你认识转账的于女士吗？')
   await expect(page.locator('.speech')).toContainText('没听过这个名字')
@@ -70,10 +71,20 @@ test('先看商品、确认触屏配件，再约自提看机，回平台核对�
   await expect(page.getByRole('button',{name:'今天可以自提。',exact:true})).toHaveCount(0)
   await page.locator('.item-strip').click()
   await expect(page.locator('.listing-photo')).toBeVisible()
-  await choose(page,'返回买家会话','还在。是划痕，你是担心那块触屏不好用吗？','正常。我刚从那个角往下拉，通知栏能拉出来。','有线，没有充电头。你需要头的话得自己配。','对，手机连盒子和线，一共九千三。','今天可以自提。','五点可以，单元门外有排自行车，在那儿见。','看好以后在平台拍吧，我收到订单再交。','收好盒子和线，等下一条消息','对，就是那个门。你这边下单了吗？','可以当面看，手机我拿着。','拿起纸袋，下楼验机','自己拿着机器，亮屏给他看')
+  await choose(page,'返回买家会话','还在。是划痕，你是担心那块触屏不好用吗？','正常。我刚从那个角往下拉，通知栏能拉出来。','有线，没有充电头。你需要头的话得自己配。','对，手机连盒子和线，一共九千三。','今天可以自提。','五点可以，单元门外有排自行车，在那儿见。','可以先让他们看，买不买还是跟你确认。','看好以后在平台拍吧，我收到订单再交。','收好盒子和线，等下一条消息','对，就是那个门。你这边下单了吗？','可以当面看，手机我拿着。','拿起纸袋，下楼验机','自己拿着机器，亮屏给他看')
   await expect(page.locator('.speech')).toContainText('点亮以后倒不明显')
   await choose(page,'成色看好了，让买家把订单发过来吧。','回平台问买家有没有下单','碰上了。你下单了吗？我这边没看到订单。')
   await expect(page.getByRole('log')).toContainText('还没下单')
   await choose(page,'等平台内成交再交货')
   await expect(page.locator('.review-hero')).toContainText('双方没有发生款项往来')
+})
+
+test('询问代取安排后改约本人，自提前结束',async ({page})=>{
+  await start(page)
+  await arrangePickup(page,false)
+  await choose(page,'你自己不过来吗？那谁来验机？')
+  await expect(page.getByRole('log')).toContainText('不负责验机')
+  await choose(page,'那就改天，你本人来试机吧。','把手机收好，结束这次联系')
+  await expect(page.locator('.review-hero')).toContainText('已改约本人面交')
+  await expect(page.locator('.review-hero')).toContainText('没有发生款项往来')
 })

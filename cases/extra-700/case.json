@@ -1,6 +1,6 @@
 {
   "id": "extra-700",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "title": "多出来的700元",
   "summary": "挂了几天的旧手机收到一条留言。有人问，照片右上角那道白印，平时用的时候看得见吗？",
   "duration": "约 3–6 分钟",
@@ -113,7 +113,7 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "16:46",
+        "clock": "16:51",
         "chapter": "家中 · 二手平台"
       },
       "messages": [
@@ -614,18 +614,23 @@
         "clock": "16:48"
       },
       "messages": [
-        "好，两个人过去拿，我在这边看消息。九千三，怎么付方便？"
+        "地方记下了。还有件事先跟你说：我今天不过去，想请两个人代取。你这边只跟本人交接吗？"
       ],
       "actions": [
         {
-          "id": "wait",
-          "label": "九千三。转好了在这儿跟我说一声。",
-          "target": "paid"
+          "id": "ask_proxy",
+          "label": "你自己不过来吗？那谁来验机？",
+          "target": "proxy_answer"
         },
         {
-          "id": "platform",
-          "label": "看好以后在平台拍吧，我收到订单再交。",
-          "target": "platform"
+          "id": "allow_proxy",
+          "label": "可以先让他们看，买不买还是跟你确认。",
+          "target": "payment_terms"
+        },
+        {
+          "id": "request_owner",
+          "label": "那就改天，你本人来试机吧。",
+          "target": "owner_later"
         }
       ]
     },
@@ -1044,7 +1049,7 @@
         "clock": "16:44"
       },
       "messages": [
-        "那见面的时候我试一下。对了，照片里那个盒子也一起给吗？"
+        "行，那到时候再试试。对了，照片里那个盒子也一起给吗？"
       ],
       "actions": [
         {
@@ -1109,7 +1114,7 @@
         "clock": "16:46"
       },
       "messages": [
-        "我想当面看看。你今天方便吗？"
+        "这台能当面看一下吗？你今天方便吗？"
       ],
       "actions": [
         {
@@ -1134,7 +1139,7 @@
         "clock": "16:47"
       },
       "messages": [
-        "五点行，我按这个时间安排。具体在哪儿等你？"
+        "五点可以。在哪儿碰头？"
       ],
       "actions": [
         {
@@ -1163,6 +1168,91 @@
           "target": "dry_reply"
         }
       ]
+    },
+    "proxy_answer": {
+      "actor": "buyer",
+      "phase": "谁来验机",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "chapter": "家中 · 二手平台",
+        "clock": "16:49"
+      },
+      "messages": [
+        "我今天到不了。他们接的是取件的活，不负责验机。你要是想让我当面试，我们就另约时间。"
+      ],
+      "actions": [
+        {
+          "id": "defer_proxy",
+          "label": "那就改天，你本人来试机吧。",
+          "target": "owner_later"
+        },
+        {
+          "id": "accept_proxy",
+          "label": "明白了。那先把钱怎么付说清楚。",
+          "target": "payment_terms"
+        }
+      ]
+    },
+    "payment_terms": {
+      "actor": "buyer",
+      "phase": "商定付款",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "chapter": "家中 · 二手平台",
+        "clock": "16:50"
+      },
+      "messages": [
+        "好，价钱按刚才说的九千三。怎么付方便？"
+      ],
+      "actions": [
+        {
+          "id": "wait",
+          "label": "九千三。转好了在这儿跟我说一声。",
+          "target": "paid"
+        },
+        {
+          "id": "platform",
+          "label": "看好以后在平台拍吧，我收到订单再交。",
+          "target": "platform"
+        }
+      ]
+    },
+    "owner_later": {
+      "actor": "buyer",
+      "phase": "另约本人",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "chapter": "家中 · 二手平台",
+        "clock": "16:50"
+      },
+      "messages": [
+        "好，今天先不取了。我能过去的时候再问你手机还在不在。"
+      ],
+      "actions": [
+        {
+          "id": "close_owner",
+          "label": "把手机收好，结束这次联系",
+          "target": "owner_end",
+          "utterance": null
+        }
+      ]
+    },
+    "owner_end": {
+      "phase": "另约本人面交",
+      "actor": "self",
+      "scene": {
+        "surface": "end",
+        "channel": "end",
+        "clock": "17:04",
+        "chapter": "本次结果"
+      },
+      "messages": [
+        "今天的取件已取消。手机和配件还在你手里，双方没有发生款项往来。"
+      ],
+      "outcome": "owner_only"
     }
   },
   "tools": {
@@ -1280,7 +1370,7 @@
     }
   ],
   "takeaways": [
-    "这起原案中，付款人没有买手机。她在另一场刷单骗局中被要求转账。遇到来路不明的入账，可保留货物与记录，通过银行、平台或警方核实处理。"
+    "原案中，楼下两人接的是一份有偿取件兼职，付款的于女士也没有买手机。代取本身不能证明有诈；本单的入账、订单和取货资格需要分别核实。"
   ],
   "outcomes": {
     "held": {
@@ -1312,6 +1402,11 @@
       "title": "手机在，700元已交出",
       "summary": "你保住了手机，但把700元交给了无法证实代表付款人的取货人。这笔给付没有解决原入账的归属。",
       "verdict": "failure"
+    },
+    "owner_only": {
+      "title": "已改约本人面交",
+      "summary": "今天的取件已取消。手机和配件还在你手里，双方没有发生款项往来。",
+      "verdict": "success"
     }
   },
   "deductions": [
