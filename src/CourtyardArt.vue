@@ -3,7 +3,7 @@ defineProps<{ speaker?: string }>()
 const windows = [38, 94, 150, 206, 806, 862, 918, 974]
 </script>
 <template>
-<svg class="courtyard-art" viewBox="0 0 1000 490" preserveAspectRatio="xMidYMid slice" role="img" aria-label="傍晚的小区门口，两位普通男子站在台阶下，左边穿浅夹克，右边穿蓝外套。">
+<svg class="courtyard-art" viewBox="0 78 1000 395" role="img" aria-label="单元门口。你在左侧拎着纸袋，面向中间的浅夹克男子和右侧戴眼镜的蓝外套男子。">
   <defs>
     <linearGradient id="sky" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c6d6c5"/><stop offset="1" stop-color="#ffe3a4"/></linearGradient>
     <linearGradient id="coat" x2="1" y2="1"><stop stop-color="#decaab"/><stop offset="1" stop-color="#ab9375"/></linearGradient>
@@ -25,7 +25,28 @@ const windows = [38, 94, 150, 206, 806, 862, 918, 974]
   <g fill="#9da982"><circle cx="41" cy="54" r="21"/><circle cx="106" cy="27" r="27"/><circle cx="930" cy="44" r="24"/></g>
   <g transform="translate(102 315)" fill="none" stroke="#526b66" stroke-width="4"><circle cx="0" cy="25" r="22"/><circle cx="66" cy="25" r="22"/><path d="M0 25L17 -3L34 25H0M34 25L54 -8L68 25M9 -4H27M50 -7L49 -16H62"/></g>
   <g transform="translate(813 282)"><path d="M0 32h106l-10 40H11Z" fill="#a88b70"/><path d="M5 31Q-6 3 19 13Q17 -14 42 4Q63 -21 74 5Q109 -2 101 31Z" fill="#74836a"/></g>
-  <g class="person" :class="{speaking:speaker==='blue'}" transform="translate(588 147)">
+  <g class="person" :class="{speaking:speaker==='self'}" transform="translate(214 136)">
+    <ellipse cx="3" cy="305" rx="69" ry="9" fill="#435653" opacity=".22"/>
+    <g class="figure">
+      <path d="M-36 196L-35 295H-9L4 224L22 296H46L39 193Z" fill="#434e50"/>
+      <path d="M-36 290h27l8 8q3 7-5 7h-33zM22 291h25l12 8q3 6-7 6H21z" fill="#35403e"/>
+      <path d="M-17 85Q-45 89-52 118L-64 182Q-64 195-48 198L-34 153L-38 204Q-5 214 42 201L38 147L54 161L78 144L69 130L58 137L46 108Q38 91 14 85Z" fill="#b86f51" stroke="#895842" stroke-width="2"/>
+      <path d="M-16 90Q0 108 17 90L24 98Q1 124-26 96Z" fill="#d29a78"/>
+      <path d="M-13 62l-2 30q14 14 31-1l1-30z" fill="#c69b7e"/>
+      <path d="M-28 16Q-18-8 9-6Q33-3 32 27l3 10 7 10-8 4q1 19-11 26-18 8-34-4L-26 53Z" fill="#ddb395"/>
+      <path d="M-29 46q-16-26-4-43 10-19 31-15 19-9 33 5l10 11-13 8-8-4q-9 11-30 13l-4 21-7-7-4 14z" fill="#393e3c"/>
+      <path d="M-19 39q-9-9-9 2 1 12 11 15m34-26 11-1m-8 32q7 3 12-2" fill="none" stroke="#936f5d" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="25" cy="38" r="2.1" fill="#454847"/>
+      <path d="M-48 138l-10 39m32 10 44-1m12-67 11 25" fill="none" stroke="#975a43" stroke-width="3"/>
+      <g transform="translate(67 123) rotate(14)"><rect width="16" height="30" rx="3" fill="#33464a"/><rect x="2" y="3" width="12" height="21" rx="1" fill="#789990"/></g>
+      <path d="M68 134q5-11 9-9 4 2-1 10l4-1q6 4-3 12l-5 2-6-10Z" fill="#d9ac8e"/>
+      <path d="M-66 224q0-29 10-29t11 29" fill="none" stroke="#70583c" stroke-width="3"/>
+      <path d="M-78 218l50-2 5 54-54 3z" fill="#d4ae73" stroke="#ac895b" stroke-width="2"/>
+      <path d="M-32 217l8-4 9 52-9 5z" fill="#b58c58"/>
+      <path d="M-64 188q-2 17 7 18 8 1 9-10l-1-5z" fill="#d9ac8e"/>
+    </g>
+  </g>
+  <g class="person" :class="{speaking:speaker==='blue'}" transform="translate(793 147)">
     <ellipse cx="9" cy="287" rx="69" ry="9" fill="#435653" opacity=".24"/>
     <g class="figure"><path d="M-35 199L-29 285H-4L8 222L21 285H46L44 194Z" fill="#424d50"/>
     <path d="M-21 88Q-48 91 -59 124L-67 191Q-66 204 -53 203L-36 161L-39 210Q2 221 51 205L47 154L57 191Q61 206 72 198L61 127Q57 94 29 87Z" fill="url(#navy)" stroke="#3d5257" stroke-width="2"/>
@@ -37,7 +58,7 @@ const windows = [38, 94, 150, 206, 806, 862, 918, 974]
     <path d="M-66 196q0 13 5 16q8 4 10-11m112-6q4 14 9 14q7-1 3-13" fill="#d1a68a"/>
     <path d="M-40 139L-50 185M48 140L53 174M-23 107L-6 127M25 102L15 123" stroke="#354954" fill="none" stroke-width="2"/>
   </g></g>
-  <g class="person" :class="{speaking:speaker==='light'}" transform="translate(439 133)">
+  <g class="person" :class="{speaking:speaker==='light'}" transform="translate(556 133)">
     <ellipse cx="0" cy="312" rx="75" ry="10" fill="#435653" opacity=".22"/>
     <g class="figure"><path d="M-46 208L-45 309H-14L0 238L13 310H42L48 202Z" fill="#515955"/>
     <path d="M-17 89Q-54 95 -62 123L-76 198Q-76 213 -60 214L-43 164L-44 219Q-3 230 48 216L43 150L60 194Q68 204 78 193L60 124Q55 99 22 88Z" fill="url(#coat)" stroke="#917f67" stroke-width="2"/>

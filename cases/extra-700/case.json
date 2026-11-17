@@ -1,6 +1,6 @@
 {
   "id": "extra-700",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "title": "五点，楼下见",
   "summary": "挂了几天的旧手机收到一条留言。有人问，照片右上角那道白印，平时用的时候看得见吗？",
   "duration": "约 3–6 分钟",
@@ -241,7 +241,7 @@
           "id": "greet",
           "label": "走近，和他们打个招呼",
           "target": "meet",
-          "utterance": null
+          "utterance": "你好，是山禾约过来看手机的吗？"
         },
         {
           "id": "unpack",
@@ -353,6 +353,7 @@
         {
           "id": "ask_other",
           "label": "问旁边的人是否认识付款人",
+          "utterance": "那你认识转钱的人吗？",
           "target": "payer"
         },
         {
@@ -971,7 +972,7 @@
           "id": "before_view",
           "label": "先问是谁联系的你",
           "target": "identity",
-          "utterance": null
+          "utterance": "是哪位联系你们过来的？"
         }
       ]
     },
@@ -1267,19 +1268,38 @@
         "clock": "16:50"
       },
       "messages": [
-        "好，价钱按刚才说的一千五。怎么付方便？"
+        "好，他们只帮我看机器，钱我自己付。一千五，我用手机银行转给你，方便吗？"
       ],
       "actions": [
         {
-          "id": "wait",
-          "label": "一千五。转好了在这儿跟我说一声。",
-          "target": "paid"
+          "id": "prepare_card",
+          "label": "可以，我找一下收款卡。",
+          "target": "card_request"
         },
         {
           "id": "platform",
           "label": "看好以后在平台拍吧，我收到订单再交。",
           "target": "platform"
         }
+      ]
+    },
+    "card_request": {
+      "actor": "buyer",
+      "phase": "选择收款账户",
+      "scene": {"surface": "market", "channel": "market", "chapter": "家中 · 二手平台", "clock": "16:51"},
+      "messages": ["好，把你的收款账户发我一下。"],
+      "actions": [
+        {"id": "send_card", "kind": "receiving_card", "label": "发送收款名片 · 尾号 0427", "utterance": "〔收款名片〕我的演练账户 · 尾号 0427", "target": "await_payment"},
+        {"id": "use_order_instead", "label": "还是在平台下单吧。", "target": "platform"}
+      ]
+    },
+    "await_payment": {
+      "actor": "buyer",
+      "phase": "等待付款",
+      "scene": {"surface": "market", "channel": "market", "chapter": "家中 · 二手平台", "clock": "16:52"},
+      "messages": ["收到，尾号 0427。我转完再给你留言。"],
+      "actions": [
+        {"id": "wait", "label": "过一会儿，查看新消息", "utterance": null, "target": "paid"}
       ]
     },
     "owner_later": {
@@ -1400,6 +1420,10 @@
         {
           "label": "付款人",
           "value": "于女士"
+        },
+        {
+          "label": "收款账户",
+          "value": "我的演练账户 · 尾号 0427"
         },
         {
           "label": "附言",
@@ -1541,7 +1565,7 @@
       {"node": "decision", "label": "最后决定是否交付", "score": 20}
     ],
     "actions": [
-      "request_owner", "platform", "over", "no_market_order", "who", "price",
+      "request_owner", "platform", "use_order_instead", "over", "no_market_order", "who", "price",
       "before_view", "who_negotiated", "paid_touch_done", "ask_payer", "verify_payer",
       "see_bank", "verify_job", "buyer_at_gate", "gate_ask_order", "gate_ask_name",
       "decision_ask_buyer", "retain", "stop"

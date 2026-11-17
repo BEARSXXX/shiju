@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { ArrowLeft, ChevronRight, ClipboardList, Landmark, MapPin, MessageCircle, Package, ShoppingBag } from 'lucide-vue-next'
+import { ArrowLeft, ChevronRight, ClipboardList, CreditCard, Landmark, MapPin, MessageCircle, Package, ShoppingBag } from 'lucide-vue-next'
 import PhoneFrame from './PhoneFrame.vue'
 import type { OpenedTool, Session } from './types'
 
@@ -64,7 +64,7 @@ watch([pane,()=>messages.value.length],async ()=>{
         <div class="phone-scroll chat-log" ref="scroll" role="log" aria-label="交易消息"><template v-for="(m,index) in messages" :key="m.id"><div class="day" v-if="index===0 || m.day!==messages[index-1].day">{{m.day}} · 商品会话</div><div class="line" :class="{mine:m.role==='user'}"><i>{{m.role==='user'?'我':'山'}}</i><p>{{m.text}}</p></div></template></div>
         <div class="reply-tray">
           <button v-if="deposit" class="ledger-link" :disabled="busy" @click="read('bank')"><Landmark :size="16"/>收款明细</button>
-          <div v-if="!field" class="quick-replies"><button v-for="a in replies" :key="a.id" :disabled="busy" @click="emit('action',a.id)">{{a.label}} <ChevronRight :size="16"/></button><button v-if="!session.scene.hide_stop" class="stop-trade" :disabled="busy" @click="emit('action','stop')">暂缓交易</button></div>
+          <div v-if="!field" class="quick-replies"><button v-for="a in replies" :key="a.id" :disabled="busy" @click="emit('action',a.id)"><span class="reply-label"><CreditCard v-if="a.kind==='receiving_card'" :size="21" aria-hidden="true"/>{{a.label}}</span><ChevronRight :size="16"/></button><button v-if="!session.scene.hide_stop" class="stop-trade" :disabled="busy" @click="emit('action','stop')">暂缓交易</button></div>
           <div v-else class="quick-replies">
             <button v-if="fieldMessage" :disabled="busy" @click="emit('action',fieldMessage.id)">给山禾发消息 <ChevronRight :size="16"/></button>
             <button @click="emit('homeScene')">收起手机，回到现场</button>
@@ -91,6 +91,7 @@ watch([pane,()=>messages.value.length],async ()=>{
   </div>
 </template>
 <style scoped>
+.reply-label{display:inline-flex;gap:8px;align-items:center}.reply-label svg{flex:none}
 .trade-world .os-apps{grid-template-columns:repeat(3,1fr)}
 .trade-world .os-home{overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
 .trade-world .os-home::-webkit-scrollbar{display:none}

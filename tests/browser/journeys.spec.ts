@@ -15,11 +15,35 @@ async function arrangePickup(page: Page, allowProxy = true) {
   await expect(page.locator('.item-strip strong')).toHaveText('¥1,500')
   if (allowProxy) await choose(page,'可以')
 }
+const bankSteps = ['可以，我找一下收款卡。','发送收款名片 · 尾号 0427','过一会儿，查看新消息']
+test('选卡和发送名片时尚未到账，付款后才可看流水',async ({page})=>{
+  await start(page)
+  await arrangePickup(page)
+  await expect(page.getByRole('log')).toContainText('我用手机银行转给你')
+  await choose(page,bankSteps[0])
+  await expect(page.getByRole('button',{name:'收款明细'})).toHaveCount(0)
+  await choose(page,bankSteps[1])
+  await expect(page.getByRole('log')).toContainText('〔收款名片〕我的演练账户 · 尾号 0427')
+  await expect(page.getByRole('button',{name:'收款明细'})).toHaveCount(0)
+  await choose(page,bankSteps[2],'收款明细')
+  await expect(page.locator('.app-body')).toContainText('我的演练账户 · 尾号 0427')
+  await expect(page.locator('.app-body h2')).toHaveText('+ ¥2,000.00')
+})
+
+test('选卡后也可以改走平台订单',async ({page})=>{
+  await start(page)
+  await arrangePickup(page)
+  await choose(page,bankSteps[0],'还是在平台下单吧。','收好盒子和线，等下一条消息','今天先收起手机')
+  await expect(page.locator('.review-hero')).toContainText('没有发生款项往来')
+  await expect(page.locator('.score-value')).toContainText('90 / 100')
+})
+
 async function downstairs(page: Page) {
   await start(page)
   await arrangePickup(page)
-  await choose(page,'一千五。转好了在这儿跟我说一声。','拿上手机，下楼见面','走近，和他们打个招呼')
-  await expect(page.locator('.speech b')).toHaveText('浅夹克男子')
+  await choose(page,...bankSteps,'拿上手机，下楼见面','走近，和他们打个招呼')
+  await expect(page.locator('.speech.light b')).toHaveText('浅夹克男子')
+  await expect(page.locator('.seller-line')).toContainText('你好，是山禾约过来看手机的吗？')
 }
 test('同城卖家核对两位来人的身份后暂缓交接', async ({page})=>{
   await downstairs(page)
@@ -49,7 +73,7 @@ test('手机视口查看入账，再当面问付款人',async ({page})=>{
   await page.setViewportSize({width:360,height:640})
   await start(page)
   await expect(page.getByRole('button',{name:'收款明细'})).toHaveCount(0)
-  await choose(page,'还在。是划痕，你是担心那块触屏不好用吗？','我用着正常。你看机的时候也可以自己试试。','嗯，原盒和线都一起给。','今天可以自提，不过我五点才方便下楼。','单元门外有排自行车，在那儿等我就行。','可以','一千五。转好了在这儿跟我说一声。','收款明细')
+  await choose(page,'还在。是划痕，你是担心那块触屏不好用吗？','我用着正常。你看机的时候也可以自己试试。','嗯，原盒和线都一起给。','今天可以自提，不过我五点才方便下楼。','单元门外有排自行车，在那儿等我就行。','可以',...bankSteps,'收款明细')
   await expect(page.locator('.app-body')).toContainText('于女士')
   await expect(page.locator('.app-body h2')).toHaveText('+ ¥2,000.00')
   await choose(page,'返回买家会话','说好一千五，怎么多了五百？','带上手机，当面谈','走近，和他们打个招呼','嗯，手机带下来了。','你认识转账的于女士吗？')
@@ -76,7 +100,7 @@ test('周五改约，周六查看消息、收款和面交后照常计分',async 
   await choose(page,'返回手机桌面')
   await expect(page.locator('.os-date')).toContainText('周六')
   await expect(page.locator('.os-clock')).toHaveText('16:45')
-  await choose(page,'打开买家留言','方便，就在单元门外那排自行车旁边见。','可以','一千五。转好了在这儿跟我说一声。','收款明细')
+  await choose(page,'打开买家留言','方便，就在单元门外那排自行车旁边见。','可以',...bankSteps,'收款明细')
   await expect(page.locator('.app-body')).toContainText('+ ¥2,000.00')
   await choose(page,'返回买家会话','拿上手机，下楼见面','走近，和他们打个招呼','嗯，手机带下来了。','我想好了，处理这笔交接')
   await expect(page.locator('.bar time')).toContainText('周六')
@@ -94,7 +118,7 @@ test('最后交接时才留下货和钱，得到最后阶段的分数',async ({p
 test('早先问过差额，最终仍交出手机，得零分',async ({page})=>{
   await start(page)
   await arrangePickup(page)
-  await choose(page,'一千五。转好了在这儿跟我说一声。','收款明细','返回买家会话','说好一千五，怎么多了五百？','带上手机，当面谈','走近，和他们打个招呼','嗯，手机带下来了。','我想好了，处理这笔交接','只把手机交给他们')
+  await choose(page,...bankSteps,'收款明细','返回买家会话','说好一千五，怎么多了五百？','带上手机，当面谈','走近，和他们打个招呼','嗯，手机带下来了。','我想好了，处理这笔交接','只把手机交给他们')
   await expect(page.locator('.score-value')).toHaveText('0 / 100 分')
 })
 test('暂停、退出和重新开始',async ({page})=>{
