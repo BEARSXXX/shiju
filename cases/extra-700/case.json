@@ -1,6 +1,6 @@
 {
   "id": "extra-700",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "title": "五点，楼下见",
   "summary": "挂了几天的旧手机收到一条留言。有人问，照片右上角那道白印，平时用的时候看得见吗？",
   "duration": "约 3–6 分钟",
@@ -185,7 +185,7 @@
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "我看到消息了。那七百的事，你跟楼下的人碰面时再对一下。"
+        "你那边显示一万？我们谈的是九千三。我先看看，你先别动那笔钱。"
       ],
       "actions": [
         {
@@ -427,6 +427,7 @@
         {
           "id": "buyer_at_gate",
           "label": "盒子拿在手里，回平台问买家",
+          "kind": "message_buyer",
           "target": "gate_chat",
           "utterance": null
         }
@@ -469,9 +470,24 @@
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "你看，山禾发了单元门的位置，还圈了照片上那道印。这里没写谁付的钱。"
+        "喏，他发我的。你自己看吧。"
       ],
+      "card": {
+        "eyebrow": "浅夹克男子的手机",
+        "title": "和山禾的聊天",
+        "rows": [
+          { "label": "16:50 · 山禾", "value": "五点在单元门外碰头，旁边有排自行车。" },
+          { "label": "16:51 · 山禾", "value": "右上角那道印，麻烦亮屏看一下。" },
+          { "label": "16:59 · 我", "value": "到门口了。" }
+        ],
+        "note": ""
+      },
       "actions": [
+        {
+          "id": "ask_change_recipient",
+          "label": "看机的事我看到了。那七百是谁托你收的？",
+          "target": "change_recipient"
+        },
         {
           "id": "check_order",
           "label": "先不交，联系平台核对取货关系",
@@ -483,6 +499,38 @@
           "label": "收起手机，决定如何交接",
           "target": "decision",
           "utterance": null
+        }
+      ]
+    },
+    "change_recipient": {
+      "phase": "问七百元的去向",
+      "actor": "light",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "17:08",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "山禾跟我提的。转钱的人我没见过，也没给我发过消息。"
+      ],
+      "actions": [
+        {
+          "id": "change_ask_name",
+          "label": "我这里显示付款人是于女士。你听过这个名字吗？",
+          "target": "named",
+          "requires": ["read_bank"]
+        },
+        {
+          "id": "change_contact_bank",
+          "label": "钱先放着，我自己跟银行核对。",
+          "target": "checked"
+        },
+        {
+          "id": "change_decide",
+          "label": "先说手机和这七百怎么交。",
+          "utterance": null,
+          "target": "decision"
         }
       ]
     },
@@ -521,6 +569,13 @@
           "id": "retain",
           "label": "货和钱都先留着，联系银行",
           "target": "checked",
+          "utterance": null
+        },
+        {
+          "id": "decision_ask_buyer",
+          "label": "先给山禾发条消息",
+          "kind": "message_buyer",
+          "target": "gate_chat",
           "utterance": null
         }
       ]
@@ -944,7 +999,7 @@
         "chapter": "一楼 · 平台会话"
       },
       "messages": [
-        "我还在线。他们说已经见到你了。你要核对的是哪件事？"
+        "刚看到消息。你们在一块儿了？"
       ],
       "actions": [
         {
@@ -1010,7 +1065,7 @@
         "chapter": "一楼 · 平台会话"
       },
       "messages": [
-        "我这里看不到你那边的流水，也没有订单号给你核对。"
+        "我手上没有于女士买这台手机的订单。你先留着盒子，我这边也要问。"
       ],
       "actions": [
         {
@@ -1399,6 +1454,7 @@
     {
       "title": "武汉市公安局 · 手机买家多付700元 卖家反将其扭到派出所",
       "url": "https://gaj.wuhan.gov.cn/jmzx/jqfb/202412/t20241213_2497651.html",
+      "summary": "武汉原案中，卖家交出了手机和700元，随后向警方报案。两名取货人接的是有偿取件兼职。警方在快递中转站找到了手机，也找到了实际付款的于女士。她为了从刷单平台提现已分三笔转出共7万元，从未购买这部手机。通报没有披露其中这笔转账为何恰好是1万元。",
       "date": "2024-12-13"
     }
   ],
@@ -1425,12 +1481,18 @@
     }
   ],
   "takeaways": [
-    "演练里，两位朋友可以帮忙看成色、试触屏；他们看过手机，并不能说明那笔入账是谁付的。警方通报中，两人接的是有偿取件兼职，实际付款的于女士并没有买手机。"
+    "银行流水能确认谁转了钱。朋友的留言能确认谁约了验机。交货或处理差额之前，还需要核对付款人是否为这台手机付款，以及她委托谁取货、收钱。"
   ],
   "outcomes": {
     "held": {
       "title": "你暂缓了交易",
-      "summary": "手机仍在手中，也没有向代取人交付差额。交易没有完成。",
+      "summary": "手机还在你手里。这次没有入账，也没有交货。",
+      "consequence_rules": [
+        {
+          "when_any": ["wait"],
+          "text": "手机和700元都没有交给取货人。账户已经收到1万元，这笔来款的用途仍待核实。"
+        }
+      ],
       "verdict": "success"
     },
     "on_platform": {
@@ -1441,6 +1503,16 @@
     "checking": {
       "title": "交接已暂缓，入账待核实",
       "summary": "你留下了手机和款项，开始核对付款人与交易的关系。这笔入账还不能当作已经结清的货款。",
+      "consequence_rules": [
+        {
+          "when_any": ["change_contact_bank"],
+          "text": "取货人只收到了山禾的口信。你留下手机和700元，请银行协助核对这笔1万元来款。"
+        },
+        {
+          "when_any": ["check_order", "hold_checked"],
+          "text": "两人没有出示对应的付款订单。你保留了手机和700元，账户中的1万元仍待核对。"
+        }
+      ],
       "verdict": "success"
     },
     "handset": {
@@ -1468,12 +1540,12 @@
     {
       "action": "give_only",
       "points": 60,
-      "reason": "尚未核对入账与这笔交易的关系，就交出了手机。"
+      "reason": "你交出了手机。现场的流水能证明钱已到账，购机人和付款人的关系仍未核实。"
     },
     {
       "action": "give_both",
       "points": 85,
-      "reason": "尚未核对入账与这笔交易的关系，就交出了手机，并把700元给了现场的人。"
+      "reason": "你交出了手机和700元。现场没有凭据能证明这笔入账是购机款，也没有付款人委托取货人收钱的记录。"
     },
     {
       "action": "refund_only",

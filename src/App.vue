@@ -188,7 +188,14 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
           <h2>得分依据</h2>
           <ul v-if="result.deductions.length"><li v-for="item in result.deductions" :key="item.reason"><b>−{{item.points}} 分</b> {{item.reason}}</li></ul>
           <p v-else>这次处理避开了本题的风险操作，保留全部 100 分。</p>
-          <p>{{result.tip}}</p><p v-for="s in result.sources" :key="s.url"><a :href="s.url" target="_blank" rel="noopener noreferrer">{{s.title}} ↗</a></p>
+          <p>{{result.tip}}</p>
+        </section>
+        <section v-if="result.sources?.length" class="score-details" aria-label="真实案例">
+          <h2>真实案例</h2>
+          <div v-for="s in result.sources" :key="s.url">
+            <p v-if="s.summary">{{s.summary}}</p>
+            <a :href="s.url" target="_blank" rel="noopener noreferrer">{{s.title}} ↗</a>
+          </div>
         </section>
         <button class="primary" @click="navigate('home')">回到首页 <ArrowRight :size="18"/></button>
       </div>

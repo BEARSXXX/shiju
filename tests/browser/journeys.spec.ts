@@ -66,6 +66,32 @@ test('暂停、退出和重新开始',async ({page})=>{
   await start(page)
   await choose(page,'暂停','继续体验','暂停','退出本次，回到首页','进入这段经历','我已了解，进入情境','打开买家留言','暂缓交易')
   await expect(page.locator('.review-hero')).toContainText('你暂缓了交易')
+  await expect(page.locator('.review-hero')).toContainText('没有入账')
+})
+
+test('门口可读对方的消息，再用自己的流水追问付款人', async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await downstairs(page)
+  await choose(page,'嗯，手机带下来了。','能给我看一下山禾发给你们的消息吗？')
+  const chat = page.getByRole('region',{name:'和山禾的聊天'})
+  await expect(chat).toContainText('右上角那道印')
+  await choose(page,'看机的事我看到了。那七百是谁托你收的？')
+  const question = '我这里显示付款人是于女士。你听过这个名字吗？'
+  await expect(page.getByRole('button',{name:question})).toHaveCount(0)
+  await choose(page,'掏出手机','我的银行')
+  await page.getByRole('button',{name:/转账入账/}).click()
+  await expect(page.locator('.app-body')).toContainText('于女士')
+  await choose(page,'回到现场',question,'把手机收好，联系银行核实')
+  await expect(page.locator('.score-value')).toContainText('100 / 100')
+  await expect(page.getByRole('region',{name:'真实案例'})).toContainText('三笔转出共7万元')
+})
+
+test('交接前仍能从口袋里的手机问买家，暂停后已入账的款项仍待处理', async ({page})=>{
+  await downstairs(page)
+  await choose(page,'嗯，手机带下来了。','我想好了，处理这笔交接','掏出手机','消息','给山禾发消息')
+  await expect(page.getByRole('log')).toContainText('你们在一块儿了')
+  await choose(page,'这部手机在平台里有对应订单吗？','暂缓交易')
+  await expect(page.locator('.review-hero')).toContainText('账户已经收到1万元')
 })
 
 for (const loseSession of [false, true]) {

@@ -16,6 +16,7 @@ const messages = computed(()=>props.session.messages.filter(m=>m.channel==='mark
 const lastBuyer = computed(()=>messages.value.filter(m=>m.role==='actor').at(-1)?.text)
 const hasDeposit = computed(()=>props.session.tools.some(t=>t.id==='bank'))
 const replies = computed(()=>props.session.actions.filter(a=>a.id!=='stop'))
+const fieldMessage = computed(()=>replies.value.find(a=>a.kind==='message_buyer'))
 const origin = computed(()=>props.tool?.source_label || '')
 function go(to:Pane) {
   if(props.busy) return
@@ -63,7 +64,10 @@ watch([pane,()=>messages.value.length],async ()=>{
         <div class="reply-tray">
           <button v-if="hasDeposit" class="ledger-link" :disabled="busy" @click="read('bank')"><Landmark :size="16"/>收款明细</button>
           <div v-if="!field" class="quick-replies"><button v-for="a in replies" :key="a.id" :disabled="busy" @click="emit('action',a.id)">{{a.label}} <ChevronRight :size="16"/></button><button class="stop-trade" :disabled="busy" @click="emit('action','stop')">暂缓交易</button></div>
-          <div v-else class="quick-replies"><button @click="emit('homeScene')">收起手机，回到现场</button></div>
+          <div v-else class="quick-replies">
+            <button v-if="fieldMessage" :disabled="busy" @click="emit('action',fieldMessage.id)">给山禾发消息 <ChevronRight :size="16"/></button>
+            <button @click="emit('homeScene')">收起手机，回到现场</button>
+          </div>
         </div>
       </template>
       <template v-else-if="pane==='market' || pane==='bank'">
