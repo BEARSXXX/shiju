@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ArrowRight, Check, ChevronRight, Fingerprint, Info, Layers3, Menu, X } from 'lucide-vue-next'
 import HomeScreen from './HomeScreen.vue'
+import ScoreSummary from './ScoreSummary.vue'
 import TradeScene from './TradeScene.vue'
 import ImmersiveScene from './ImmersiveScene.vue'
 import type { CaseInfo, OpenedTool, Session, TrainingResult } from './types'
@@ -9,6 +10,7 @@ type View = 'home' | 'play' | 'result'
 const view = ref<View>('home'), cases = ref<CaseInfo[]>([]), current = ref<Session|null>(null)
 const consentCase = ref<CaseInfo|null>(null)
 const openedTool = ref<OpenedTool|null>(null), result = ref<TrainingResult|null>(null)
+const bestScores = ref<Record<string, number>>({})
 const busy = ref(false), loading = ref(true), error = ref(''), mobileMenu = ref(false)
 const modalOpen = computed(() => Boolean(consentCase.value))
 let previousFocus: HTMLElement|null = null
@@ -55,7 +57,14 @@ async function start() {
 }
 type ResponseState = Session | {status:'completed'; result:TrainingResult}
 function accept(response: ResponseState) {
-  if ('result' in response) { result.value=response.result; discard(); navigate('result'); return }
+  if ('result' in response) {
+    result.value=response.result
+    if (response.result.score !== null) {
+      const {case_id, score} = response.result
+      bestScores.value = {...bestScores.value, [case_id]:Math.max(bestScores.value[case_id] ?? 0, score)}
+    }
+    discard(); navigate('result'); return
+  }
   current.value=response
   if (response.opened_tool) openedTool.value=response.opened_tool
 }
@@ -171,7 +180,7 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
       <div class="error-banner" v-if="error" role="alert"><Info :size="18"/><span>{{error}}</span><button @click="error=''" aria-label="关闭提示"><X :size="18"/></button></div>
       <div v-if="loading" class="loading-page"><span class="spinner"></span><p>正在准备情境…</p></div>
 
-      <HomeScreen v-else-if="view==='home'" :cases="cases" :busy="busy" @start="consentCase=$event" />
+      <HomeScreen v-else-if="view==='home'" :cases="cases" :busy="busy" :scores="bestScores" @start="consentCase=$event" />
       <TradeScene v-else-if="view==='play' && current && ['market','courtyard'].includes(current.scene.surface)" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
       <ImmersiveScene v-else-if="view==='play' && current" :key="current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
 
@@ -183,6 +192,16 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
           <h1 v-if="result.verdict">{{ {success:'防骗成功', partial:'部分止损', failure:'防骗失败'}[result.verdict] }}</h1>
           <p><strong>{{result.headline}}</strong> {{result.consequence}}</p>
         </section>
+        <section v-if="result.warning_signs?.length" class="warning-signs" aria-labelledby="warning-title">
+          <h2 id="warning-title">这次经历里，有哪些可疑点？</h2>
+          <p class="warning-intro">有些信号出现在对话里，有些需要打开资料核对。单个细节未必说明是骗局，关键是它们是否能相互印证。</p>
+          <ol>
+            <li v-for="(clue,i) in result.warning_signs" :key="clue.id">
+              <span class="warning-index">{{String(i+1).padStart(2,'0')}}</span>
+              <div><h3>{{clue.title}}</h3><p>{{clue.detail}}</p><p class="warning-source"><b>对应线索：</b>{{clue.source}}</p></div>
+            </li>
+          </ol>
+        </section>
         <section class="score-details">
           <h2>得分依据</h2>
           <p v-if="result.score_reason">{{result.score_reason}}</p>
@@ -190,6 +209,7 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
           <p v-else>这次处理避开了本题的风险操作，保留全部 100 分。</p>
           <p v-if="result.score !== null">{{result.tip}}</p>
         </section>
+        <ScoreSummary :scores="bestScores" :available="cases.length" />
         <section v-if="result.score !== null && result.sources?.length" class="score-details" aria-label="真实案例">
           <h2>真实案例</h2>
           <div v-for="s in result.sources" :key="s.url">

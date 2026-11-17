@@ -1,0 +1,7 @@
+[
+  { "minScore": 0, "name": "初入情境" },
+  { "minScore": 20, "name": "观察新手" },
+  { "minScore": 40, "name": "线索捕手" },
+  { "minScore": 60, "name": "冷静行家" },
+  { "minScore": 80, "name": "识局高手" }
+]

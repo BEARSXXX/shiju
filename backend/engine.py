@@ -195,9 +195,15 @@ def training_result(state: dict, case: dict) -> dict:
     else:
         deductions = [rule for rule in case.get('deductions', []) if rule['action'] in taken]
         score = max(0, 100 - sum(rule['points'] for rule in deductions))
-    return {'score': score, 'score_reason': explanation,
+    warning_signs = [
+        {key: rule[key] for key in ('id', 'title', 'detail', 'source')}
+        for rule in case.get('warning_signs', [])
+        if verdict in ('failure', 'partial') and taken.intersection(rule['when_any'])
+    ]
+    return {'case_id': case['id'], 'score': score, 'score_reason': explanation,
             'deductions': deductions, 'consequence': consequence, 'headline': outcome['title'],
-            'sources': case['sources'], 'tip': case['takeaways'][0], 'verdict': verdict}
+            'sources': case['sources'], 'tip': case['takeaways'][0], 'verdict': verdict,
+            'warning_signs': warning_signs}
 
 
 def tool_details(state: dict, case: dict, tool_id: str) -> dict:

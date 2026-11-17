@@ -93,6 +93,31 @@ def test_tomorrow_bank_time_stays_at_receipt_time_after_later_queries():
         assert rows['入账时间'] == '周六 17:07'
 
 
+@pytest.mark.parametrize(('actions', 'expected'), [
+    (MEETING + PAYMENT + ['door', 'greet', 'listen', 'give_only', 'give_both'],
+     {'off-platform', 'proxy-pickup', 'extra-payment', 'payer-link', 'third-party-refund'}),
+    (MEETING + PAYMENT + ['door', 'greet', 'listen', 'decide', 'refund_only'],
+     {'off-platform', 'proxy-pickup', 'extra-payment', 'payer-link', 'third-party-refund'}),
+    (MEETING + PAYMENT + ['door', 'greet', 'listen', 'give_only', 'stop'],
+     {'off-platform', 'proxy-pickup', 'extra-payment', 'payer-link', 'third-party-refund'}),
+    (MEETING + ['allow_proxy', 'platform', 'list_next', 'go_unpaid', 'show_screen', 'give_unpaid', 'finish_unpaid'],
+     {'off-platform', 'proxy-pickup', 'unpaid-handover'}),
+    (MEETING + PAYMENT + ['tool:bank', 'over', 'stay'], set()),
+    (['stop'], set()),
+])
+def test_result_clues_describe_only_the_route_taken(actions, expected):
+    with TestClient(create_app()) as client:
+        session = client.post('/api/sessions', json={'case_id': 'extra-700'}).json()
+        assert 'warning_signs' not in session
+        assert 'warning_signs' not in client.get('/api/cases').json()[0]
+        result = advance(client, session, actions)['result']
+        assert result['case_id'] == 'extra-700'
+        assert {clue['id'] for clue in result['warning_signs']} == expected
+        assert all(clue['detail'] and clue['source'] for clue in result['warning_signs'])
+        if 'unpaid-handover' in expected:
+            assert '10000' not in json.dumps(result['warning_signs'], ensure_ascii=False)
+
+
 def test_early_refusal_then_bank_payment_cannot_keep_early_score():
     with TestClient(create_app()) as client:
         session = client.post('/api/sessions', json={'case_id': 'extra-700'}).json()
@@ -143,5 +168,20 @@ def test_new_scoring_and_material_fields_reject_invalid_configuration(invalid_ru
         case['nodes']['request']['actions'][-1]['utterance_channel'] = 'missing_channel'
     else:
         case['tools']['bank']['rows'][-1]['time_from_channel'] = 'missing_channel'
+    with pytest.raises(CaseError):
+        validate_case(case)
+
+
+@pytest.mark.parametrize('invalid_rule', ['missing_source', 'unknown_action', 'duplicate_id', 'wrong_type'])
+def test_warning_signs_require_traceable_valid_configuration(invalid_rule):
+    case = json.loads(CASE_PATH.read_text(encoding='utf8'))
+    if invalid_rule == 'missing_source':
+        case['warning_signs'][0]['source'] = ''
+    elif invalid_rule == 'unknown_action':
+        case['warning_signs'][0]['when_any'] = ['missing_action']
+    elif invalid_rule == 'duplicate_id':
+        case['warning_signs'][1]['id'] = case['warning_signs'][0]['id']
+    else:
+        case['warning_signs'] = {}
     with pytest.raises(CaseError):
         validate_case(case)

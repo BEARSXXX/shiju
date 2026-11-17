@@ -178,6 +178,18 @@ def validate_case(case: dict) -> None:
     if can_end != set(nodes):
         raise CaseError('存在无法到达结局的节点')
     valid_events = ids | {f'tool:{k}' for k in case['tools']}
+    warning_signs = case.get('warning_signs', [])
+    if not isinstance(warning_signs, list):
+        raise CaseError('可疑点必须为数组')
+    warning_ids = set()
+    for rule in warning_signs:
+        need(rule, ['id', 'title', 'detail', 'source', 'when_any'], '可疑点')
+        if (not all(isinstance(rule[k], str) and rule[k].strip() for k in ('id', 'title', 'detail', 'source'))
+                or rule['id'] in warning_ids or not isinstance(rule['when_any'], list)
+                or not all(isinstance(action, str) for action in rule['when_any'])
+                or not set(rule['when_any']) <= valid_events):
+            raise CaseError('可疑点需要唯一编号、说明、线索来源以及有效的触发动作')
+        warning_ids.add(rule['id'])
     if 'reaction_scoring' in case:
         policy = case['reaction_scoring']
         need(policy, ['stages', 'actions'], '阶段评分')

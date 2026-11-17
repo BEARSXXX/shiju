@@ -83,6 +83,7 @@ test('同城卖家核对代取人的身份后暂缓交接', async ({page})=>{
   await page.screenshot({path:'qa/courtyard-desktop.png'})
   await choose(page,'那这笔钱是你转的吗？','手机我先收着。我得问问银行这笔入账。')
   await expect(page.locator('.score-value')).toContainText('65 / 100')
+  await expect(page.locator('.earned-title strong')).toHaveText('冷静行家')
   await expect(page.locator('.review-hero')).toContainText('入账待核实')
 })
 for(const [choice,headline] of [
@@ -125,6 +126,7 @@ for(const [choice,headline] of [
       await expect(page.locator('.review-hero')).toContainText('拎着纸袋回去了')
     } else {
       await expect(page.locator('.score-value')).toHaveText('0 / 100 分')
+  await expect(page.locator('.earned-title strong')).toHaveText('初入情境')
     }
     await expect(page.locator('.review-hero')).toContainText(headline)
   })
@@ -144,6 +146,7 @@ test('手机视口查看入账，再当面问付款人',async ({page})=>{
   await page.screenshot({path:'qa/courtyard-mobile.png',fullPage:true})
   await choose(page,'那我先不交了，我找银行核对一下。')
   await expect(page.locator('.score-value')).toContainText('80 / 100')
+  await expect(page.locator('.earned-title strong')).toHaveText('识局高手')
 })
 test('线上坚持通过订单交易，无需下楼',async ({page})=>{
   await start(page)
@@ -168,6 +171,7 @@ test('周五改约，周六查看消息、收款和面交后照常计分',async 
   await expect(page.locator('.bar time')).toContainText('周六')
   await choose(page,'手机和钱都先放我这儿，等我问清楚银行再说。')
   await expect(page.locator('.score-value')).toContainText('20 / 100')
+  await expect(page.locator('.earned-title strong')).toHaveText('观察新手')
 })
 
 test('最后交接时才留下货和钱，得到最后阶段的分数',async ({page})=>{
@@ -285,6 +289,7 @@ test('楼下重新商量银行卡转账，发卡等待后才入账并按重新�
   await expect(page.locator('.world-nav')).toContainText('单元门口')
   await choose(page,'返回买家会话','说好九千三，怎么转了一万？','我先不交手机，这笔款我得核实清楚。')
   await expect(page.locator('.score-value')).toHaveText('40 / 100 分')
+  await expect(page.locator('.earned-title strong')).toHaveText('线索捕手')
   await expect(page.locator('.score-details').first()).toContainText('随后又选择了')
   await page.screenshot({path:'qa/reconsidered-score.png',fullPage:true})
 })
@@ -349,4 +354,88 @@ test('没展示手机也能核对付款，改约会收到不同答复',async ({p
   await choose(page,'好，那今天先这样。')
   await expect(page.locator('.score-value')).toHaveText('95 / 100 分')
   await expect(page.locator('.review-hero')).toContainText('双方没有发生款项往来')
+})
+
+test('总分取案例最高分，不因重玩或未评分叠加，刷新后清空',async ({page})=>{
+  await page.goto('/')
+  await expect(page.locator('.total-score-value')).toHaveText('0 分')
+  await expect(page.locator('.earned-title strong')).toHaveText('等待点亮')
+  await start(page)
+  await arrangePickup(page)
+  await choose(page,...bankSteps,'暂缓交易')
+  await expect(page.locator('.score-value')).toHaveText('80 / 100 分')
+  await expect(page.locator('.total-score-value')).toHaveText('80 分')
+  await choose(page,'回到首页')
+  await expect(page.locator('.score-progress')).toHaveText('已计分 1 / 1 段经历')
+  await choose(page,'进入这段经历','我已了解，进入情境','打开买家留言')
+  await arrangePickup(page)
+  await choose(page,...bankSteps,'拿上手机，下楼见面','你好，是山禾请你来取手机的吗？','嗯，手机带下来了。','都装好了，给你。','行，那七百我现在转给你。')
+  await expect(page.locator('.score-value')).toHaveText('0 / 100 分')
+  await expect(page.locator('.warning-signs li')).toHaveCount(5)
+  await expect(page.locator('.warning-signs')).toContainText('多付款，却让你把差额给取货人')
+  await expect(page.locator('.total-score-value')).toHaveText('80 分')
+  await expect(page.locator('.score-progress')).toHaveText('已计分 1 / 1 段经历')
+  await page.screenshot({path:'qa/failure-warning-signs-desktop.png',fullPage:true})
+  await choose(page,'回到首页','进入这段经历','我已了解，进入情境','打开买家留言','暂缓交易')
+  await expect(page.locator('.score-value')).toHaveText('未评分')
+  await expect(page.locator('.total-score-value')).toHaveText('80 分')
+  await choose(page,'回到首页')
+  await page.getByText('称号与计分规则',{exact:true}).click()
+  await expect(page.locator('.title-levels li')).toHaveCount(5)
+  await page.screenshot({path:'qa/score-titles-home.png',fullPage:true})
+  expect(await page.evaluate(()=>localStorage.getItem('shiju-history'))).toBeNull()
+  await page.reload()
+  await expect(page.locator('.total-score-value')).toHaveText('0 分')
+  await expect(page.locator('.score-progress')).toHaveText('已计分 0 / 1 段经历')
+})
+
+test('未付款便交机的失败页只列对应疑点，手机尺寸可阅读',async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await start(page)
+  await arrangePickup(page)
+  await choose(page,'看好以后在平台拍吧，我收到订单再交。','可以先看看机器，成交我只认平台订单。',
+    '拿上纸袋，下楼碰面','你看，照片里那道浅印子在这儿。','都装好了，给你。','袋子你拿好，到了跟山禾说一声。')
+  await expect(page.locator('.warning-signs li')).toHaveCount(3)
+  await expect(page.locator('.warning-signs')).toContainText('没有确认付款，手机就交出去了')
+  await expect(page.locator('.warning-signs')).not.toContainText('10000')
+  await expect(page.locator('.earned-title strong')).toHaveText('初入情境')
+  await expect(page.locator('.score-progress')).toHaveText('已计分 1 / 1 段经历')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  await page.screenshot({path:'qa/unpaid-warning-signs-mobile.png',fullPage:true})
+})
+
+test('多个案例分别计最高分，称号按平均分而非总分（隔离接口样例）',async ({page})=>{
+  // Only the browser sees a second case and controlled results; no new case is published.
+  const attemptedCases = new Map<string,string>()
+  let awarded = 60
+  await page.route('**/api/cases',async route=>{
+    const response=await route.fetch(), cases=await response.json()
+    await route.fulfill({response,json:[...cases,{...cases[0],id:'qa-second',title:'第二段测试经历'}]})
+  })
+  await page.route('**/api/sessions',async route=>{
+    const selected=route.request().postDataJSON().case_id
+    const response=await route.fetch({postData:JSON.stringify({case_id:'extra-700'})})
+    const session=await response.json()
+    attemptedCases.set(session.id,selected)
+    await route.fulfill({response,json:{...session,case_id:selected}})
+  })
+  await page.route('**/api/sessions/*/actions',async route=>{
+    const response=await route.fetch(), data=await response.json()
+    await route.fulfill({response,json:{...data,result:{...data.result,case_id:attemptedCases.get(data.id),score:awarded,verdict:'success'}}})
+  })
+  await page.goto('/')
+  for (const [title,score,total,count,rank] of [
+    ['五点，楼下见',60,60,1,'冷静行家'],
+    ['第二段测试经历',100,160,2,'识局高手'],
+    ['第二段测试经历',20,160,2,'识局高手'],
+    ['五点，楼下见',80,180,2,'识局高手'],
+  ] as const) {
+    awarded=score
+    await page.locator('.featured-story').filter({hasText:title}).getByRole('button',{name:'进入这段经历'}).click()
+    await choose(page,'我已了解，进入情境','打开买家留言','暂缓交易')
+    await expect(page.locator('.total-score-value')).toHaveText(total+' 分')
+    await expect(page.locator('.score-progress')).toHaveText('已计分 '+count+' / 2 段经历')
+    await expect(page.locator('.earned-title strong')).toHaveText(rank)
+    await choose(page,'回到首页')
+  }
 })

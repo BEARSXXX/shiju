@@ -10,4 +10,5 @@ export interface OpenedTool { title: string; source_label: string; finding: stri
 export interface Session { id: string; title: string; case_id: string; case_version: string; status: string; revision: number; phase: string; outcome: string | null; verdict?: Verdict; messages: Message[]; actors: Record<string, Actor>; actions: Action[]; tools: Tool[]; event_count: number; parent_id: string | null; created_at: string; opened_tool?: OpenedTool; scene: Scene; brief: string }
 export interface Authoring { cases: {id: string; title: string; version: string; nodes: number; endings: number; source_count: number; valid: boolean}[]; pack_fields: string[] }
 
-export interface TrainingResult { sources?: {title:string; url:string; summary?:string}[]; score: number | null; score_reason?: string | null; verdict: Verdict; headline: string; consequence: string; tip: string; deductions: {points:number; reason:string}[] }
+export interface WarningSign { id: string; title: string; detail: string; source: string }
+export interface TrainingResult { case_id: string; warning_signs?: WarningSign[]; sources?: {title:string; url:string; summary?:string}[]; score: number | null; score_reason?: string | null; verdict: Verdict; headline: string; consequence: string; tip: string; deductions: {points:number; reason:string}[] }
