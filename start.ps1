@@ -7,10 +7,12 @@ $serverSettings = (& $projectPython -c "import tomllib,json; print(json.dumps(to
 $localUrl = "http://127.0.0.1:$($serverSettings.port)"
 try {
     $health = Invoke-RestMethod "$localUrl/api/health" -TimeoutSec 2
-    if ($health.application -eq 'shiju') {
-        Write-Host "Shiju is already running: $localUrl"
-        return
-    }
 } catch { }
-Write-Host "Open $localUrl in your browser. Keep this window open during the demo."
-& $projectPython run.py
+Write-Host "Shiju: $localUrl"
+if ($health.application -eq 'shiju') {
+    Start-Process -FilePath $localUrl
+    return
+}
+Write-Host 'Starting Shiju. Keep this window open while using the app.'
+& $projectPython run.py --open-browser
+exit $LASTEXITCODE
