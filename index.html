@@ -1,1 +1,70 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#f5f3ee"><meta name="description" content="识局：在沉浸式情境中练习判断，在每次复盘中发现线索。"><title>识局 · 反诈情境演练</title></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f3ee">
+  <meta name="description" content="识局：在沉浸式情境中练习判断，在每次经历后发现线索。">
+  <title>识局 · 反诈情境演练</title>
+  <style>
+    #boot-screen { box-sizing: border-box; max-width: 720px; margin: 12vh auto; padding: 32px; color: #203c48; background: #fff; border: 1px solid #d7e0e2; border-radius: 18px; font: 18px/1.7 system-ui, "Microsoft YaHei", sans-serif; }
+    #boot-screen h1 { font-size: 28px; margin: 0 0 12px; }
+    #boot-screen button { padding: 10px 22px; font: inherit; color: #fff; background: #254e5f; border: 0; border-radius: 8px; cursor: pointer; }
+    #boot-screen details { margin-top: 22px; }
+    #boot-screen pre { font: 14px/1.6 monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #boot-screen [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <section id="boot-screen" role="status" aria-live="polite">
+    <h1 id="boot-title">正在打开识局…</h1>
+    <p id="boot-message">正在加载情境，请稍候。</p>
+    <div id="boot-help" hidden>
+      <p>请先刷新一次。如果仍无法打开，关闭旧的演示窗口，将新版压缩包完整解压到一个新文件夹，再双击“开始演示.cmd”。</p>
+      <button type="button" onclick="location.reload()">重新加载</button>
+      <details><summary>查看诊断信息</summary><pre id="boot-detail"></pre></details>
+    </div>
+    <noscript>浏览器没有启用 JavaScript，页面无法运行。请使用启用 JavaScript 的 Edge 或 Chrome 打开。</noscript>
+  </section>
+  <script>
+    // Keep this small bootstrap in plain JavaScript: it must work even if the module fails.
+    (function () {
+      var finished = false, screen = document.getElementById('boot-screen');
+      var timer;
+      function fail(message) {
+        if (finished) return;
+        clearTimeout(timer);
+        document.getElementById('boot-title').textContent = '页面没有成功打开';
+        document.getElementById('boot-message').textContent = message;
+        document.getElementById('boot-help').hidden = false;
+        document.getElementById('boot-detail').textContent =
+          message + '\n地址：' + location.href + '\n浏览器：' + navigator.userAgent;
+      }
+      window.shijuBoot = {
+        ready: function () {
+          finished = true;
+          clearTimeout(timer);
+          if (screen.parentNode) screen.parentNode.removeChild(screen);
+        },
+        fail: fail
+      };
+      window.addEventListener('error', function (event) {
+        var target = event.target;
+        if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
+          fail('网页资源未能加载：' + (target.src || target.href));
+        } else if (event.message) {
+          fail('网页启动出错：' + event.message);
+        }
+      }, true);
+      window.addEventListener('unhandledrejection', function (event) {
+        fail('网页启动出错：' + String(event.reason));
+      });
+      timer = setTimeout(function () {
+        fail('网页程序未能启动。可能是资源未加载或浏览器不支持，请查看下面的诊断信息。');
+      }, 10000);
+    }());
+  </script>
+  <div id="app"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

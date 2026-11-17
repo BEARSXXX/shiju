@@ -12,6 +12,24 @@ from .repository import Repository, Conflict
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class WebAssets(StaticFiles):
+    """Do not let a different computer's MIME registry break module loading."""
+    CONTENT_TYPES = {
+        '.js': 'text/javascript; charset=utf-8',
+        '.mjs': 'text/javascript; charset=utf-8',
+        '.css': 'text/css; charset=utf-8',
+        '.svg': 'image/svg+xml',
+    }
+
+    def file_response(self, full_path, stat_result, scope, status_code=200):
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        content_type = self.CONTENT_TYPES.get(Path(full_path).suffix.lower())
+        if content_type:
+            response.headers['Content-Type'] = content_type
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        return response
+
+
 class StartRequest(BaseModel):
     case_id: str = Field(min_length=1, max_length=80)
 
@@ -89,13 +107,13 @@ def create_app(cases_dir: Path | None = None) -> FastAPI:
 
     dist = ROOT / 'dist'
     if (dist / 'assets').is_dir():
-        app.mount('/assets', StaticFiles(directory=dist / 'assets'), name='assets')
+        app.mount('/assets', WebAssets(directory=dist / 'assets'), name='assets')
 
     @app.get('/')
     def index():
         if not (dist / 'index.html').is_file():
             raise HTTPException(503, '前端尚未构建，请先运行 npm run build。')
-        return FileResponse(dist / 'index.html')
+        return FileResponse(dist / 'index.html', media_type='text/html', headers={'Cache-Control': 'no-store'})
 
     return app
 
