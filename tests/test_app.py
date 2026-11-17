@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def client(tmp_path):
-    return TestClient(create_app())
+    return TestClient(create_app(ROOT / 'tests/fixtures/cases'))
 
 
 def start(client):
@@ -137,7 +137,7 @@ def test_authoring_example_is_valid(client):
 
 
 def test_case_validation_catches_dead_branch():
-    case = json.loads((ROOT / 'cases/service-call/case.json').read_text(encoding='utf-8'))
+    case = json.loads((ROOT / 'tests/fixtures/cases/service-call/case.json').read_text(encoding='utf-8'))
     broken = copy.deepcopy(case)
     broken['nodes']['contact']['actions'][0]['target'] = 'missing'
     with pytest.raises(CaseError):
@@ -170,7 +170,7 @@ def test_optional_dialogue_falls_back_when_service_unavailable(monkeypatch):
     monkeypatch.setattr(httpx.Client, 'post', unavailable)
     dialogue = Dialogue({'provider': 'compatible', 'base_url': 'https://example.invalid/v1',
                          'model': 'test', 'api_key_env': 'SHIJU_TEST_KEY'})
-    case = json.loads((ROOT / 'cases/service-call/case.json').read_text(encoding='utf-8'))
+    case = json.loads((ROOT / 'tests/fixtures/cases/service-call/case.json').read_text(encoding='utf-8'))
     node = case['nodes']['contact']
     assert dialogue.reply(case, node, 'test') == (node['reply'], 'fallback')
 
@@ -199,7 +199,7 @@ def test_refusing_call_can_end_without_forced_participation(client):
 def test_all_scene_nodes_can_execute_and_time_never_reverses():
     from backend.engine import new_state, apply_action, available_actions
     from backend.dialogue import Dialogue
-    case = json.loads((ROOT / 'cases/service-call/case.json').read_text(encoding='utf-8'))
+    case = json.loads((ROOT / 'tests/fixtures/cases/service-call/case.json').read_text(encoding='utf-8'))
     initial = new_state(case)
     dialogue = Dialogue({'provider': 'scripted'})
     limits = {'max_events': 150}
@@ -256,7 +256,7 @@ def test_typed_question_needs_evidence_and_keeps_original_words_on_replay(client
 
 
 def test_case_rejects_ambiguous_or_operational_typed_routes():
-    case = json.loads((ROOT / 'cases/service-call/case.json').read_text(encoding='utf-8'))
+    case = json.loads((ROOT / 'tests/fixtures/cases/service-call/case.json').read_text(encoding='utf-8'))
     action = case['nodes']['crosscheck']['actions'][0]
     action['typed_questions'].append('请问，我的账户显示免费？')
     with pytest.raises(CaseError, match='重复的追问'):

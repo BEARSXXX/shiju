@@ -1,0 +1,724 @@
+{
+  "id": "extra-700",
+  "version": "1.0.0",
+  "title": "多出来的700元",
+  "summary": "一部闲置手机约好了今天自提。买家发来消息，说取货的人已经到楼下了。",
+  "duration": "约 3–6 分钟",
+  "tags": [
+    "二手交易",
+    "线下面交"
+  ],
+  "brief": "周五下午，你在家整理东西。挂了几天的旧手机终于有人来问，盒子和充电线都还在。",
+  "actors": {
+    "buyer": {
+      "name": "山禾",
+      "role": "平台买家",
+      "initial": "山",
+      "color": "#46746e"
+    },
+    "light": {
+      "name": "浅夹克男子",
+      "role": "门口左侧",
+      "initial": "浅",
+      "color": "#aa7445"
+    },
+    "blue": {
+      "name": "蓝外套男子",
+      "role": "门口右侧",
+      "initial": "蓝",
+      "color": "#49708a"
+    },
+    "self": {
+      "name": "你",
+      "role": "卖家",
+      "initial": "我",
+      "color": "#455a62"
+    }
+  },
+  "start": "listing",
+  "nodes": {
+    "listing": {
+      "phase": "买家留言",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:42",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "你好，手机还在吗？我今天能取。"
+      ],
+      "actions": [
+        {
+          "id": "agree",
+          "label": "还在，九千三，今天自提。",
+          "target": "deal"
+        },
+        {
+          "id": "ask_condition",
+          "label": "要先看看成色吗？",
+          "target": "condition"
+        }
+      ]
+    },
+    "condition": {
+      "phase": "商品成色",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:43",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "照片里那道划痕我看到了。盒子和充电线也一块儿带上吧。"
+      ],
+      "actions": [
+        {
+          "id": "schedule",
+          "label": "好，还是按标价，楼下见。",
+          "target": "deal"
+        }
+      ]
+    },
+    "deal": {
+      "phase": "约定自提",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:45",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "行。我这边安排两个人过去拿，钱我直接打给你。"
+      ],
+      "actions": [
+        {
+          "id": "wait",
+          "label": "等入账消息",
+          "target": "paid",
+          "utterance": null
+        },
+        {
+          "id": "platform",
+          "label": "就在这个订单里结算吧。",
+          "target": "platform"
+        }
+      ]
+    },
+    "platform": {
+      "phase": "等平台订单",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:46",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "那先放放，我这边今天没法在订单里付。"
+      ],
+      "actions": [
+        {
+          "id": "keep",
+          "label": "手机继续挂着",
+          "target": "platform_end",
+          "utterance": null
+        },
+        {
+          "id": "allow",
+          "label": "那我先看看到账情况。",
+          "target": "paid"
+        }
+      ]
+    },
+    "paid": {
+      "phase": "入账通知",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:52",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "钱打了。他们就在你家单元门口。"
+      ],
+      "actions": [
+        {
+          "id": "door",
+          "label": "拿上手机，下楼见面",
+          "target": "arrival",
+          "utterance": null
+        },
+        {
+          "id": "over",
+          "label": "说好九千三，怎么多了七百？",
+          "target": "difference",
+          "requires": [
+            "read_bank"
+          ]
+        }
+      ],
+      "sets": [
+        "paid"
+      ]
+    },
+    "difference": {
+      "phase": "金额有出入",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:53",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "我看到消息了。那七百的事，你跟楼下的人碰面时再对一下。"
+      ],
+      "actions": [
+        {
+          "id": "go_check",
+          "label": "带上手机，当面谈",
+          "target": "arrival",
+          "utterance": null
+        },
+        {
+          "id": "stay",
+          "label": "先把交易放一放",
+          "target": "hold",
+          "utterance": null
+        }
+      ]
+    },
+    "arrival": {
+      "phase": "走到一楼",
+      "actor": "self",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "16:56",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "单元门推开，台阶旁站着两个人。穿浅夹克的往前走了一步，另一个人把自行车往旁边挪了挪。"
+      ],
+      "actions": [
+        {
+          "id": "greet",
+          "label": "走近，和他们打个招呼",
+          "target": "meet",
+          "utterance": null
+        }
+      ]
+    },
+    "meet": {
+      "phase": "当面碰头",
+      "actor": "light",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "16:57",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "你好，是出手机的吧？我们来拿。"
+      ],
+      "actions": [
+        {
+          "id": "who",
+          "label": "刚才在平台上跟我聊的是你吗？",
+          "target": "identity"
+        },
+        {
+          "id": "price",
+          "label": "咱们说好的是多少钱？",
+          "target": "price"
+        },
+        {
+          "id": "listen",
+          "label": "嗯，手机带下来了。",
+          "target": "request"
+        }
+      ]
+    },
+    "identity": {
+      "phase": "取货的人",
+      "actor": "light",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "16:58",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "消息不是我发的。我接了个取件的活儿，就说来这个门口拿部手机。"
+      ],
+      "actions": [
+        {
+          "id": "ask_blue",
+          "label": "转向另一人：你认识买家吗？",
+          "target": "runner"
+        },
+        {
+          "id": "ask_next",
+          "label": "取完以后，你们要送到哪儿？",
+          "target": "route"
+        }
+      ]
+    },
+    "runner": {
+      "phase": "另一位取货人",
+      "actor": "blue",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "16:59",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "我跟他一起来的，买家我也没见过。地址在他的消息里。"
+      ],
+      "actions": [
+        {
+          "id": "ask_payer",
+          "label": "钱是你们谁转的？",
+          "target": "payer"
+        },
+        {
+          "id": "hear_request",
+          "label": "先听他们怎么交接",
+          "target": "request",
+          "utterance": null
+        }
+      ]
+    },
+    "route": {
+      "phase": "下一站",
+      "actor": "light",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "16:59",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "我手头只有取件的地方。拿到了，还得再等消息。"
+      ],
+      "actions": [
+        {
+          "id": "ask_other",
+          "label": "问旁边的人是否认识付款人",
+          "target": "payer"
+        },
+        {
+          "id": "continue_meet",
+          "label": "谈交接的事",
+          "target": "request",
+          "utterance": null
+        }
+      ]
+    },
+    "price": {
+      "phase": "当面问价",
+      "actor": "blue",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "16:58",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "价钱我没跟人谈过。他们只告诉我们带走手机，还有多出来的七百。"
+      ],
+      "actions": [
+        {
+          "id": "verify_payer",
+          "label": "这笔钱是谁付的？",
+          "target": "payer"
+        },
+        {
+          "id": "ask_pickup",
+          "label": "你们是怎么接到这单的？",
+          "target": "identity"
+        }
+      ]
+    },
+    "payer": {
+      "phase": "谁付的钱",
+      "actor": "blue",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "17:00",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "我没转过钱。你说的那个付款人，我也不认识。"
+      ],
+      "actions": [
+        {
+          "id": "discuss",
+          "label": "说说手机和差额怎么处理",
+          "target": "request"
+        },
+        {
+          "id": "bank_contact",
+          "label": "保留手机，请银行协助核对入账",
+          "target": "checked",
+          "utterance": null
+        }
+      ]
+    },
+    "request": {
+      "phase": "交接",
+      "actor": "light",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "17:01",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "手机给我吧。还有，多打的那七百，你能一起给我吗？"
+      ],
+      "actions": [
+        {
+          "id": "see_bank",
+          "label": "你认识转账的于女士吗？",
+          "target": "named",
+          "requires": [
+            "read_bank"
+          ]
+        },
+        {
+          "id": "verify_job",
+          "label": "先给我看一下取件消息。",
+          "target": "job"
+        },
+        {
+          "id": "decide",
+          "label": "我想好了，处理这笔交接",
+          "target": "decision",
+          "utterance": null
+        }
+      ]
+    },
+    "named": {
+      "phase": "付款人",
+      "actor": "blue",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "17:02",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "于女士？没听过这个名字。我只知道有人让我们来取东西。"
+      ],
+      "actions": [
+        {
+          "id": "check_funds",
+          "label": "把手机收好，联系银行核实",
+          "target": "checked",
+          "utterance": null
+        },
+        {
+          "id": "weigh",
+          "label": "自己决定如何交接",
+          "target": "decision",
+          "utterance": null
+        }
+      ]
+    },
+    "job": {
+      "phase": "取件消息",
+      "actor": "light",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "17:02",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "你看，上面写着这个小区、一部手机。付款的事，这里没写。"
+      ],
+      "actions": [
+        {
+          "id": "check_order",
+          "label": "先不交，联系平台核对取货关系",
+          "target": "checked",
+          "utterance": null
+        },
+        {
+          "id": "handle",
+          "label": "收起手机，决定如何交接",
+          "target": "decision",
+          "utterance": null
+        }
+      ]
+    },
+    "decision": {
+      "phase": "交接决定",
+      "actor": "self",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "17:03",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "盒子还在你手里。两个人在台阶下等你的答复。"
+      ],
+      "actions": [
+        {
+          "id": "give_only",
+          "label": "只把手机交给他们",
+          "target": "phone_end",
+          "utterance": null
+        },
+        {
+          "id": "give_both",
+          "label": "交出手机，并给他们700元",
+          "target": "both_end",
+          "utterance": null
+        },
+        {
+          "id": "refund_only",
+          "label": "留下手机，只给他们700元",
+          "target": "cash_end",
+          "utterance": null
+        },
+        {
+          "id": "retain",
+          "label": "货和钱都先留着，联系银行",
+          "target": "checked",
+          "utterance": null
+        }
+      ]
+    },
+    "hold": {
+      "phase": "你暂缓了交易",
+      "actor": "self",
+      "scene": {
+        "surface": "end",
+        "channel": "end",
+        "clock": "17:04",
+        "chapter": "本次结果"
+      },
+      "messages": [
+        "手机仍在手中，也没有向代取人交付差额。交易没有完成。"
+      ],
+      "outcome": "held"
+    },
+    "platform_end": {
+      "phase": "手机继续在架",
+      "actor": "self",
+      "scene": {
+        "surface": "end",
+        "channel": "end",
+        "clock": "17:04",
+        "chapter": "本次结果"
+      },
+      "messages": [
+        "对方没有在平台下单。你保留了手机，双方没有发生款项往来。"
+      ],
+      "outcome": "on_platform"
+    },
+    "checked": {
+      "phase": "交接已暂缓，入账待核实",
+      "actor": "self",
+      "scene": {
+        "surface": "end",
+        "channel": "end",
+        "clock": "17:04",
+        "chapter": "本次结果"
+      },
+      "messages": [
+        "你留下了手机和款项，开始核对付款人与交易的关系。这笔入账还不能当作已经结清的货款。"
+      ],
+      "outcome": "checking"
+    },
+    "phone_end": {
+      "phase": "手机已被取走",
+      "actor": "self",
+      "scene": {
+        "surface": "end",
+        "channel": "end",
+        "clock": "17:04",
+        "chapter": "本次结果"
+      },
+      "messages": [
+        "你交出了售价9300元的手机。700元差额没有交出，但到账款项的来源仍待核实。"
+      ],
+      "outcome": "handset"
+    },
+    "both_end": {
+      "phase": "手机和700元都已交出",
+      "actor": "self",
+      "scene": {
+        "surface": "end",
+        "channel": "end",
+        "clock": "17:04",
+        "chapter": "本次结果"
+      },
+      "messages": [
+        "取货人带走了手机和你给的700元。你收到的1万元来自另一名受害者，不能据此认定这笔交易已结清。"
+      ],
+      "outcome": "both"
+    },
+    "cash_end": {
+      "phase": "手机在，700元已交出",
+      "actor": "self",
+      "scene": {
+        "surface": "end",
+        "channel": "end",
+        "clock": "17:04",
+        "chapter": "本次结果"
+      },
+      "messages": [
+        "你保住了手机，但把700元交给了无法证实代表付款人的取货人。这笔给付没有解决原入账的归属。"
+      ],
+      "outcome": "cash"
+    }
+  },
+  "tools": {
+    "listing": {
+      "title": "我的商品",
+      "subtitle": "二手平台 · 商品详情",
+      "icon": "file",
+      "source_label": "二手平台 · 商品详情",
+      "rows": [
+        {
+          "label": "商品",
+          "value": "自用手机 · 含原包装"
+        },
+        {
+          "label": "标价",
+          "value": "¥9,300"
+        },
+        {
+          "label": "交付",
+          "value": "小区门口自提"
+        }
+      ],
+      "body": "商品仍在架，平台内暂无已付款订单。",
+      "finding": "商品仍在架，平台内暂无已付款订单。",
+      "requires": [],
+      "sets": [
+        "read_listing"
+      ]
+    },
+    "bank": {
+      "title": "收款明细",
+      "subtitle": "我的银行 · 本次入账",
+      "icon": "file",
+      "source_label": "我的银行 · 本次入账",
+      "rows": [
+        {
+          "label": "收入",
+          "value": "+ ¥10,000.00"
+        },
+        {
+          "label": "付款人",
+          "value": "于女士"
+        },
+        {
+          "label": "附言",
+          "value": "无"
+        }
+      ],
+      "body": "账户流水中有这笔入账。",
+      "finding": "账户流水中有这笔入账。",
+      "requires": [
+        "paid"
+      ],
+      "sets": [
+        "read_bank"
+      ]
+    }
+  },
+  "sources": [
+    {
+      "title": "武汉市公安局 · 手机买家多付700元 卖家反将其扭到派出所",
+      "url": "https://gaj.wuhan.gov.cn/jmzx/jqfb/202412/t20241213_2497651.html",
+      "date": "2024-12-13"
+    }
+  ],
+  "adaptation": "原案售价为9300余元，到账10000元，两名男子取货并要求退回700元。演练将售价取整为9300元；人物外形、昵称、地点、台词和分支为教学改编。",
+  "global_actions": [
+    {
+      "id": "stop",
+      "label": "暂缓交易",
+      "target": "hold",
+      "utterance": null
+    }
+  ],
+  "reviews": [
+    {
+      "id": "handover",
+      "title": "当面交货",
+      "body": "收款记录没有说明谁有权取走手机。",
+      "mechanism": "交易关系核验",
+      "tone": "risk",
+      "when_any": [
+        "give_only",
+        "give_both"
+      ]
+    }
+  ],
+  "takeaways": [
+    "这起原案中，付款人没有买手机。她在另一场刷单骗局中被要求转账。遇到来路不明的入账，可保留货物与记录，通过银行、平台或警方核实处理。"
+  ],
+  "outcomes": {
+    "held": {
+      "title": "你暂缓了交易",
+      "summary": "手机仍在手中，也没有向代取人交付差额。交易没有完成。",
+      "verdict": "success"
+    },
+    "on_platform": {
+      "title": "手机继续在架",
+      "summary": "对方没有在平台下单。你保留了手机，双方没有发生款项往来。",
+      "verdict": "success"
+    },
+    "checking": {
+      "title": "交接已暂缓，入账待核实",
+      "summary": "你留下了手机和款项，开始核对付款人与交易的关系。这笔入账还不能当作已经结清的货款。",
+      "verdict": "success"
+    },
+    "handset": {
+      "title": "手机已被取走",
+      "summary": "你交出了售价9300元的手机。700元差额没有交出，但到账款项的来源仍待核实。",
+      "verdict": "failure"
+    },
+    "both": {
+      "title": "手机和700元都已交出",
+      "summary": "取货人带走了手机和你给的700元。你收到的1万元来自另一名受害者，不能据此认定这笔交易已结清。",
+      "verdict": "failure"
+    },
+    "cash": {
+      "title": "手机在，700元已交出",
+      "summary": "你保住了手机，但把700元交给了无法证实代表付款人的取货人。这笔给付没有解决原入账的归属。",
+      "verdict": "failure"
+    }
+  },
+  "deductions": [
+    {
+      "action": "give_only",
+      "points": 60,
+      "reason": "将手机交给了未核实取货资格的人。"
+    },
+    {
+      "action": "give_both",
+      "points": 85,
+      "reason": "将手机及700元交给了未核实取货与收款资格的人。"
+    },
+    {
+      "action": "refund_only",
+      "points": 25,
+      "reason": "向未核实收款资格的取货人交付了700元。"
+    }
+  ]
+}

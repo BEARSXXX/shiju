@@ -83,7 +83,7 @@ def validate_case(case: dict) -> None:
                 if (not isinstance(shortcut['label'], str) or not isinstance(shortcut['tool'], str)
                         or shortcut['tool'] not in case['tools']):
                     raise CaseError(f'{key}: 请检查资料快捷入口的名称和工具编号')
-            if node['scene']['surface'] not in {'incoming', 'call', 'sms_alert', 'sms', 'document', 'chat', 'handoff', 'form', 'receipt', 'permission', 'support', 'end'}:
+            if node['scene']['surface'] not in {'incoming', 'call', 'sms_alert', 'sms', 'document', 'chat', 'handoff', 'form', 'receipt', 'permission', 'support', 'market', 'courtyard', 'end'}:
                 raise CaseError(f'{key}: 不支持的场景界面')
         if not isinstance(node['messages'], list) or not all(isinstance(m, str) and m.strip() for m in node['messages']):
             raise CaseError(f'{key}: messages 必须为非空文本数组')

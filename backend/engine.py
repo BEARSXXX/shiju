@@ -149,4 +149,4 @@ def training_result(state: dict, case: dict) -> dict:
         deductions = [{'points': 100, 'reason': outcome['title']}]
     return {'score': max(0, 100 - sum(rule['points'] for rule in deductions)),
             'deductions': deductions, 'consequence': consequence, 'headline': outcome['title'],
-            'tip': case['takeaways'][0], 'verdict': outcome_verdict(case, state['outcome'])}
+            'sources': case['sources'], 'tip': case['takeaways'][0], 'verdict': outcome_verdict(case, state['outcome'])}
