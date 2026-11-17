@@ -133,6 +133,7 @@ def public_state(session_id: str, state: dict, case: dict) -> dict:
         'created_at': state['created_at'],
         'actions': [{k: a[k] for k in ['id', 'label', 'kind', 'confirm'] if k in a} for a in available_actions(state, case)],
         'tools': [{'id': k, 'title': t['title'], 'subtitle': t['subtitle'], 'icon': t['icon'],
+                   'preview': next((r['value'] for r in t['rows'] if r['label'] == t.get('preview_row')), ''),
                    'viewed': 'tool:' + k in state['actions_taken']} for k, t in case['tools'].items()
                   if set(t.get('requires', [])) <= set(state['flags'])],
         'event_count': state['revision'],

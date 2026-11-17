@@ -14,7 +14,8 @@ const requested = ref('')
 const scroll = ref<HTMLElement|null>(null)
 const messages = computed(()=>props.session.messages.filter(m=>m.channel==='market' && m.role!=='system'))
 const lastBuyer = computed(()=>messages.value.filter(m=>m.role==='actor').at(-1)?.text)
-const hasDeposit = computed(()=>props.session.tools.some(t=>t.id==='bank'))
+const deposit = computed(()=>props.session.tools.find(t=>t.id==='bank'))
+const price = computed(()=>props.session.tools.find(t=>t.id==='listing')?.preview)
 const replies = computed(()=>props.session.actions.filter(a=>a.id!=='stop'))
 const fieldMessage = computed(()=>replies.value.find(a=>a.kind==='message_buyer'))
 const origin = computed(()=>props.tool?.source_label || '')
@@ -59,11 +60,11 @@ watch([pane,()=>messages.value.length],async ()=>{
       </div>
       <template v-else-if="pane==='thread'">
         <header class="mobile-bar"><button aria-label="返回手机桌面" @click="go('home')"><ArrowLeft/></button><b>山禾</b><button @click="go('market')" aria-label="打开闲置集市"><ShoppingBag/></button></header>
-        <button class="item-strip" @click="read('listing')"><span class="mini-handset"></span><span>自用手机 <strong>¥9,300</strong></span><ChevronRight :size="17"/></button>
+        <button class="item-strip" @click="read('listing')"><span class="mini-handset"></span><span>自用手机 <strong>{{price}}</strong></span><ChevronRight :size="17"/></button>
         <div class="phone-scroll chat-log" ref="scroll" role="log" aria-label="交易消息"><div class="day">周五 · 商品会话</div><div v-for="m in messages" :key="m.id" class="line" :class="{mine:m.role==='user'}"><i>{{m.role==='user'?'我':'山'}}</i><p>{{m.text}}</p></div></div>
         <div class="reply-tray">
-          <button v-if="hasDeposit" class="ledger-link" :disabled="busy" @click="read('bank')"><Landmark :size="16"/>收款明细</button>
-          <div v-if="!field" class="quick-replies"><button v-for="a in replies" :key="a.id" :disabled="busy" @click="emit('action',a.id)">{{a.label}} <ChevronRight :size="16"/></button><button class="stop-trade" :disabled="busy" @click="emit('action','stop')">暂缓交易</button></div>
+          <button v-if="deposit" class="ledger-link" :disabled="busy" @click="read('bank')"><Landmark :size="16"/>收款明细</button>
+          <div v-if="!field" class="quick-replies"><button v-for="a in replies" :key="a.id" :disabled="busy" @click="emit('action',a.id)">{{a.label}} <ChevronRight :size="16"/></button><button v-if="!session.scene.hide_stop" class="stop-trade" :disabled="busy" @click="emit('action','stop')">暂缓交易</button></div>
           <div v-else class="quick-replies">
             <button v-if="fieldMessage" :disabled="busy" @click="emit('action',fieldMessage.id)">给山禾发消息 <ChevronRight :size="16"/></button>
             <button @click="emit('homeScene')">收起手机，回到现场</button>
@@ -73,14 +74,14 @@ watch([pane,()=>messages.value.length],async ()=>{
       <template v-else-if="pane==='market' || pane==='bank'">
         <header class="mobile-bar"><button aria-label="返回手机桌面" @click="go('home')"><ArrowLeft/></button><b>{{pane==='market'?'闲置集市':'我的银行'}}</b><span></span></header>
         <div class="phone-scroll app-body">
-          <template v-if="pane==='market'"><h2>我发布的</h2><button class="sale-card" @click="read('listing')"><div class="product-art"><span class="handset"></span></div><span>自用手机 <strong>¥9,300</strong><small>在售 · 同城自提</small></span></button><button class="row" @click="read('order')"><ClipboardList/>卖出订单<ChevronRight/></button><button class="row" @click="go('thread')"><MessageCircle/>买家消息<ChevronRight/></button></template>
-          <template v-else><small>我的账户 · 交易记录</small><h2>今日明细</h2><button v-if="hasDeposit" class="row bank-row" @click="read('bank')"><Landmark/><span>转账入账 <strong>+10,000.00</strong></span><ChevronRight/></button><p v-else class="empty">今日暂无入账记录</p></template>
+          <template v-if="pane==='market'"><h2>我发布的</h2><button class="sale-card" @click="read('listing')"><div class="product-art"><span class="handset"></span></div><span>自用手机 <strong>{{price}}</strong><small>在售 · 同城自提</small></span></button><button class="row" @click="read('order')"><ClipboardList/>卖出订单<ChevronRight/></button><button class="row" @click="go('thread')"><MessageCircle/>买家消息<ChevronRight/></button></template>
+          <template v-else><small>我的账户 · 交易记录</small><h2>今日明细</h2><button v-if="deposit" class="row bank-row" @click="read('bank')"><Landmark/><span>转账入账 <strong>{{deposit.preview}}</strong></span><ChevronRight/></button><p v-else class="empty">今日暂无入账记录</p></template>
         </div>
       </template>
       <template v-else>
         <header class="mobile-bar"><button aria-label="返回上一页" @click="go(previous)"><ArrowLeft/></button><b>{{recordTitle}}</b><span></span></header>
         <div class="phone-scroll app-body" v-if="tool"><small>{{origin}}</small><figure v-if="requested==='listing'" class="listing-photo" aria-label="手机正面示意，右上角有一道浅划痕"><div class="glass-corner"><i></i></div><figcaption>右上角 · 侧光近照示意</figcaption></figure>
-          <h2>{{requested==='bank'?'+10,000.00':requested==='order'?'暂无已付款订单':'自用手机'}}</h2>
+          <h2>{{requested==='bank'?deposit?.preview:requested==='order'?'暂无已付款订单':'自用手机'}}</h2>
           <dl><div v-for="r in tool.rows" :key="r.label"><dt>{{r.label}}</dt><dd>{{r.value}}</dd></div></dl><p>{{tool.body}}</p>
           <button class="row" @click="go('thread')"><MessageCircle/>返回买家会话<ChevronRight/></button>
           <button v-if="field" class="row" @click="emit('homeScene')"><MapPin/>回到现场<ChevronRight/></button>
