@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { ArrowRight, Check, ChevronRight, Code2, Download, FileText, Fingerprint, FolderOpen, Info, Layers3, Menu, Plus, X } from 'lucide-vue-next'
+import { ArrowRight, Check, ChevronRight, Fingerprint, Info, Layers3, Menu, X } from 'lucide-vue-next'
 import HomeScreen from './HomeScreen.vue'
 import TradeScene from './TradeScene.vue'
 import ImmersiveScene from './ImmersiveScene.vue'
-import type { Authoring, CaseInfo, OpenedTool, Session, TrainingResult } from './types'
-type View = 'home' | 'play' | 'result' | 'studio'
+import type { CaseInfo, OpenedTool, Session, TrainingResult } from './types'
+type View = 'home' | 'play' | 'result'
 const view = ref<View>('home'), cases = ref<CaseInfo[]>([]), current = ref<Session|null>(null)
-const consentCase = ref<CaseInfo|null>(null), authoring = ref<Authoring|null>(null)
+const consentCase = ref<CaseInfo|null>(null)
 const openedTool = ref<OpenedTool|null>(null), result = ref<TrainingResult|null>(null)
 const busy = ref(false), loading = ref(true), error = ref(''), mobileMenu = ref(false)
 const modalOpen = computed(() => Boolean(consentCase.value))
@@ -40,10 +40,9 @@ function discard() {
   openedTool.value = null
 }
 function navigate(v: View) {
-  if (v === 'home' || v === 'studio') { discard(); result.value = null }
+  if (v === 'home') { discard(); result.value = null }
   view.value = v; mobileMenu.value = false; error.value = ''
   window.scrollTo(0,0)
-  if (v === 'studio') api<Authoring>('/authoring').then(data => authoring.value = data).catch(showError)
 }
 function showError(e: unknown) { error.value = e instanceof Error ? e.message : '操作失败，请重试。' }
 async function start() {
@@ -163,13 +162,12 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
       <div class="workspace-label">反诈情境实验室 <span>β</span></div>
       <nav aria-label="主导航">
         <button :class="{active:view==='home'||view==='play'}" @click="navigate('home')"><Layers3 :size="19"/><span>情境演练</span><span class="nav-dot" v-if="view==='home'||view==='play'"></span></button>
-        <button :class="{active:view==='studio'}" @click="navigate('studio')"><FolderOpen :size="19"/><span>案例工作台</span></button>
       </nav>
       <div class="side-note"><span class="little-line"></span><p>先停一下，<br>再看清一点。</p><span>每一次查证，都是主动权。</span></div>
       <div class="team"><span class="team-avatar">16</span><div>反诈宣传队<small>软件结构设计 · 课程项目</small></div></div>
     </aside>
     <main class="main">
-      <header class="topbar"><button class="mobile-toggle icon-btn" aria-label="展开导航" @click="mobileMenu=!mobileMenu"><Menu :size="22"/></button><div class="breadcrumb">识局实验室 <ChevronRight :size="14"/> <span>{{view==='home'?'情境演练':view==='play'?'正在演练':view==='result'?'本次成绩':'案例工作台'}}</span></div><span class="top-status"><i></i>安全模拟环境</span></header>
+      <header class="topbar"><button class="mobile-toggle icon-btn" aria-label="展开导航" @click="mobileMenu=!mobileMenu"><Menu :size="22"/></button><div class="breadcrumb">识局实验室 <ChevronRight :size="14"/> <span>{{view==='home'?'情境演练':view==='play'?'正在演练':'本次成绩'}}</span></div><span class="top-status"><i></i>安全模拟环境</span></header>
       <div class="error-banner" v-if="error" role="alert"><Info :size="18"/><span>{{error}}</span><button @click="error=''" aria-label="关闭提示"><X :size="18"/></button></div>
       <div v-if="loading" class="loading-page"><span class="spinner"></span><p>正在准备情境…</p></div>
 
@@ -201,7 +199,6 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
         </section>
         <button class="primary" @click="navigate('home')">回到首页 <ArrowRight :size="18"/></button>
       </div>
-      <div v-else-if="view==='studio'" class="page studio-page"><span class="eyebrow">组员开发入口</span><div class="simple-heading"><div><h1>案例工作台</h1><p>查看案例结构、下载示范配置，了解如何接入新的情境。剧情内容在项目文件中编辑。</p></div><Code2 :size="48" :stroke-width="1.1"/></div><div class="studio-callout"><div><span class="tag">案例包机制</span><h2>从示范开始，写下你的情境。</h2><p>人物、节点、查证材料和评分规则独立配置。新增案例无需复制整套应用。</p></div><a class="primary" href="/api/authoring/example" download>下载示范配置 <Download :size="18"/></a></div><div class="section-line"><h2>已接入的案例</h2><span>启动时完成结构校验</span></div><div v-for="c in authoring?.cases" :key="c.id" class="case-health"><div class="health-title"><span class="tool-icon"><FileText :size="22"/></span><div><h3>{{c.title}}</h3><p>{{c.id}} · v{{c.version}}</p></div><span class="validated"><Check :size="15"/>结构校验通过</span></div><div class="health-metrics"><span><b>{{c.nodes}}</b>剧情节点</span><span><b>{{c.endings}}</b>不同结局</span><span><b>{{c.source_count}}</b>案例来源</span></div></div><div class="section-line"><h2>一份案例包，包含什么？</h2></div><div class="author-steps"><div v-for="(name,i) in authoring?.pack_fields" :key="name"><span>{{String(i+1).padStart(2,'0')}}</span><h3>{{name}}</h3><p>{{['写清原案事实与教学改编，保留可核对的来源。','角色说了什么、材料来自哪里，都要保持一致。','每个关键动作有后续，核实与退出都有有效路径。','允许使用者主动寻找不同来源的信息。','将评价关联到实际动作，帮助理解替代选择。'][i]}}</p></div></div><div class="developer-note"><Info :size="19"/><p>新增案例：复制 <code>cases/extra-700</code> 为独立目录，修改 <code>case.json</code> 中的唯一编号和内容，运行 <code>python validate_cases.py</code>，再重启服务。详细说明见项目中的 <code>案例开发指南.md</code>。</p></div></div>
     </main>
 
     <div class="modal-backdrop" v-if="consentCase" @click.self="!busy&&(consentCase=null)"><section class="modal start-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title"><button class="modal-close icon-btn" aria-label="关闭" @click="consentCase=null" :disabled="busy"><X :size="21"/></button><span class="modal-symbol"><Fingerprint :size="31"/></span><span class="eyebrow">BEFORE YOU BEGIN</span><h2 id="consent-title">{{consentCase.title}}</h2><p>{{consentCase.brief}}</p><div class="consent-notes"><p><Check :size="16"/>你知道这是一次教学模拟，情节仍值得认真判断。</p><p><Check :size="16"/>所有操作发生在演练内，不使用真实个人信息。</p><p><Check :size="16"/>你可以随时暂停或退出，完成后立即查看本次得分。</p></div><button class="primary full" @click="start" :disabled="busy">{{busy?'正在准备…':'我已了解，进入情境'}}<ArrowRight :size="18"/></button><span class="modal-foot">{{consentCase.duration}} · 不计时催促你的操作</span></section></div>
