@@ -65,6 +65,8 @@
 .review-hero > p strong { display: block; margin-bottom: 4px; }
 .review-hero.success { background: #e7f2ec; border-color: #bdd7c8; }
 .review-hero.success h1 { color: #206347; }
+.review-hero.partial { background: #f6f1e5; border-color: #dfd0aa; }
+.review-hero.partial h1 { color: #78591e; }
 .review-hero.failure { background: #f9eeea; border-color: #e4c4ba; }
 .review-hero.failure h1 { color: #943d32; }
 .insight p, .timeline-row p, .takeaway p, .event-dialogue p { font-size: 16px; color: #445b6a; }

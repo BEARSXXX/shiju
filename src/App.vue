@@ -182,7 +182,7 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
           <span class="result-label">本次演练得分</span>
           <div class="score-value" v-if="result.score !== null">{{result.score}} <small>/ 100 分</small></div>
           <div class="score-value" v-else>未评分</div>
-          <h1 v-if="result.verdict">{{result.verdict==='failure'?'防骗失败':'防骗成功'}}</h1>
+          <h1 v-if="result.verdict">{{ {success:'防骗成功', partial:'部分止损', failure:'防骗失败'}[result.verdict] }}</h1>
           <p><strong>{{result.headline}}</strong> {{result.consequence}}</p>
         </section>
         <section class="score-details">

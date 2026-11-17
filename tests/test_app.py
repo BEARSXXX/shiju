@@ -189,11 +189,11 @@ def test_account_evidence_unlocks_specific_challenge(client):
     assert act(client, s, 'ask_written_basis').status_code == 200
 
 
-@pytest.mark.parametrize(('payment_route', 'handover', 'outcome'), [
-    (['prepare_card', 'send_card', 'pack_before_pickup', 'wait', 'door', 'greet', 'listen'], 'give_only', 'handset'),
-    (['platform', 'list_next', 'go_unpaid', 'show_screen'], 'give_unpaid', 'unpaid_handset'),
+@pytest.mark.parametrize(('payment_route', 'handover', 'outcome', 'score'), [
+    (['prepare_card', 'send_card', 'pack_before_pickup', 'wait', 'door', 'greet', 'listen'], 'give_only', 'handset', 10),
+    (['platform', 'list_next', 'go_unpaid', 'show_screen'], 'give_unpaid', 'unpaid_handset', 0),
 ])
-def test_stopping_after_handover_keeps_actual_loss(payment_route, handover, outcome):
+def test_stopping_after_handover_keeps_actual_loss(payment_route, handover, outcome, score):
     client = TestClient(create_app())
     s = client.post('/api/sessions', json={'case_id': 'extra-700'}).json()
     for aid in ['agree', 'include_cable', 'schedule_late', 'give_location', 'allow_proxy', *payment_route, handover]:
@@ -205,7 +205,7 @@ def test_stopping_after_handover_keeps_actual_loss(payment_route, handover, outc
     assert s['scene']['handset_holder'] == 'friend'
     assert act(client, s, handover).status_code == 400
     result = act(client, s, 'stop').json()
-    assert result['outcome'] == outcome and result['result']['score'] == 0
+    assert result['outcome'] == outcome and result['result']['score'] == score
 
 
 def test_refusing_call_can_end_without_forced_participation(client):

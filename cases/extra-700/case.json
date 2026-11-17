@@ -1,6 +1,6 @@
 {
   "id": "extra-700",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "title": "五点，楼下见",
   "summary": "挂了几天的旧手机收到一条留言。有人问，照片右上角那道白印，平时用的时候看得见吗？",
   "duration": "约 3–6 分钟",
@@ -70,20 +70,46 @@
         "hide_stop": true
       },
       "messages": [
-        "袋子我拿到了，手机和原盒都在。山禾说多出的五百转给我就行，你这边怎么处理？"
+        "袋子接好了。还有那五百块，山禾说让我一起带回去。"
       ],
       "actions": [
         {
           "id": "keep_change",
-          "label": "把500元留在账户里",
-          "target": "phone_end",
-          "utterance": null
+          "label": "手机你先带回去。那五百块，我得先跟付款人核对。",
+          "target": "change_disputed"
         },
         {
           "id": "give_both",
-          "label": "再转给他500元",
-          "target": "both_end",
-          "utterance": null
+          "label": "行，那五百我现在转给你。",
+          "target": "both_end"
+        }
+      ],
+      "stop_target": "phone_end"
+    },
+    "change_disputed": {
+      "phase": "取货人再问差额",
+      "actor": "light",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "17:10",
+        "chapter": "一楼 · 单元门口",
+        "handset_holder": "friend",
+        "hide_stop": true
+      },
+      "messages": [
+        "我还在等这五百呢。山禾让我收，你是说我只带手机回去？"
+      ],
+      "actions": [
+        {
+          "id": "stand_firm",
+          "label": "对，只带手机。钱我会跟原付款人核对，你回去跟山禾说一声。",
+          "target": "phone_end"
+        },
+        {
+          "id": "send_after_question",
+          "label": "那好吧，五百也转给你。",
+          "target": "both_end"
         }
       ],
       "stop_target": "phone_end"
@@ -105,9 +131,8 @@
       "actions": [
         {
           "id": "finish_unpaid",
-          "label": "查看交接结果",
-          "target": "unpaid_end",
-          "utterance": null
+          "label": "袋子你拿好，到了跟山禾说一声。",
+          "target": "unpaid_end"
         }
       ],
       "stop_target": "unpaid_end"
@@ -329,15 +354,13 @@
       "actions": [
         {
           "id": "greet",
-          "label": "走近，和他打个招呼",
-          "target": "meet",
-          "utterance": "你好，是山禾请你来取手机的吗？"
+          "label": "你好，是山禾请你来取手机的吗？",
+          "target": "meet"
         },
         {
           "id": "unpack",
-          "label": "先打开纸袋，核对带下来的东西",
-          "target": "unpack",
-          "utterance": null
+          "label": "等一下，我把盒子打开给你看看。",
+          "target": "unpack"
         }
       ]
     },
@@ -411,7 +434,7 @@
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "带原盒的那台，山禾给我看过照片。我认出来了。"
+        "山禾说是带原盒的那部，照片上右上角有道浅印子。"
       ],
       "actions": [
         {
@@ -421,9 +444,8 @@
         },
         {
           "id": "hear_request",
-          "label": "先听他说怎么交接",
-          "target": "request",
-          "utterance": null
+          "label": "山禾还托你带什么话了吗？",
+          "target": "request"
         }
       ]
     },
@@ -442,15 +464,13 @@
       "actions": [
         {
           "id": "ask_if_paid",
-          "label": "问他有没有付过这笔钱",
-          "utterance": "这笔钱是你付的吗？",
+          "label": "这笔钱是你付的吗？",
           "target": "payer"
         },
         {
           "id": "continue_meet",
-          "label": "谈交接的事",
-          "target": "request",
-          "utterance": null
+          "label": "那咱们怎么交接？",
+          "target": "request"
         }
       ]
     },
@@ -499,9 +519,8 @@
         },
         {
           "id": "bank_contact",
-          "label": "保留手机，请银行协助核对入账",
-          "target": "checked",
-          "utterance": null
+          "label": "手机我先收着。我得问问银行这笔入账。",
+          "target": "checked"
         }
       ]
     },
@@ -515,7 +534,7 @@
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "就是这台。手机给我吧。山禾说还有多出的五百块，让你转给我。"
+        "山禾让我把手机带回去。他还提到多出的五百块，让你转给我。"
       ],
       "actions": [
         {
@@ -533,16 +552,14 @@
         },
         {
           "id": "decide",
-          "label": "手机先拿着，想想怎么处理这五百元",
-          "target": "decision",
-          "utterance": null
+          "label": "手机先放我这儿。咱们说说那五百块。",
+          "target": "decision"
         },
         {
           "id": "buyer_at_gate",
-          "label": "盒子拿在手里，回平台问买家",
+          "label": "你等一下，我在平台上问问山禾。",
           "kind": "message_buyer",
-          "target": "gate_chat",
-          "utterance": null
+          "target": "gate_chat"
         }
       ]
     },
@@ -561,15 +578,13 @@
       "actions": [
         {
           "id": "check_funds",
-          "label": "把手机收好，联系银行核实",
-          "target": "checked",
-          "utterance": null
+          "label": "那我先不交了，我找银行核对一下。",
+          "target": "checked"
         },
         {
           "id": "weigh",
-          "label": "自己决定如何交接",
-          "target": "decision",
-          "utterance": null
+          "label": "我听明白了，咱们说说接下来怎么办。",
+          "target": "decision"
         }
       ]
     },
@@ -612,15 +627,13 @@
         },
         {
           "id": "check_order",
-          "label": "先不交，联系平台核对取货关系",
-          "target": "checked",
-          "utterance": null
+          "label": "手机先不交。我找平台核对一下这单。",
+          "target": "checked"
         },
         {
           "id": "handle",
-          "label": "收起手机，决定如何交接",
-          "target": "decision",
-          "utterance": null
+          "label": "消息我看完了。咱们再说说怎么交接。",
+          "target": "decision"
         }
       ]
     },
@@ -641,7 +654,9 @@
           "id": "change_ask_name",
           "label": "我这里显示付款人是于女士。你听过这个名字吗？",
           "target": "named",
-          "requires": ["read_bank"]
+          "requires": [
+            "read_bank"
+          ]
         },
         {
           "id": "change_contact_bank",
@@ -651,7 +666,6 @@
         {
           "id": "change_decide",
           "label": "先说手机和这五百怎么交。",
-          "utterance": null,
           "target": "decision"
         }
       ]
@@ -671,22 +685,19 @@
       "actions": [
         {
           "id": "refund_only",
-          "label": "留下手机，只转给他500元",
-          "target": "cash_end",
-          "utterance": null
+          "label": "手机我先留着，那五百我转给你。",
+          "target": "cash_end"
         },
         {
           "id": "retain",
-          "label": "货和钱都先留着，联系银行",
-          "target": "checked",
-          "utterance": null
+          "label": "手机和钱都先放我这儿，等我问清楚银行再说。",
+          "target": "checked"
         },
         {
           "id": "decision_ask_buyer",
-          "label": "先给山禾发条消息",
+          "label": "稍等，我给山禾发条消息。",
           "kind": "message_buyer",
-          "target": "gate_chat",
-          "utterance": null
+          "target": "gate_chat"
         }
       ]
     },
@@ -742,7 +753,7 @@
         "chapter": "本次结果"
       },
       "messages": [
-        "取货人接走了整个纸袋，里面是售价5000元的手机和原盒。500元差额没有交出，但到账款项的来源仍待核实。"
+        "取货人带走了装着手机和原盒的纸袋。500元差额仍在你的账户里，收到的5500元还需与原付款人核实。"
       ],
       "outcome": "handset"
     },
@@ -896,15 +907,13 @@
       "actions": [
         {
           "id": "show_screen",
-          "label": "把手机拿给他看一眼",
-          "target": "dry_screen",
-          "utterance": null
+          "label": "你看，照片里那道浅印子在这儿。",
+          "target": "dry_screen"
         },
         {
           "id": "order_first",
           "label": "交手机之前，我们先对一下订单。",
-          "target": "dry_order",
-          "utterance": "交手机之前，我们先对一下订单。"
+          "target": "dry_order"
         }
       ]
     },
@@ -915,17 +924,17 @@
         "surface": "courtyard",
         "channel": "courtyard",
         "clock": "17:01",
-        "chapter": "一楼 · 单元门口"
+        "chapter": "一楼 · 单元门口",
+        "show_handset": true
       },
       "messages": [
-        "嗯，和照片上一样，就是这台。"
+        "嗯，看到了。山禾发我的照片上，右上角也有这么一道印子。"
       ],
       "actions": [
         {
           "id": "inspect_to_order",
           "label": "对上了。我先看一下订单。",
-          "target": "dry_order",
-          "utterance": "对上了。我先看一下订单。"
+          "target": "dry_order"
         }
       ]
     },
@@ -944,15 +953,13 @@
       "actions": [
         {
           "id": "dry_message",
-          "label": "回平台问买家有没有下单",
-          "target": "dry_thread",
-          "utterance": null
+          "label": "你稍等，我问问山禾下单了没有。",
+          "target": "dry_thread"
         },
         {
           "id": "dry_leave",
-          "label": "带上原盒回家",
-          "target": "platform_end",
-          "utterance": null
+          "label": "等有订单再约吧，我先回去了。",
+          "target": "platform_end"
         }
       ]
     },
@@ -1038,7 +1045,8 @@
         "surface": "courtyard",
         "channel": "courtyard",
         "clock": "17:00",
-        "chapter": "一楼 · 单元门口"
+        "chapter": "一楼 · 单元门口",
+        "show_handset": true
       },
       "messages": [
         "原盒在最下面，充电线卷在手机旁。你拿起手机，右上角那道印子正好映着夕阳。浅夹克男子往旁边让了半步。"
@@ -1046,15 +1054,13 @@
       "actions": [
         {
           "id": "offer_view",
-          "label": "手机拿在手里，给他看外观",
-          "target": "view_phone",
-          "utterance": null
+          "label": "你看，划痕在右上角。",
+          "target": "view_phone"
         },
         {
           "id": "before_view",
-          "label": "先问是谁联系的你",
-          "target": "identity",
-          "utterance": "是谁请你来取手机的？"
+          "label": "是谁请你来取手机的？",
+          "target": "identity"
         }
       ]
     },
@@ -1065,28 +1071,27 @@
         "surface": "courtyard",
         "channel": "courtyard",
         "clock": "17:01",
-        "chapter": "一楼 · 单元门口"
+        "chapter": "一楼 · 单元门口",
+        "show_handset": true
       },
       "messages": [
-        "对，就是这台，我认出来了。"
+        "我看看……右上角这道浅印子，跟山禾照片里那个位置对得上。"
       ],
       "actions": [
         {
           "id": "ask_transaction",
-          "label": "手机对上了，咱们对一下这笔钱。",
+          "label": "他跟你提过这台手机卖多少钱吗？",
           "target": "price"
         },
         {
           "id": "who_negotiated",
           "label": "那我应该跟谁核对这单？",
-          "target": "identity",
-          "utterance": "那我应该跟谁核对这单？"
+          "target": "identity"
         },
         {
           "id": "after_view",
-          "label": "听他说交接的事",
-          "target": "request",
-          "utterance": null
+          "label": "山禾让你过来时，是怎么跟你说的？",
+          "target": "request"
         }
       ]
     },
@@ -1198,15 +1203,13 @@
       "actions": [
         {
           "id": "hold_checked",
-          "label": "货留在手里，核实款项",
-          "target": "checked",
-          "utterance": null
+          "label": "那今天先不交，我把这笔钱核实清楚再说。",
+          "target": "checked"
         },
         {
           "id": "proceed_anyway",
-          "label": "我来决定怎么交接",
-          "target": "decision",
-          "utterance": null
+          "label": "订单的事我知道了，咱们再说说怎么交。",
+          "target": "decision"
         }
       ]
     },
@@ -1615,9 +1618,17 @@
       "verdict": "success"
     },
     "handset": {
-      "title": "手机已被取走",
-      "summary": "取货人接走了整个纸袋，里面是售价5000元的手机和原盒。500元差额没有交出，但到账款项的来源仍待核实。",
-      "verdict": "failure"
+      "title": "手机已被取走，500元差额未转出",
+      "summary": "取货人带走了装着手机和原盒的纸袋。500元差额仍在你的账户里，收到的5500元还需与原付款人核实。",
+      "verdict": "partial",
+      "consequence_rules": [
+        {
+          "when_any": ["stand_firm"],
+          "text": "你请他只带走手机。他应了声“行”，拎着纸袋回去了。那500元留在你的账户里，5500元来款仍待核实。"
+        }
+      ],
+      "score": 10,
+      "score_reason": "交出手机前没有核实付款人与订单的关系。最后留下了500元差额，避免了第二笔损失，得10分。"
     },
     "both": {
       "title": "手机和500元都已交出",

@@ -14,6 +14,7 @@ watch(paused, async open=>{
   if(open && !sheet.value?.open) sheet.value?.showModal()
 })
 const pocketOpen = ref(false)
+const bankNoticeDismissed = ref(false)
 function putAway() {
   pocketOpen.value=false
   emit('close-tool')
@@ -32,7 +33,7 @@ const stop = computed(()=>props.session.actions.find(a=>a.id === 'stop'))
 watch(outside, putAway)
 </script>
 <template>
-<TradePhone v-if="!outside || pocketOpen" :session="session" :tool="tool" :field="outside" :busy="busy" :error="error" @pause="paused=true" @action="emit('action',$event)" @home-scene="putAway" @close-tool="emit('close-tool')"/>
+<TradePhone v-if="!outside || pocketOpen" :session="session" :notice-dismissed="bankNoticeDismissed" @dismiss-notice="bankNoticeDismissed=true" :tool="tool" :field="outside" :busy="busy" :error="error" @pause="paused=true" @action="emit('action',$event)" @home-scene="putAway" @close-tool="emit('close-tool')"/>
 <section v-else class="trade outside">
   <header class="bar"><span><MapPin :size="18"/> {{session.scene.chapter}}</span><time>{{session.scene.day}} {{session.scene.clock}}</time><button @click="paused=true"><Pause :size="16"/>暂停</button></header>
   <div class="set">
@@ -46,7 +47,7 @@ watch(outside, putAway)
       </div>
       <div class="meeting-picture">
         <div class="picture-art">
-          <CourtyardArt :speaker="speech.actor ?? ''" :received="handed"/>
+          <CourtyardArt :speaker="speech.actor ?? ''" :received="handed" :show-handset="session.scene.show_handset"/>
           <div class="cast-labels" aria-hidden="true"><span>你 · 卖家</span><span>{{session.actors.light.name}}</span></div>
         </div>
         <span v-if="handed" class="handset-status" role="status">对方已接过纸袋</span>
@@ -59,7 +60,7 @@ watch(outside, putAway)
         <dl><div v-for="row in speech.card.rows" :key="row.label"><dt>{{row.label}}</dt><dd>{{row.value}}</dd></div></dl>
       </section>
       <div class="choice-head">
-        <h2 id="meeting-choices"><List :size="19"/>你的选择</h2>
+        <h2 id="meeting-choices"><List :size="19"/>你接下来说</h2>
         <div class="secondary-actions" v-if="!handed || (stop && !session.scene.hide_stop)">
           <button v-if="!handed" @click="pocketOpen=true"><Smartphone :size="16"/>查看我的手机</button>
           <button v-if="stop && !session.scene.hide_stop" :disabled="busy" @click="emit('action',stop.id)"><Hand :size="16"/>{{stop.label}}</button>

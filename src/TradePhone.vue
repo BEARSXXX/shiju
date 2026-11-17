@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { ArrowLeft, ChevronRight, ClipboardList, CreditCard, Landmark, MapPin, MessageCircle, Package, ShoppingBag } from 'lucide-vue-next'
+import { ArrowLeft, ChevronRight, ClipboardList, CreditCard, Landmark, MapPin, MessageCircle, ShoppingBag, X } from 'lucide-vue-next'
 import PhoneFrame from './PhoneFrame.vue'
 import type { OpenedTool, Session } from './types'
 
 type Pane = 'home' | 'thread' | 'market' | 'bank' | 'detail'
-const props = defineProps<{session:Session; tool:OpenedTool|null; busy:boolean; error:string; field:boolean}>()
-const emit = defineEmits<{action:[id:string]; homeScene:[]; pause:[]; 'close-tool':[]}>()
+const props = defineProps<{session:Session; tool:OpenedTool|null; busy:boolean; error:string; field:boolean; noticeDismissed:boolean}>()
+const emit = defineEmits<{action:[id:string]; homeScene:[]; pause:[]; 'close-tool':[]; 'dismiss-notice':[]}>()
 const outsideReply = computed(()=>props.session.scene.chapter.startsWith('一楼'))
 const pane = ref<Pane>(outsideReply.value && !props.field ? 'thread' : 'home')
 const previous = ref<Pane>('home')
@@ -16,6 +16,7 @@ const messages = computed(()=>props.session.messages.filter(m=>m.channel==='mark
 const lastBuyer = computed(()=>messages.value.filter(m=>m.role==='actor').at(-1)?.text)
 const bankNotice = computed(()=>props.session.messages.filter(m=>m.channel==='bank_alert').at(-1))
 const deposit = computed(()=>props.session.tools.find(t=>t.id==='bank'))
+const showBankNotice = computed(()=>Boolean(bankNotice.value && deposit.value && !deposit.value.viewed && !props.noticeDismissed))
 const price = computed(()=>props.session.tools.find(t=>t.id==='listing')?.preview)
 const replies = computed(()=>props.session.actions.filter(a=>a.id!=='stop'))
 const fieldMessage = computed(()=>replies.value.find(a=>a.kind==='message_buyer'))
@@ -34,7 +35,7 @@ function read(id:string) {
   emit('action','tool:'+id)
 }
 const recordTitle = computed(()=>props.session.tools.find(t=>t.id===requested.value)?.title)
-watch([pane,()=>messages.value.length],async ()=>{
+watch([pane,()=>messages.value.length,showBankNotice],async ()=>{
   await nextTick()
   if(pane.value==='thread' && scroll.value) scroll.value.scrollTop=scroll.value.scrollHeight
 },{immediate:true})
@@ -46,6 +47,15 @@ watch([pane,()=>messages.value.length],async ()=>{
     <aside class="world-caption"><span class="scene-index">{{session.scene.clock}} · {{outsideReply || field?'单元门口':'家中'}}</span><h1>{{session.title}}</h1><p>{{outsideReply || field?'纸袋还在手里。':'把旧手机卖出去。'}}</p><span class="caption-line"></span><small>{{outsideReply || field?'取手机的人还在台阶旁等你。':'手机、原盒、充电线都在桌上。'}}</small></aside>
     <div v-if="!outsideReply && !field" class="desk-props" aria-hidden="true"><div class="notebook"><span>{{session.scene.day}}</span><p>闲置手机 · 原盒和线</p><i></i><i></i><i></i></div></div>
     <PhoneFrame :clock="session.scene.clock" :wallpaper="pane==='home'" :error="error" @home="go('home')">
+      <Transition name="notice">
+        <aside v-if="showBankNotice && bankNotice" class="ledger-notice" aria-label="银行通知">
+          <button class="notice-open" aria-label="收款明细" :disabled="busy" @click="read('bank')">
+            <span class="notice-icon"><Landmark :size="21"/></span>
+            <span class="notice-copy" role="status"><strong>我的银行 <small>· 动账通知</small></strong><span>{{bankNotice.text}}</span></span>
+          </button>
+          <button class="notice-dismiss" aria-label="关闭到账通知" @click="emit('dismiss-notice')"><X :size="17"/></button>
+        </aside>
+      </Transition>
       <div v-if="pane==='home'" class="os-home">
         <div class="wallpaper-art" aria-hidden="true">
           <div class="wallpaper-ridge ridge-one"></div><div class="wallpaper-ridge ridge-two"></div><div class="wallpaper-ridge ridge-three"></div>
@@ -64,8 +74,6 @@ watch([pane,()=>messages.value.length],async ()=>{
         <button class="item-strip" @click="read('listing')"><span class="mini-handset"></span><span>自用手机 <strong>{{price}}</strong></span><ChevronRight :size="17"/></button>
         <div class="phone-scroll chat-log" ref="scroll" role="log" aria-label="交易消息"><template v-for="(m,index) in messages" :key="m.id"><div class="day" v-if="index===0 || m.day!==messages[index-1].day">{{m.day}} · 商品会话</div><div class="line" :class="{mine:m.role==='user'}"><i>{{m.role==='user'?'我':'山'}}</i><p>{{m.text}}</p></div></template></div>
         <div class="reply-tray">
-          <aside v-if="bankNotice && deposit && !deposit.viewed" class="ledger-notice" role="status"><strong>我的银行 · 动账通知</strong><p>{{bankNotice.text}}</p></aside>
-          <button v-if="deposit" class="ledger-link" :disabled="busy" @click="read('bank')"><Landmark :size="16"/>收款明细</button>
           <div v-if="!field" class="quick-replies"><button v-for="a in replies" :key="a.id" :disabled="busy" @click="emit('action',a.id)"><span class="reply-label"><CreditCard v-if="a.kind==='receiving_card'" :size="21" aria-hidden="true"/>{{a.label}}</span><ChevronRight :size="16"/></button><button v-if="!session.scene.hide_stop" class="stop-trade" :disabled="busy" @click="emit('action','stop')">暂缓交易</button></div>
           <div v-else class="quick-replies">
             <button v-if="fieldMessage" :disabled="busy" @click="emit('action',fieldMessage.id)">给山禾发消息 <ChevronRight :size="16"/></button>
@@ -93,14 +101,27 @@ watch([pane,()=>messages.value.length],async ()=>{
   </div>
 </template>
 <style scoped>
-.ledger-notice{padding:7px 10px;border-left:3px solid #467263;background:#ebf2ef;color:#263e36}.ledger-notice p{margin:2px 0}
+.ledger-notice {
+  flex:none; display:flex; align-items:center; margin:2px 9px 6px; border:1px solid #cad9d3;
+  border-radius:17px; background:#f0f5f2; color:#233d32; box-shadow:0 3px 10px #162c271b;
+}
+.notice-open,.notice-dismiss {background:transparent;color:inherit;min-height:44px}
+.notice-open {display:flex;flex:1;min-width:0;align-items:center;gap:10px;padding:9px 4px 9px 12px;text-align:left;border-radius:17px}
+.notice-icon {display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:#386781;color:white}
+.notice-copy {display:grid;gap:2px;font-size:15px;line-height:1.4}
+.notice-copy strong {font-size:16px}
+.notice-copy small {font-size:14px;font-weight:500}
+.notice-dismiss {width:44px;flex:none;display:grid;place-items:center;border-radius:50%;color:#50675c}
+.notice-enter-active {transition:transform .22s ease-out,opacity .22s ease-out}
+.notice-enter-from {transform:translateY(-12px);opacity:0}
+@media(prefers-reduced-motion:reduce){.notice-enter-active{transition:none}}
 .reply-label{display:inline-flex;gap:8px;align-items:center}.reply-label svg{flex:none}
 .trade-world .os-apps{grid-template-columns:repeat(3,1fr)}
 .trade-world .os-home{overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
 .trade-world .os-home::-webkit-scrollbar{display:none}
 .wallpaper-art{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
 .trade-world .world-caption h1{font-size:clamp(25px,3vw,48px)}
-.field-return,.ledger-link{display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:18px;font-size:15px}.field-return{background:#ffffffdd;color:#274641;margin:22px auto}.item-strip,.row,.sale-card{display:flex;align-items:center;gap:12px;background:#fff;width:100%;text-align:left;color:#233e3a}.item-strip{padding:8px 18px;border-bottom:1px solid #d9dfd6;font-size:16px}.item-strip strong{margin-left:6px}.item-strip svg,.row>svg:last-child{margin-left:auto;width:17px}.mini-handset,.handset{display:block;width:19px;height:30px;border-radius:5px;background:linear-gradient(135deg,#78948e,#364e49);border:1px solid #485c55}.chat-log{background:#f1f1eb;padding:14px 13px}.day{text-align:center;color:#66736c;font-size:15px;margin-bottom:15px}.line{display:flex;align-items:flex-start;gap:8px;margin:12px 0}.line.mine{flex-direction:row-reverse}.line i{background:#517267;color:white;font-size:15px;border-radius:8px;padding:6px;font-style:normal}.line p{background:white;color:#223730;padding:9px 12px;border-radius:3px 13px 13px;font-size:var(--message-size,18px);line-height:1.5;margin:0}.line.mine p{background:#d7ead4}.line.mine i{background:#707d87}.reply-tray{background:#fafbf8;border-top:1px solid #d2dbd2;padding:7px 10px;max-height:44%;overflow:auto;flex-shrink:0}.ledger-link{background:#f1e7d7;color:#54452e;margin:0 0 6px}.quick-replies .stop-trade{color:#526a62;background:transparent;min-height:34px;justify-content:center}
+.field-return{display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:18px;font-size:15px}.field-return{background:#ffffffdd;color:#274641;margin:22px auto}.item-strip,.row,.sale-card{display:flex;align-items:center;gap:12px;background:#fff;width:100%;text-align:left;color:#233e3a}.item-strip{padding:8px 18px;border-bottom:1px solid #d9dfd6;font-size:16px}.item-strip strong{margin-left:6px}.item-strip svg,.row>svg:last-child{margin-left:auto;width:17px}.mini-handset,.handset{display:block;width:19px;height:30px;border-radius:5px;background:linear-gradient(135deg,#78948e,#364e49);border:1px solid #485c55}.chat-log{background:#f1f1eb;padding:14px 13px}.day{text-align:center;color:#66736c;font-size:15px;margin-bottom:15px}.line{display:flex;align-items:flex-start;gap:8px;margin:12px 0}.line.mine{flex-direction:row-reverse}.line i{background:#517267;color:white;font-size:15px;border-radius:8px;padding:6px;font-style:normal}.line p{background:white;color:#223730;padding:9px 12px;border-radius:3px 13px 13px;font-size:var(--message-size,18px);line-height:1.5;margin:0}.line.mine p{background:#d7ead4}.line.mine i{background:#707d87}.reply-tray{background:#fafbf8;border-top:1px solid #d2dbd2;padding:7px 10px;max-height:44%;overflow:auto;flex-shrink:0}.quick-replies .stop-trade{color:#526a62;background:transparent;min-height:34px;justify-content:center}
 .app-body{padding:20px;color:#304741;background:#f9faf7}.app-body h2{font-size:26px;margin:14px 0}.app-body small,.app-body p,.app-body dt,.app-body dd{font-size:16px;line-height:1.55}.app-body dl{margin:18px 0}.app-body dl>div{display:flex;gap:10px;justify-content:space-between;padding:10px 0;border-bottom:1px solid #dae1d9}.app-body dd{margin:0;text-align:right}.row{margin-top:10px;padding:12px;border:1px solid #d4dfd6;border-radius:12px;font-size:17px}.row strong,.sale-card strong,.sale-card small{display:block}.bank-row strong{color:#2d7158}.sale-card{border-radius:14px;overflow:hidden;padding:12px;font-size:18px}.sale-card small{color:#617362}.product-art{display:grid;place-items:center;width:80px;height:90px;background:linear-gradient(145deg,#e6dcc4,#c3cdbf);border-radius:10px}.large{width:100%;height:120px;margin-top:12px}.handset{width:35px;height:65px;transform:rotate(-12deg);box-shadow:5px 5px 8px #35434038;position:relative}.handset:before{content:'';position:absolute;top:5px;left:5px;width:6px;height:6px;background:#202b29;border-radius:100%;box-shadow:0 8px #202b29}.large .handset{transform:rotate(-12deg) scale(1.35)}.empty{padding:24px 0;color:#66736d}
 .listing-photo{height:135px;position:relative;overflow:hidden;margin:14px 0;background:linear-gradient(120deg,#d3c8ae,#b1c1b6);border-radius:12px}
 .glass-corner{position:absolute;right:16%;top:22%;width:70%;height:135%;border:4px solid #4f5759;border-radius:24px;background:linear-gradient(123deg,#273238 28%,#566769 67%,#303b40 84%);transform:rotate(-9deg);box-shadow:3px 4px 7px #30383044}

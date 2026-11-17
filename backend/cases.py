@@ -44,8 +44,13 @@ def validate_case(case: dict) -> None:
         flags.update(tool.get('sets', []))
     for outcome in case['outcomes'].values():
         need(outcome, ['title', 'summary'], '结局')
-        if 'verdict' in outcome and outcome['verdict'] not in ('success', 'failure'):
-            raise CaseError('结局 verdict 应为 success 或 failure')
+        if 'verdict' in outcome and outcome['verdict'] not in ('success', 'partial', 'failure'):
+            raise CaseError('结局 verdict 应为 success、partial 或 failure')
+        if outcome.get('verdict') == 'partial':
+            score = outcome.get('score')
+            reason = outcome.get('score_reason')
+            if type(score) is not int or not 0 < score < 100 or not isinstance(reason, str) or not reason.strip():
+                raise CaseError('部分止损结局需要 1 至 99 的整数分数和评分理由')
     for node in case['nodes'].values():
         flags.update(node.get('sets', []))
         for action in node.get('actions', []):

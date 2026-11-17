@@ -1,10 +1,15 @@
 <script setup lang="ts">
-defineProps<{ speaker?: string; received?: boolean }>()
+defineProps<{ speaker?: string; received?: boolean; showHandset?: boolean }>()
 const windows = [38, 94, 150, 206, 806, 862, 918, 974]
 </script>
 <template>
-<svg class="courtyard-art" viewBox="0 78 1000 395" role="img" :aria-label="received?'单元门口。取货人已接过装着手机和原盒的纸袋，你的手已经松开。':'单元门口。你拎着装有手机和原盒的纸袋，对面是山禾的朋友。'">
+<svg class="courtyard-art" viewBox="0 78 1000 395" role="img" :aria-label="received?'单元门口。取货人已接过装着手机和原盒的纸袋，你的手已经松开。':showHandset?'你把手机拿在手里给对方看，原盒仍在你拎着的袋子里。':'单元门口。你拎着装有手机和原盒的纸袋，对面是山禾的朋友。'">
   <defs>
+    <g id="market-handset">
+      <rect width="17" height="33" rx="3" fill="#324b4d" stroke="#c3d5ca" stroke-width="1.3"/>
+      <rect x="2" y="3" width="13" height="22" rx="1" fill="#83a69c"/>
+      <path d="m12 8 3-3" stroke="#d8e1d8" stroke-width="1"/>
+    </g>
     <linearGradient id="sky" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c6d6c5"/><stop offset="1" stop-color="#ffe3a4"/></linearGradient>
     <linearGradient id="coat" x2="1" y2="1"><stop stop-color="#decaab"/><stop offset="1" stop-color="#ab9375"/></linearGradient>
     <pattern id="tiles" width="48" height="22" patternUnits="userSpaceOnUse"><path d="M0 0H48M0 22V0M24 11H48" fill="none" stroke="#998b70" opacity=".27"/></pattern>
@@ -37,6 +42,7 @@ const windows = [38, 94, 150, 206, 806, 862, 918, 974]
       <path d="M-19 39q-9-9-9 2 1 12 11 15m34-26 11-1m-8 32q7 3 12-2" fill="none" stroke="#936f5d" stroke-width="2.4" stroke-linecap="round"/>
       <circle cx="25" cy="38" r="2.1" fill="#454847"/>
       <path d="M-48 138l-10 39m32 10 44-1m12-67 11 25" fill="none" stroke="#975a43" stroke-width="3"/>
+      <use v-if="showHandset && !received" href="#market-handset" transform="translate(73 115) rotate(11)"/>
       <path d="M68 134q5-11 9-9 4 2-1 10l4-1q6 4-3 12l-5 2-6-10Z" fill="#d9ac8e"/>
       <path d="M-64 188q-2 17 7 18 8 1 9-10l-1-5z" fill="#d9ac8e"/>
     </g>
@@ -56,10 +62,7 @@ const windows = [38, 94, 150, 206, 806, 862, 918, 974]
   <g class="sale-parcel" :class="{received}">
     <path d="M-30 25l8-7 50 1 5 8z" fill="#997346"/>
     <rect class="phone-box" x="-24" y="12" width="43" height="29" rx="3" fill="#eae7d7" stroke="#999d91" stroke-width="1.5" transform="rotate(-7)"/>
-    <g class="sale-handset" transform="translate(5 9) rotate(8)">
-      <rect width="17" height="33" rx="3" fill="#324b4d" stroke="#c3d5ca" stroke-width="1.3"/>
-      <rect x="2" y="3" width="13" height="22" rx="1" fill="#83a69c"/>
-    </g>
+    <use v-if="!showHandset || received" class="sale-handset" href="#market-handset" transform="translate(5 9) rotate(8)"/>
     <path d="M-30 25l53-2 4 52-58 3z" fill="#d6ae74" stroke="#9f7951" stroke-width="2"/>
     <path d="m23 23 10-5 5 52-11 5z" fill="#b48c5e"/>
     <path d="M-18 28Q-14-1 0 0Q10 0 12 26" fill="none" stroke="#72593f" stroke-width="3" stroke-linecap="round"/>

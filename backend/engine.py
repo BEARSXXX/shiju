@@ -169,6 +169,9 @@ def training_result(state: dict, case: dict) -> dict:
     if verdict == 'failure':
         score = 0
         explanation = '本次已触发受骗结局，得 0 分。'
+    elif verdict == 'partial':
+        score = outcome['score']
+        explanation = outcome['score_reason']
     elif 'reaction_scoring' in case:
         reaction = state.get('first_reaction')
         if reaction:
