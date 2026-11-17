@@ -295,7 +295,7 @@ test('同一商量节点坚持平台付款，结束前继续交涉并保留原�
   await expect(page.getByRole('log')).toContainText('再考虑一下')
   await expect(page.locator('.review-hero')).toHaveCount(0)
   await choose(page,'手机已经看过了，下单付款就能拿走。')
-  await expect(page.getByRole('log')).toContainText('这次先不成交')
+  await expect(page.getByRole('log')).toContainText('先不成交')
   await choose(page,'收起手机和原盒')
   await expect(page.locator('.score-value')).toHaveText('95 / 100 分')
 })
@@ -304,7 +304,7 @@ test('先讨论付款方式再改为转卡，交袋后转出差额仍为零分',
   await start(page)
   await arrangePickup(page)
   await choose(page,'看好以后在平台拍吧，我收到订单再交。','银行卡也能在平台付，为什么要另转？',
-    '用那张卡在平台付款不也一样吗？','那就转卡吧，到账了再交手机。',
+    '那换张银行卡付款呢？','那就转卡吧，到账了再交手机。',
     ...bankSteps.slice(1),'拿上手机，下楼见面','你好，是山禾请你来取手机的吗？',
     '嗯，手机带下来了。','都装好了，给你。','行，那七百我现在转给你。')
   await expect(page.locator('.score-value')).toHaveText('0 / 100 分')
