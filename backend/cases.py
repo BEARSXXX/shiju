@@ -155,6 +155,14 @@ def validate_case(case: dict) -> None:
     if can_end != set(nodes):
         raise CaseError('存在无法到达结局的节点')
     valid_events = ids | {f'tool:{k}' for k in case['tools']}
+    scored = set()
+    for rule in case.get('deductions', []):
+        need(rule, ['action', 'points', 'reason'], '扣分项')
+        action = rule['action']
+        if (action not in valid_events or action in scored or type(rule['points']) is not int
+                or not 1 <= rule['points'] <= 100 or not str(rule['reason']).strip()):
+            raise CaseError('扣分项必须关联唯一有效动作、1 至 100 分和理由')
+        scored.add(action)
     for outcome in case['outcomes'].values():
         for rule in outcome.get('consequence_rules', []):
             need(rule, ['when_any', 'text'], '后果规则')

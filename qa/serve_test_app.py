@@ -7,4 +7,4 @@ import uvicorn
 from backend.main import create_app
 
 if __name__ == '__main__':
-    uvicorn.run(create_app(ROOT / 'qa' / 'user-qa.sqlite3'), host='127.0.0.1', port=18766)
+    uvicorn.run(create_app(), host='127.0.0.1', port=18766)

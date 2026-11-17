@@ -1,6 +1,10 @@
 {
   "id": "service-call",
-  "version": "2.7.0",
+  "version": "2.8.0",
+  "deductions": [
+    {"action": "apply_cancel", "points": 15, "reason": "通过来电方提供的表单提交了取消意向"},
+    {"action": "authorize", "points": 65, "reason": "最终确认让对方查看账户页面"}
+  ],
   "review_compatible_versions": ["2.2.0", "2.3.0", "2.4.0", "2.5.0", "2.6.0"],
   "title": "取消之后",
   "summary": "下午 4:42。一通来电，说你有一笔尚未确认的续费。你只是想把这件小事处理完。",

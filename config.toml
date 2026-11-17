@@ -1,7 +1,6 @@
 [server]
 host = "127.0.0.1"
 port = 18765
-database = "data/shiju.sqlite3"
 
 [dialogue]
 # scripted works completely offline. compatible enables an optional chat API.

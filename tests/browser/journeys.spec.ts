@@ -22,7 +22,7 @@ async function official(page: Page) {
   await choose(page,'结束咨询')
 }
 
-test('在协助申请前后查账，复盘按当时打开的资料显示依据', async ({page}) => {
+test('在协助申请前后查账，依据账单结束并查看得分', async ({page}) => {
   await begin(page)
   for (const label of ['接听', '挂断电话', '查看短信', '打开服务周期提醒', '联系通知中的客服',
     '进入业务处理会话', '是，我想了解怎么取消', '为什么还需要协助？', '打开申请说明']) {
@@ -38,15 +38,7 @@ test('在协助申请前后查账，复盘按当时打开的资料显示依据',
   await page.locator('.notification-preview').click()
   await choose(page, refusal)
   await expect(page.locator('.review-hero')).toContainText('你在协助申请页据此拒绝')
-  const row = (label: string) => page.locator('.timeline-row').filter({has:page.getByRole('heading', {name:label,exact:true})})
-  for (const label of ['打开申请说明', refusal]) {
-    await row(label).locator('summary').click()
-  }
-  await expect(row('打开申请说明').locator('.choice-materials')).toContainText('48 元 / 月')
-  await expect(row('打开申请说明').locator('.choice-materials')).not.toContainText('最近账单')
-  await expect(row(refusal).locator('.choice-materials')).toContainText('48 元 / 月')
-  await expect(row(refusal).locator('.choice-materials')).toContainText('澄云生活 / 我的 / 账单')
-  await expect(row(refusal).locator('.choice-materials')).toContainText('没有账户保障订阅或待支付订单')
+  await expect(page.locator('.score-value')).toContainText('100 / 100')
 })
 
 test('怀疑型用户：跨应用查证、带着矛盾追问、索要依据后退出', async ({page}) => {
@@ -66,19 +58,10 @@ test('怀疑型用户：跨应用查证、带着矛盾追问、索要依据后�
   await choose(page,'等确认清楚再处理')
   await expect(page.getByRole('heading', {name:'防骗成功',exact:true})).toBeVisible()
   await expect(page.locator('.review-hero')).toContainText('在授权前结束联系')
-  const typed = page.locator('.timeline-row').filter({hasText:'手动输入的追问'})
-  await expect(typed).toContainText(question)
-  await expect(typed.getByRole('button',{name:'从这里再试'})).toBeVisible()
-  await expect(page.locator('.insights-grid')).toContainText('你提出了信息矛盾')
-  await expect(page.locator('.insights-grid')).toContainText('你实际查看了服务记录')
-  await expect(page.locator('.insights-grid')).not.toContainText('你最终确认了模拟授权')
-  const conflict = page.locator('.timeline-row').filter({has:page.getByRole('heading',{name:'我的账户里明明显示免费',exact:true})})
-  await conflict.getByText('展开当时的对话与材料',{exact:true}).click()
-  await expect(conflict.locator('details')).toContainText('您看到的是当前权益页面')
-  await page.screenshot({path:'qa/03-review-evidence.png',fullPage:true})
+  await expect(page.locator('.score-value')).toContainText('100 / 100')
 })
 
-test('继续办理型用户：登记、授权、复盘导出、返回节点改变结局', async ({page}) => {
+test('继续办理型用户：登记并授权，查看扣分后回首页', async ({page}) => {
   await begin(page)
   for(const step of ['接听','我没印象，是什么服务？','挂断电话','查看短信','打开服务周期提醒','联系通知中的客服','进入业务处理会话','是，我想了解怎么取消','打开服务意向登记']) await choose(page,step)
   await expect(button(page,'提交取消意向')).toBeDisabled()
@@ -88,28 +71,14 @@ test('继续办理型用户：登记、授权、复盘导出、返回节点改�
   for(const step of ['查看协助申请','选择同意临时协助','确认本次选择']) await choose(page,step)
   await expect(page.getByRole('heading', {name:'防骗失败',exact:true})).toBeVisible()
   await expect(page.locator('.review-hero')).toContainText('没有扣款或转账')
-  await expect(page.locator('.case-reports a')).toHaveCount(3)
-  await expect(page.locator('.case-reports')).toContainText('这笔钱没有转出')
-  await page.screenshot({path:'qa/09-result-failure.png'})
-  const original = page.url()
-  const downloaded = page.waitForEvent('download')
-  await choose(page,'导出记录')
-  const download = await downloaded
-  await download.saveAs('qa/review-export.json')
-  const row = page.locator('.timeline-row').filter({has:page.getByRole('heading',{name:'确认本次选择',exact:true})})
-  await row.getByRole('button',{name:'从这里再试'}).click()
-  await expect(page.locator('.branch-indicator')).toBeVisible()
-  await expect(page).not.toHaveURL(original)
-  await official(page)
-  await expect(page.getByRole('heading',{name:'防骗成功',exact:true})).toBeVisible()
-  await expect(page.locator('.review-hero')).toContainText('留下登记回执')
-  await expect(page.locator('.comparison')).toContainText('触发模拟风险')
-  await expect(page.locator('.comparison')).toContainText('独立核实后结束')
-  await page.goto(original)
-  await expect(page.getByRole('heading', {name:'防骗失败',exact:true})).toBeVisible()
+  await expect(page.locator('.score-value')).toContainText('20 / 100')
+  await expect(page.locator('.score-details')).toContainText('65 分')
+  await choose(page,'回到首页')
+  await expect(button(page,'我的复盘')).toHaveCount(0)
+  expect(await page.evaluate(()=>localStorage.getItem('shiju-history'))).toBeNull()
 })
 
-test('手机尺寸：来电、桌面、服务资料、暂停恢复均可操作', async ({page}) => {
+test('手机尺寸：来电、桌面、服务资料、退出后可重新开始', async ({page}) => {
   await page.setViewportSize({width:390,height:844})
   await begin(page)
   await expect(page.locator('.sidebar')).toBeHidden()
@@ -117,9 +86,10 @@ test('手机尺寸：来电、桌面、服务资料、暂停恢复均可操作',
   await ownAccount(page)
   await page.screenshot({path:'qa/05-account-mobile.png'})
   await choose(page,'暂停')
-  await choose(page,'保存进度，回到首页')
+  await choose(page,'退出本次，回到首页')
   await page.reload()
-  await page.locator('.new-resume').click()
+  await expect(page.locator('.new-resume')).toHaveCount(0)
+  await begin(page)
   await expect(button(page,'接听')).toBeVisible()
   await choose(page,'拒接')
   await expect(page.getByRole('heading',{name:'已拒接来电'})).toBeVisible()
@@ -252,7 +222,6 @@ test('来电转短信需主动打开，刷新后保留通知，正文和按钮�
   for(const step of ['接听','你是哪里联系我的？','先发来，我看一下']) await choose(page,step)
   await expect(page.locator('.call-transcript')).toContainText('我发一条短信给您')
   await choose(page,'挂断电话')
-  await page.reload()
   await expect(page.getByRole('heading',{name:'通话已结束'})).toBeVisible()
   await expect(page.locator('.phone-chat')).toHaveCount(0)
   await page.screenshot({path:'qa/07-incoming-sms.png'})
@@ -280,7 +249,7 @@ test('来电转短信需主动打开，刷新后保留通知，正文和按钮�
   await expect(page.locator('.phone-chat')).toContainText('这份通知上没有关联的订单号')
   await choose(page,'没有对应订单，先不处理')
   await expect(page.locator('.review-hero')).toContainText('防骗成功')
-  await expect(page.locator('.insights-grid')).toContainText('你追问了这笔费用对应哪张订单')
+  await expect(page.locator('.review-hero')).toContainText('索要订单号')
 })
 
 test('已登记后质疑只回看回执，随后能取得书面答复', async ({page}) => {

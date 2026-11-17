@@ -128,7 +128,7 @@ onUnmounted(() => window.removeEventListener('keydown',pauseKeys))
   <div class="world">
     <div class="world-grain"></div><div class="window-light"></div><div class="desk-edge"></div>
     <header class="world-nav"><button @click="pause=true"><ArrowLeft :size="17"/> 暂停</button><span>识局 <i></i> 交互叙事</span><span class="simulation-label">虚构情境 · 教学模拟</span></header>
-    <aside class="world-caption"><span class="scene-index">{{scene.chapter}}</span><h1>{{session.title}}</h1><p>只是想把一件小事<br>处理完。</p><span class="caption-line"></span><small>周二 · 下午<br>你的手机亮了起来。</small><div v-if="session.parent_id" class="branch-indicator">另一条故事线<br><small>之前的经历已保留</small></div></aside>
+    <aside class="world-caption"><span class="scene-index">{{scene.chapter}}</span><h1>{{session.title}}</h1><p>只是想把一件小事<br>处理完。</p><span class="caption-line"></span><small>周二 · 下午<br>你的手机亮了起来。</small></aside>
     <div class="desk-props" aria-hidden="true"><div class="coffee"><div></div><span></span></div><div class="notebook"><span>THIS AFTERNOON</span><p>一些尚未完成的小事。</p><i></i><i></i><i></i><b>16:42</b></div><div class="pen"></div></div>
     <div class="phone-stage"><div class="device"><div class="device-button"></div><div class="phone-screen" :class="{'wallpaper':pane==='home'||(pane==='story'&&isCall),'call-theme':pane==='story'&&isCall}">
       <div class="status-bar"><b>{{scene.clock}}</b><div class="dynamic-island"></div><span><Signal :size="14"/><Wifi :size="14"/><BatteryFull :size="20"/></span></div>
@@ -206,6 +206,6 @@ onUnmounted(() => window.removeEventListener('keydown',pauseKeys))
       <button class="home-gesture" @click="pane='home'" aria-label="回到手机桌面"><span></span></button>
     </div></div><div class="device-hint"><span></span> 底部横条可回桌面，应用可以自由打开 <span></span></div></div>
     <div class="world-foot"><span>没有倒计时。按你的节奏来。</span><button @click="pause=true">暂停与退出</button></div>
-    <div v-if="pause||consent" class="scene-overlay" @click.self="pause=false;consent=null"><section ref="dialog" role="dialog" aria-modal="true" aria-labelledby="scene-dialog-title"><span>暂时离开这个下午</span><h2 id="scene-dialog-title">{{consent?'确认模拟操作':'故事会停在这里。'}}</h2><p>{{consent?.confirm||'当前进度已保存。你可以回到首页，之后继续；也可以结束这次经历，看看刚才发生了什么。'}}</p><template v-if="pause"><button class="scene-primary" @click="pause=false">继续体验</button><button @click="emit('leave')">保存进度，回到首页</button><button @click="emit('action','stop')" :disabled="busy">结束本次，进入复盘</button></template><template v-else><button class="scene-primary" @click="consent&&emit('action',consent.id);consent=null">确认模拟选择</button><button @click="consent=null">返回</button></template></section></div>
+    <div v-if="pause||consent" class="scene-overlay" @click.self="pause=false;consent=null"><section ref="dialog" role="dialog" aria-modal="true" aria-labelledby="scene-dialog-title"><span>暂时离开这个下午</span><h2 id="scene-dialog-title">{{consent?'确认模拟操作':'故事会停在这里。'}}</h2><p>{{consent?.confirm||'可以继续这次体验，也可以退出。退出后不保留进度。'}}</p><template v-if="pause"><button class="scene-primary" @click="pause=false">继续体验</button><button @click="emit('leave')">退出本次，回到首页</button></template><template v-else><button class="scene-primary" @click="consent&&emit('action',consent.id);consent=null">确认模拟选择</button><button @click="consent=null">返回</button></template></section></div>
   </div>
 </template>

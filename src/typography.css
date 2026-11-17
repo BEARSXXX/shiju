@@ -125,3 +125,11 @@
 }
 .choice-materials h4 { margin: 1rem 0 .4rem; }
 .choice-materials > div > small { display: block; margin-top: .25rem; }
+
+.review-hero .score-value {font-size:clamp(2.75rem,8vw,5rem);font-weight:750;line-height:1.15}
+.score-value small {font-size:1.1rem}
+.review-hero:has(.score-value) {display:block}
+.review-hero:has(.score-value) h1 {font-size:1.65rem;margin-block:1rem .3rem}
+.score-details {max-width:48rem;margin:1.5rem 0;line-height:1.7;font-size:1.1rem}
+.score-details ul {padding-left:1.5rem}
+.score-details li b {margin-right:.6rem}

@@ -23,17 +23,19 @@ class ActionRequest(BaseModel):
     text: str = Field(default='', max_length=400)
 
 
-class ForkRequest(BaseModel):
-    event_id: str
-    request_id: str = Field(min_length=8, max_length=100)
-
-
-def create_app(database: Path | None = None, cases_dir: Path | None = None) -> FastAPI:
+def create_app(cases_dir: Path | None = None) -> FastAPI:
     settings = tomllib.loads((ROOT / 'config.toml').read_text(encoding='utf-8'))
     cases = load_cases(cases_dir or ROOT / 'cases')
-    repo = Repository(database or ROOT / settings['server']['database'], cases, Dialogue(settings['dialogue']), settings['training'])
+    repo = Repository(cases, Dialogue(settings['dialogue']), settings['training'])
     app = FastAPI(title='识局 · 情境演练 API', version='0.1.0')
     app.state.repository = repo
+
+    @app.middleware('http')
+    async def prevent_session_cache(request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith('/api/sessions'):
+            response.headers['Cache-Control'] = 'no-store'
+        return response
 
     @app.exception_handler(ActionError)
     async def action_error(request, exc):
@@ -67,13 +69,9 @@ def create_app(database: Path | None = None, cases_dir: Path | None = None) -> F
     def action(sid: str, body: ActionRequest):
         return repo.perform(sid, body)
 
-    @app.get('/api/sessions/{sid}/review')
-    def review(sid: str):
-        return repo.review(sid)
-
-    @app.post('/api/sessions/{sid}/fork', status_code=201)
-    def fork(sid: str, body: ForkRequest):
-        return repo.fork(sid, body.event_id, body.request_id)
+    @app.delete('/api/sessions/{sid}', status_code=204)
+    def discard(sid: str):
+        repo.discard(sid)
 
     # Authoring metadata is separate from the player API. No answer key in case catalogue.
     @app.get('/api/authoring')

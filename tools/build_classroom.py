@@ -21,8 +21,8 @@ GUIDE = '''识局课堂演示（Windows 10 / 11，64 位 x64）
 3. 浏览器会打开首页。若未自动打开，在 Edge 或 Chrome 输入黑色窗口中显示的完整地址。
 4. 展示期间保留黑色窗口。结束后在窗口按 Ctrl+C 或关闭窗口。
 
-演练可离线进行。警方通报的摘录已包含在复盘中，点击原文链接需要网络。
-本机操作记录保存在此次解压目录的 data 文件夹。保留 U 盘上的原始 ZIP 即可再次全新演示。
+演练可离线进行。完成后会在当前页面显示得分。
+本次进度和成绩不写入磁盘。
 '''
 
 
@@ -86,7 +86,7 @@ def pack(dest):
                     add(file, Path('licenses')/dependency/file.name)
             add(ROOT/'tools/classroom_server.py', 'classroom_server.py')
             limits = tomllib.loads((ROOT/'config.toml').read_text(encoding='utf-8'))['training']
-            put('config.toml', '[server]\nhost="127.0.0.1"\nport=18785\ndatabase="data/shiju.sqlite3"\n'
+            put('config.toml', '[server]\nhost="127.0.0.1"\nport=18785\n'
                 '[dialogue]\nprovider="scripted"\n[training]\n'
                 + ''.join(f'{key}={int(limits[key])}\n' for key in ('max_events','max_free_messages')))
             put('开始演示.cmd', '@echo off\r\nsetlocal\r\ncd /d "%~dp0"\r\n'
