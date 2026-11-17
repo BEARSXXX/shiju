@@ -72,6 +72,10 @@ def validate_case(case: dict) -> None:
             raise CaseError('动作 id 使用了系统保留前缀')
         if not set(action.get('requires', [])) <= flags:
             raise CaseError(f'动作 {action["id"]} 依赖了无法设置的标记')
+        channel = action.get('utterance_channel')
+        if channel is not None and (not isinstance(channel, str) or not any(
+                node.get('scene', {}).get('channel', 'chat') == channel for node in case['nodes'].values())):
+            raise CaseError(f'动作 {action["id"]} 的发言渠道无效')
     nodes, actors = case['nodes'], case['actors']
     if case['start'] not in nodes:
         raise CaseError('start 必须指向有效节点')

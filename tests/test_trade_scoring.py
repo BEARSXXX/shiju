@@ -129,7 +129,7 @@ def test_all_trade_nodes_are_executable_and_time_and_scoring_stage_never_reverse
     assert visited == set(case['nodes'])
 
 
-@pytest.mark.parametrize('invalid_rule', ['duplicate_stage', 'unknown_reset', 'overlapping_reset', 'unknown_channel'])
+@pytest.mark.parametrize('invalid_rule', ['duplicate_stage', 'unknown_reset', 'overlapping_reset', 'unknown_channel', 'unknown_utterance_channel'])
 def test_new_scoring_and_material_fields_reject_invalid_configuration(invalid_rule):
     case = json.loads(CASE_PATH.read_text(encoding='utf8'))
     policy = case['reaction_scoring']
@@ -139,6 +139,8 @@ def test_new_scoring_and_material_fields_reject_invalid_configuration(invalid_ru
         policy['reset_actions'] = ['missing_action']
     elif invalid_rule == 'overlapping_reset':
         policy['reset_actions'] = [policy['actions'][0]]
+    elif invalid_rule == 'unknown_utterance_channel':
+        case['nodes']['request']['actions'][-1]['utterance_channel'] = 'missing_channel'
     else:
         case['tools']['bank']['rows'][-1]['time_from_channel'] = 'missing_channel'
     with pytest.raises(CaseError):

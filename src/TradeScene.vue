@@ -24,7 +24,7 @@ const thread = computed(()=>props.session.messages.filter(m=>m.channel === props
 const speech = computed(()=>thread.value[thread.value.length-1])
 const sellerReply = computed(()=>{
   const previous = thread.value.at(-2)
-  return previous?.role === 'user' ? previous : null
+  return previous?.role === 'user' && previous.step === speech.value?.step ? previous : null
 })
 const speaker = computed(()=>props.session.actors[speech.value?.actor ?? 'self'])
 const handed = computed(()=>props.session.scene.handset_holder==='friend')

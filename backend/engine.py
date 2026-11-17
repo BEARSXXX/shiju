@@ -13,7 +13,8 @@ def now() -> str:
 
 def message(state: dict, role: str, text: str, actor: str | None = None, card=None) -> None:
     state['messages'].append({'id': str(uuid4()), 'role': role, 'text': text, 'actor': actor, 'card': card,
-                              'at': now(), 'day': state.get('scene_day'), 'clock': state.get('scene_clock')})
+                              'at': now(), 'day': state.get('scene_day'), 'clock': state.get('scene_clock'),
+                              'step': state['revision']})
 
 
 def enter_node(state: dict, case: dict, node_id: str) -> None:
@@ -81,7 +82,8 @@ def take_choice(state: dict, case: dict, action: dict, typed_text: str | None = 
     utterance = typed_text or action.get('utterance', action['label'])
     if utterance:
         message(state, 'user', utterance)
-        state['messages'][-1]['channel'] = case['nodes'][state['node']].get('scene', {}).get('channel', 'chat')
+        state['messages'][-1]['channel'] = action.get(
+            'utterance_channel', case['nodes'][state['node']].get('scene', {}).get('channel', 'chat'))
     state['flags'] = sorted(set(state['flags']) | set(action.get('sets', [])))
     enter_node(state, case, action['target'])
 
