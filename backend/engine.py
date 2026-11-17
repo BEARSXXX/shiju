@@ -13,14 +13,14 @@ def now() -> str:
 
 def message(state: dict, role: str, text: str, actor: str | None = None, card=None) -> None:
     state['messages'].append({'id': str(uuid4()), 'role': role, 'text': text, 'actor': actor, 'card': card,
-                              'at': now(), 'day': state.get('scene_day')})
+                              'at': now(), 'day': state.get('scene_day'), 'clock': state.get('scene_clock')})
 
 
 def enter_node(state: dict, case: dict, node_id: str) -> None:
     node = case['nodes'][node_id]
     state['node'] = node_id
     for index, stage in enumerate(case.get('reaction_scoring', {}).get('stages', [])):
-        if stage['node'] == node_id:
+        if node_id in [stage['node'], *stage.get('also_nodes', [])]:
             state['reaction_stage'] = max(index, state.get('reaction_stage', -1))
             break
     state['flags'] = sorted(set(state['flags']) | set(node.get('sets', [])))
@@ -71,6 +71,10 @@ def route_question(text: str, actions: list) -> dict | None:
 
 
 def take_choice(state: dict, case: dict, action: dict, typed_text: str | None = None) -> None:
+    if action['id'] in case.get('reaction_scoring', {}).get('reset_actions', []):
+        earlier = state.pop('first_reaction', None)
+        if earlier:
+            state['reconsidered_reaction'] = {'previous': earlier[1], 'choice': typed_text or action['label']}
     if ('reaction_stage' in state and 'first_reaction' not in state
             and action['id'] in case['reaction_scoring']['actions']):
         state['first_reaction'] = (state['reaction_stage'], typed_text or action['label'])
@@ -179,6 +183,10 @@ def training_result(state: dict, case: dict) -> dict:
             stage = case['reaction_scoring']['stages'][index]
             score = stage['score']
             explanation = f'在「{stage["label"]}」这一步，你首次选择了「{reply}」，得 {score} 分。'
+            if state.get('reconsidered_reaction'):
+                reconsidered = state['reconsidered_reaction']
+                explanation = (f'你先前说过「{reconsidered["previous"]}」，随后又选择了「{reconsidered["choice"]}」。'
+                               '本次按之后重新查证的时点计分。' + explanation)
         else:
             score = verdict = None
             explanation = '本次在作出防范判断前结束，未评分。'
@@ -188,3 +196,17 @@ def training_result(state: dict, case: dict) -> dict:
     return {'score': score, 'score_reason': explanation,
             'deductions': deductions, 'consequence': consequence, 'headline': outcome['title'],
             'sources': case['sources'], 'tip': case['takeaways'][0], 'verdict': verdict}
+
+
+def tool_details(state: dict, case: dict, tool_id: str) -> dict:
+    tool = case['tools'][tool_id]
+    rows = []
+    for row in tool['rows']:
+        row = dict(row)
+        channel = row.pop('time_from_channel', None)
+        if channel:
+            notice = next((m for m in state['messages'] if m.get('channel') == channel), None)
+            if notice:
+                row['value'] = ' '.join(filter(None, [notice.get('day'), notice.get('clock')]))
+        rows.append(row)
+    return tool | {'rows': rows}

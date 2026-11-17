@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from threading import RLock
 from time import monotonic
 from uuid import uuid4
-from .engine import ActionError, apply_action, new_state, public_state, training_result
+from .engine import ActionError, apply_action, new_state, public_state, training_result, tool_details
 
 
 class Conflict(ValueError):
@@ -80,6 +80,6 @@ class Repository:
             else:
                 response = public_state(sid, state, case)
                 if request.action_id.startswith('tool:'):
-                    response['opened_tool'] = case['tools'][request.action_id.split(':', 1)[1]]
+                    response['opened_tool'] = tool_details(state, case, request.action_id.split(':', 1)[1])
             self.attempts[sid] = Attempt(state, response, monotonic(), request.request_id, payload)
             return response

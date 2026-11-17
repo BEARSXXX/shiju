@@ -41,6 +41,12 @@ def validate_case(case: dict) -> None:
     flags = set()
     for key, tool in case['tools'].items():
         need(tool, ['title', 'subtitle', 'icon', 'source_label', 'rows', 'finding', 'body'], f'工具 {key}')
+        for row in tool['rows']:
+            channel = row.get('time_from_channel')
+            if channel is not None and (not isinstance(channel, str) or not any(
+                    node.get('message_channel', node.get('scene', {}).get('channel')) == channel
+                    for node in case['nodes'].values())):
+                raise CaseError(f'工具 {key} 的时间字段需要有效的消息渠道')
         flags.update(tool.get('sets', []))
     for outcome in case['outcomes'].values():
         need(outcome, ['title', 'summary'], '结局')
@@ -174,15 +180,24 @@ def validate_case(case: dict) -> None:
         if (not isinstance(policy['actions'], list) or not set(policy['actions']) <= ids
                 or not isinstance(policy['stages'], list) or case.get('deductions')):
             raise CaseError('阶段评分需要列出有效动作和阶段，不能同时使用扣分表')
+        reset_actions = policy.get('reset_actions', [])
+        if (not isinstance(reset_actions, list) or not all(isinstance(a, str) for a in reset_actions)
+                or not set(reset_actions) <= ids or set(reset_actions) & set(policy['actions'])):
+            raise CaseError('重新计分动作必须有效，且不能同时作为防范判断动作')
         previous = 101
         entries = set()
         for stage in policy['stages']:
             need(stage, ['node', 'label', 'score'], '评分阶段')
             score = stage['score']
-            if (stage['node'] not in nodes or stage['node'] in entries or type(score) is not int
+            also_nodes = stage.get('also_nodes', [])
+            if not isinstance(also_nodes, list) or not all(isinstance(n, str) for n in also_nodes):
+                raise CaseError('评分阶段的 also_nodes 必须是节点编号数组')
+            stage_nodes = [stage['node'], *also_nodes]
+            if (not set(stage_nodes) <= nodes.keys() or set(stage_nodes) & entries
+                    or len(stage_nodes) != len(set(stage_nodes)) or type(score) is not int
                     or not 0 < score < previous or (not entries and score != 100)):
                 raise CaseError('评分阶段需要独立有效的入口，分数从 100 严格递减且大于 0')
-            entries.add(stage['node'])
+            entries.update(stage_nodes)
             previous = score
     scored = set()
     for rule in case.get('deductions', []):

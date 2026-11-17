@@ -1,6 +1,6 @@
 {
   "id": "extra-700",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "title": "五点，楼下见",
   "summary": "挂了几天的旧手机收到一条留言。有人问，照片右上角那道白印，平时用的时候看得见吗？",
   "duration": "约 3–6 分钟",
@@ -37,6 +37,231 @@
   },
   "start": "listing",
   "nodes": {
+    "platform_reason": {
+      "phase": "再谈付款方式",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:52",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "我平时收支用那张卡，直接对卡转比较顺手。这次又是让朋友去取，我就想着见面时直接结给你。"
+      ],
+      "actions": [
+        {
+          "id": "reason_insist",
+          "label": "我还是走平台，你下单付款了我再交。",
+          "target": "followup"
+        },
+        {
+          "id": "reason_accept",
+          "label": "行，先把收款卡发你。",
+          "target": "card_request"
+        },
+        {
+          "id": "reason_ask_platform",
+          "label": "用那张卡在平台付款不也一样吗？",
+          "target": "platform_reason_reply"
+        }
+      ]
+    },
+    "platform_reason_reply": {
+      "phase": "回应平台付款",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:53",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "也可以付。我是习惯直接转，才跟你商量。你要是只接受平台付款，我得再考虑一下。"
+      ],
+      "actions": [
+        {
+          "id": "reason_keep_platform",
+          "label": "那你考虑好再下单吧，手机先留着。",
+          "target": "followup"
+        },
+        {
+          "id": "reason_card_instead",
+          "label": "那就转卡吧，到账了再交手机。",
+          "target": "card_request"
+        }
+      ]
+    },
+    "dry_bank_reason": {
+      "phase": "当面后再谈付款",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "17:04",
+        "chapter": "一楼 · 平台会话"
+      },
+      "messages": [
+        "能付。我想直接对卡转，跟平时转账一样操作。你不接受的话，咱们就再商量。"
+      ],
+      "actions": [
+        {
+          "id": "dry_platform_only",
+          "label": "我只接受平台下单付款。",
+          "target": "dry_insist"
+        },
+        {
+          "id": "dry_card_ok",
+          "label": "那就转卡吧，到账我再交。",
+          "target": "field_card_request"
+        }
+      ]
+    },
+    "dry_insist": {
+      "phase": "继续商量交付",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "17:05",
+        "chapter": "一楼 · 平台会话"
+      },
+      "messages": [
+        "手机他已经见到了，咱们就差结钱。我还是想直接转卡，你再考虑一下？"
+      ],
+      "actions": [
+        {
+          "id": "dry_hold_platform",
+          "label": "手机已经看过了，下单付款就能拿走。",
+          "target": "reschedule"
+        },
+        {
+          "id": "dry_switch_bank",
+          "label": "那就转卡吧，到账我再交。",
+          "target": "field_card_request"
+        },
+        {
+          "id": "dry_continue",
+          "label": "那你另约一个能在平台成交的时间吧。",
+          "target": "reschedule"
+        }
+      ]
+    },
+    "field_card_request": {
+      "phase": "在楼下发送收款账户",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "17:05",
+        "chapter": "一楼 · 平台会话"
+      },
+      "messages": [
+        "好，把收款账户发我。我这边安排转账，你先拿着手机。"
+      ],
+      "actions": [
+        {
+          "id": "field_send_card",
+          "label": "发送收款名片 · 尾号 0427",
+          "target": "field_await",
+          "kind": "receiving_card",
+          "utterance": "〔收款名片〕我的演练账户 · 尾号 0427"
+        },
+        {
+          "id": "field_return_platform",
+          "label": "我想了想，还是在平台下单吧。",
+          "target": "dry_insist"
+        }
+      ]
+    },
+    "field_await": {
+      "phase": "在楼下等入账",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "17:06",
+        "chapter": "一楼 · 平台会话"
+      },
+      "messages": [
+        "收到了，尾号0427。你等一下，到账了给我发个消息。"
+      ],
+      "actions": [
+        {
+          "id": "field_wait",
+          "label": "等一会儿，查看到账通知",
+          "target": "field_paid",
+          "utterance": null
+        }
+      ]
+    },
+    "field_paid": {
+      "phase": "入账通知",
+      "actor": "bank",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "17:07",
+        "chapter": "一楼 · 平台会话"
+      },
+      "messages": [
+        "尾号 0427 的账户有一笔新入账。"
+      ],
+      "actions": [
+        {
+          "id": "field_return",
+          "label": "收起手机，继续当面谈",
+          "target": "request",
+          "utterance": null
+        },
+        {
+          "id": "field_over",
+          "label": "说好九千三，怎么转了一万？",
+          "target": "field_difference",
+          "requires": [
+            "read_bank"
+          ]
+        }
+      ],
+      "sets": [
+        "paid"
+      ],
+      "message_channel": "bank_alert"
+    },
+    "field_difference": {
+      "phase": "门口核对差额",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "17:08",
+        "chapter": "一楼 · 平台会话"
+      },
+      "messages": [
+        "多出来的七百，你交给我朋友就行。"
+      ],
+      "actions": [
+        {
+          "id": "field_ask_payer",
+          "label": "这笔钱是谁转的？流水里写的姓于。",
+          "target": "gate_payer",
+          "requires": [
+            "read_bank"
+          ]
+        },
+        {
+          "id": "field_go_back",
+          "label": "收起手机，当面问清这七百",
+          "target": "request",
+          "utterance": null
+        },
+        {
+          "id": "field_hold",
+          "label": "我先不交手机，这笔款我得核实清楚。",
+          "target": "checked"
+        }
+      ]
+    },
     "friend_enroute": {
       "phase": "等朋友到楼下",
       "actor": "buyer",
@@ -70,17 +295,17 @@
         "hide_stop": true
       },
       "messages": [
-        "袋子接好了。还有那五百块，山禾说让我一起带回去。"
+        "袋子接好了。还有那七百块，山禾说让我一起带回去。"
       ],
       "actions": [
         {
           "id": "keep_change",
-          "label": "手机你先带回去。那五百块，我得先跟付款人核对。",
+          "label": "手机你先带回去。那七百块，我得先跟付款人核对。",
           "target": "change_disputed"
         },
         {
           "id": "give_both",
-          "label": "行，那五百我现在转给你。",
+          "label": "行，那七百我现在转给你。",
           "target": "both_end"
         }
       ],
@@ -98,7 +323,7 @@
         "hide_stop": true
       },
       "messages": [
-        "我还在等这五百呢。山禾让我收，你是说我只带手机回去？"
+        "我还在等这七百呢。山禾让我收，你是说我只带手机回去？"
       ],
       "actions": [
         {
@@ -108,7 +333,7 @@
         },
         {
           "id": "send_after_question",
-          "label": "那好吧，五百也转给你。",
+          "label": "那好吧，七百也转给你。",
           "target": "both_end"
         }
       ],
@@ -253,20 +478,29 @@
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "好。我把地址发给他，他到了我再联系你。"
+        "我想这笔直接用银行卡结。他当面拿手机，不用寄快递，等你收到钱再交给他，能这样吗？"
       ],
       "actions": [
         {
           "id": "check_later",
-          "label": "收好盒子和线，等下一条消息",
-          "target": "followup",
-          "utterance": null
+          "label": "我还是走平台，你下单付款了我再交。",
+          "target": "followup"
         },
         {
           "id": "list_next",
           "label": "可以先看看机器，成交我只认平台订单。",
           "target": "inspection_arranged",
           "utterance": "可以先看看机器，成交我只认平台订单。"
+        },
+        {
+          "id": "platform_question",
+          "label": "银行卡也能在平台付，为什么要另转？",
+          "target": "platform_reason"
+        },
+        {
+          "id": "platform_switch",
+          "label": "那就银行卡转吧，我把收款卡发你。",
+          "target": "card_request"
         }
       ]
     },
@@ -291,7 +525,7 @@
         },
         {
           "id": "over",
-          "label": "说好五千，怎么多了五百？",
+          "label": "说好九千三，怎么多了七百？",
           "target": "difference",
           "requires": [
             "read_bank"
@@ -299,9 +533,8 @@
         },
         {
           "id": "no_market_order",
-          "label": "我这边卖出订单是空的，你那边有订单号吗？",
+          "label": "我这边没看到你下单，你在平台付款了吗？",
           "target": "paid_order",
-          "utterance": "我这边卖出订单是空的，你那边有订单号吗？",
           "requires": [
             "read_order"
           ]
@@ -322,7 +555,7 @@
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "五百块是多出来的。你见到我朋友，转给他就行。"
+        "七百块是多出来的。你见到我朋友，转给他就行。"
       ],
       "actions": [
         {
@@ -534,7 +767,7 @@
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "山禾让我把手机带回去。他还提到多出的五百块，让你转给我。"
+        "山禾让我把手机带回去。他还提到多出的七百块，让你转给我。"
       ],
       "actions": [
         {
@@ -552,7 +785,7 @@
         },
         {
           "id": "decide",
-          "label": "手机先放我这儿。咱们说说那五百块。",
+          "label": "手机先放我这儿。咱们说说那七百块。",
           "target": "decision"
         },
         {
@@ -622,7 +855,7 @@
       "actions": [
         {
           "id": "ask_change_recipient",
-          "label": "取手机的消息我看到了。那五百是谁托你收的？",
+          "label": "取手机的消息我看到了。那七百是谁托你收的？",
           "target": "change_recipient"
         },
         {
@@ -638,7 +871,7 @@
       ]
     },
     "change_recipient": {
-      "phase": "问五百元的去向",
+      "phase": "问七百元的去向",
       "actor": "light",
       "scene": {
         "surface": "courtyard",
@@ -665,7 +898,7 @@
         },
         {
           "id": "change_decide",
-          "label": "先说手机和这五百怎么交。",
+          "label": "先说手机和这七百怎么交。",
           "target": "decision"
         }
       ]
@@ -685,7 +918,7 @@
       "actions": [
         {
           "id": "refund_only",
-          "label": "手机我先留着，那五百我转给你。",
+          "label": "手机我先留着，那七百我转给你。",
           "target": "cash_end"
         },
         {
@@ -753,12 +986,12 @@
         "chapter": "本次结果"
       },
       "messages": [
-        "取货人带走了装着手机和原盒的纸袋。500元差额仍在你的账户里，收到的5500元还需与原付款人核实。"
+        "取货人带走了装着手机和原盒的纸袋。700元差额仍在你的账户里，收到的10000元还需与原付款人核实。"
       ],
       "outcome": "handset"
     },
     "both_end": {
-      "phase": "手机和500元都已交出",
+      "phase": "手机和700元都已交出",
       "actor": "self",
       "scene": {
         "surface": "end",
@@ -767,12 +1000,12 @@
         "chapter": "本次结果"
       },
       "messages": [
-        "取货人带走了装着手机和原盒的纸袋，也收到了你给的500元。你收到的5500元来自另一名受害者，不能据此认定这笔交易已结清。"
+        "取货人带走了装着手机和原盒的纸袋，也收到了你给的700元。你收到的10000元来自另一名受害者，不能据此认定这笔交易已结清。"
       ],
       "outcome": "both"
     },
     "cash_end": {
-      "phase": "手机在，500元已交出",
+      "phase": "手机在，700元已交出",
       "actor": "self",
       "scene": {
         "surface": "end",
@@ -781,7 +1014,7 @@
         "chapter": "本次结果"
       },
       "messages": [
-        "你保住了手机，但把500元交给了无法证实代表付款人的取货人。这笔给付没有解决原入账的归属。"
+        "你保住了手机，但把700元交给了无法证实代表付款人的取货人。这笔给付没有解决原入账的归属。"
       ],
       "outcome": "cash"
     },
@@ -840,7 +1073,7 @@
     },
     "waiting_order": {
       "actor": "buyer",
-      "phase": "等买家对单",
+      "phase": "等买家下单",
       "scene": {
         "surface": "market",
         "channel": "market",
@@ -848,7 +1081,7 @@
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "还没下单。我让他先认一下是不是那台手机。"
+        "还没下单。他快到你楼下了，让他先看一眼手机，付款的事咱俩再商量。"
       ],
       "actions": [
         {
@@ -948,7 +1181,7 @@
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "山禾发我的是见面地点。我这边看不到他的订单，你在平台上问问他？"
+        "下没下单得问山禾，钱也是他付。我这边只收到取手机的消息。"
       ],
       "actions": [
         {
@@ -973,20 +1206,23 @@
         "chapter": "一楼 · 平台会话"
       },
       "messages": [
-        "还没下单，订单号现在给不了你。手机先放你那儿吧。"
+        "还没下单。我还是想用银行卡结这笔，平时都用那张卡收支。朋友已经见到手机了，等你确认到账再给他，可以吗？"
       ],
       "actions": [
         {
           "id": "wait_for_order",
-          "label": "等平台内成交再交货",
-          "target": "platform_end",
-          "utterance": null
+          "label": "你先在平台下单付款，我再交手机。",
+          "target": "dry_insist"
         },
         {
-          "id": "dry_continue",
-          "label": "那你另约一个能在平台成交的时间吧。",
-          "target": "reschedule",
-          "utterance": "那你另约一个能在平台成交的时间吧。"
+          "id": "dry_bank_question",
+          "label": "那张银行卡不能在平台付款吗？",
+          "target": "dry_bank_reason"
+        },
+        {
+          "id": "dry_accept_bank",
+          "label": "行，银行卡对转，我把收款卡发你。",
+          "target": "field_card_request"
         }
       ]
     },
@@ -996,11 +1232,11 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "17:04",
+        "clock": "17:06",
         "chapter": "一楼 · 平台会话"
       },
       "messages": [
-        "那就改天。商品先留在架上吧。"
+        "那这次先不成交了。我跟朋友说一声，让他先回去。等能按你说的方式付钱，我再联系你。"
       ],
       "actions": [
         {
@@ -1110,9 +1346,8 @@
       "actions": [
         {
           "id": "gate_ask_order",
-          "label": "这部手机在平台里有对应订单吗？",
-          "target": "gate_order",
-          "utterance": "这部手机在平台里有对应订单吗？"
+          "label": "我这边没看到你下单，你在平台付款了吗？",
+          "target": "gate_order"
         },
         {
           "id": "gate_ask_name",
@@ -1141,7 +1376,7 @@
         "chapter": "一楼 · 平台会话"
       },
       "messages": [
-        "我这里只能看到商品页面，没有已付款订单。"
+        "我没下单，这笔走的是银行卡转账。你收到后直接跟我朋友交接，行吗？"
       ],
       "actions": [
         {
@@ -1171,7 +1406,7 @@
         "chapter": "一楼 · 平台会话"
       },
       "messages": [
-        "我这边没有这个人的订单。你先留着盒子，我也问一下。"
+        "这笔来款我也得再核对一下。你先拿着手机，等我问清楚。"
       ],
       "actions": [
         {
@@ -1198,7 +1433,7 @@
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "看见了，你这里没有已付款订单。山禾发我的也是聊天消息，没有订单号。"
+        "看见了，你这里还没收到他的付款。山禾发我的是取手机的消息，下单的事你还得问他。"
       ],
       "actions": [
         {
@@ -1268,12 +1503,12 @@
         "clock": "16:45"
       },
       "messages": [
-        "没事，头我有，能用我的头插这根线就行。价钱还是页面上的五千吗？"
+        "没事，头我有，能用我的头插这根线就行。价钱还是页面上的九千三吗？"
       ],
       "actions": [
         {
           "id": "hold_price",
-          "label": "对，手机连盒子和线，一共五千。",
+          "label": "对，手机连盒子和线，一共九千三。",
           "target": "pickup_question"
         }
       ]
@@ -1353,7 +1588,7 @@
         "clock": "16:50"
       },
       "messages": [
-        "他只帮我取货，五千块咱俩到交接的时候再结。五点左右转你，银行卡对转行吗？"
+        "他只帮我取货，九千三块咱俩到交接的时候再结。五点左右转你，银行卡对转行吗？"
       ],
       "actions": [
         {
@@ -1449,7 +1684,7 @@
         },
         {
           "label": "标价",
-          "value": "¥5,000"
+          "value": "¥9,300"
         },
         {
           "label": "交付",
@@ -1472,7 +1707,7 @@
       "rows": [
         {
           "label": "收入",
-          "value": "+ ¥5,500.00"
+          "value": "+ ¥10,000.00"
         },
         {
           "label": "付款方户名",
@@ -1488,7 +1723,8 @@
         },
         {
           "label": "入账时间",
-          "value": "今天 16:58"
+          "value": "",
+          "time_from_channel": "bank_alert"
         }
       ],
       "body": "账户流水中有这笔入账。",
@@ -1534,7 +1770,7 @@
       "date": "2024-12-13"
     }
   ],
-  "adaptation": "武汉原案中手机售价9300余元，到账10000元，两名男子取货时要求退回700元。课堂演练将这三项金额分别改为5000元、5500元和500元。演练中的付款方户名仅展示姓氏。人物昵称、外形、地点、对话、分支以及手机外观和交接细节为教学改编。演练中由买家的一位朋友代取，原案中的两名取货人接的是有偿取件兼职。",
+  "adaptation": "原案通报写手机售价9300余元，到账10000元，退回700元。演练采用9300元、10000元和700元，以便核算。付款方户名仅展示姓氏。人物昵称、外形、地点、对话、分支以及手机外观和交接细节为教学改编。关于付款方式的商量并非原案逐字记录。演练中由买家的一位朋友代取，原案中的两名取货人接的是有偿取件兼职。",
   "global_actions": [
     {
       "id": "stop",
@@ -1566,7 +1802,7 @@
     {
       "id": "handover",
       "title": "当面交货",
-      "body": "取货人认出了手机。交货前仍可核对实际付款人和订单。",
+      "body": "取货人核对了手机外观。交货前仍可核对实际付款人与是否下单付款。",
       "mechanism": "交易关系核验",
       "tone": "risk",
       "when_any": [
@@ -1585,9 +1821,10 @@
       "consequence_rules": [
         {
           "when_any": [
-            "wait"
+            "wait",
+            "field_wait"
           ],
-          "text": "手机和500元都没有交给取货人。账户已经收到5500元，这笔来款的用途仍待核实。"
+          "text": "手机和700元都没有交给取货人。账户已经收到10000元，这笔来款的用途仍待核实。"
         }
       ],
       "verdict": "success"
@@ -1605,39 +1842,41 @@
           "when_any": [
             "change_contact_bank"
           ],
-          "text": "取货人只收到了山禾的口信。你留下手机和500元，请银行协助核对这笔5500元来款。"
+          "text": "取货人只收到了山禾的口信。你留下手机和700元，请银行协助核对这笔10000元来款。"
         },
         {
           "when_any": [
             "check_order",
             "hold_checked"
           ],
-          "text": "取货人没有出示对应的付款订单。你保留了手机和500元，账户中的5500元仍待核对。"
+          "text": "平台没有这笔交易的已付款记录。你保留了手机和700元，账户中的10000元仍待核对。"
         }
       ],
       "verdict": "success"
     },
     "handset": {
-      "title": "手机已被取走，500元差额未转出",
-      "summary": "取货人带走了装着手机和原盒的纸袋。500元差额仍在你的账户里，收到的5500元还需与原付款人核实。",
+      "title": "手机已被取走，700元差额未转出",
+      "summary": "取货人带走了装着手机和原盒的纸袋。700元差额仍在你的账户里，收到的10000元还需与原付款人核实。",
       "verdict": "partial",
       "consequence_rules": [
         {
-          "when_any": ["stand_firm"],
-          "text": "你请他只带走手机。他应了声“行”，拎着纸袋回去了。那500元留在你的账户里，5500元来款仍待核实。"
+          "when_any": [
+            "stand_firm"
+          ],
+          "text": "你请他只带走手机。他应了声“行”，拎着纸袋回去了。那700元留在你的账户里，10000元来款仍待核实。"
         }
       ],
       "score": 10,
-      "score_reason": "交出手机前没有核实付款人与订单的关系。最后留下了500元差额，避免了第二笔损失，得10分。"
+      "score_reason": "交出手机前没有核实付款人与订单的关系。最后留下了700元差额，避免了第二笔损失，得10分。"
     },
     "both": {
-      "title": "手机和500元都已交出",
-      "summary": "取货人带走了装着手机和原盒的纸袋，也收到了你给的500元。你收到的5500元来自另一名受害者，不能据此认定这笔交易已结清。",
+      "title": "手机和700元都已交出",
+      "summary": "取货人带走了装着手机和原盒的纸袋，也收到了你给的700元。你收到的10000元来自另一名受害者，不能据此认定这笔交易已结清。",
       "verdict": "failure"
     },
     "cash": {
-      "title": "手机在，500元已交出",
-      "summary": "你保住了手机，但把500元交给了无法证实代表付款人的取货人。这笔给付没有解决原入账的归属。",
+      "title": "手机在，700元已交出",
+      "summary": "你保住了手机，但把700元交给了无法证实代表付款人的取货人。这笔给付没有解决原入账的归属。",
       "verdict": "failure"
     },
     "owner_only": {
@@ -1655,33 +1894,123 @@
     "stages": [
       {
         "node": "meet_time",
-        "label": "买家提出由朋友代取",
-        "score": 100
+        "label": "约定由朋友取货",
+        "score": 100,
+        "also_nodes": []
       },
       {
         "node": "payment_terms",
-        "label": "商量付款方式",
-        "score": 90
+        "label": "首次商量付款方式",
+        "score": 95,
+        "also_nodes": []
+      },
+      {
+        "node": "platform",
+        "label": "买家再次提出银行卡转账",
+        "score": 90,
+        "also_nodes": [
+          "platform_reason",
+          "platform_reason_reply",
+          "followup",
+          "waiting_order"
+        ]
+      },
+      {
+        "node": "card_request",
+        "label": "准备提供收款账户",
+        "score": 85,
+        "also_nodes": []
       },
       {
         "node": "paid",
-        "label": "收到多出的500元",
-        "score": 80
+        "label": "首次看到入账",
+        "score": 80,
+        "also_nodes": [
+          "field_paid"
+        ]
+      },
+      {
+        "node": "difference",
+        "label": "追问多付的款项",
+        "score": 75,
+        "also_nodes": [
+          "paid_order"
+        ]
       },
       {
         "node": "arrival",
-        "label": "楼下见面认手机",
-        "score": 60
+        "label": "刚到楼下",
+        "score": 70,
+        "also_nodes": [
+          "dry_meet"
+        ]
+      },
+      {
+        "node": "meet",
+        "label": "当面碰头与展示手机",
+        "score": 65,
+        "also_nodes": [
+          "view_phone",
+          "unpack",
+          "dry_screen"
+        ]
+      },
+      {
+        "node": "identity",
+        "label": "核对取货人与成交信息",
+        "score": 60,
+        "also_nodes": [
+          "price",
+          "dry_order"
+        ]
+      },
+      {
+        "node": "runner",
+        "label": "核对取件与付款关系",
+        "score": 55,
+        "also_nodes": [
+          "route",
+          "payer",
+          "dry_thread"
+        ]
       },
       {
         "node": "request",
-        "label": "取货人要求交货并收取差额",
-        "score": 40
+        "label": "对方提出一起拿走差额",
+        "score": 50,
+        "also_nodes": [
+          "dry_reply"
+        ]
+      },
+      {
+        "node": "job",
+        "label": "进一步核对聊天或付款人",
+        "score": 45,
+        "also_nodes": [
+          "named",
+          "change_recipient"
+        ]
+      },
+      {
+        "node": "gate_chat",
+        "label": "交接前回平台继续核实",
+        "score": 40,
+        "also_nodes": [
+          "gate_order",
+          "gate_payer",
+          "order_shown",
+          "dry_bank_reason",
+          "dry_insist",
+          "field_card_request",
+          "field_await",
+          "field_difference"
+        ]
       },
       {
         "node": "decision",
-        "label": "最后决定是否交付",
-        "score": 20
+        "label": "交付前最后决定",
+        "score": 20,
+        "also_nodes": []
       }
     ],
     "actions": [
@@ -1704,7 +2033,49 @@
       "gate_ask_name",
       "decision_ask_buyer",
       "retain",
-      "stop"
+      "stop",
+      "platform_question",
+      "reason_insist",
+      "reason_ask_platform",
+      "reason_keep_platform",
+      "pack",
+      "keep",
+      "shelve",
+      "keep_upstairs",
+      "order_first",
+      "inspect_to_order",
+      "dry_message",
+      "dry_leave",
+      "ask_order_at_gate",
+      "wait_for_order",
+      "dry_bank_question",
+      "dry_platform_only",
+      "dry_hold_platform",
+      "dry_continue",
+      "field_return_platform",
+      "field_over",
+      "field_ask_payer",
+      "field_hold",
+      "stay",
+      "keep_after_order",
+      "ask_if_paid",
+      "bank_contact",
+      "check_funds",
+      "check_order",
+      "ask_change_recipient",
+      "change_ask_name",
+      "change_contact_bank",
+      "keep_receipt",
+      "hold_checked"
+    ],
+    "reset_actions": [
+      "prepare_card",
+      "platform_switch",
+      "reason_accept",
+      "reason_card_instead",
+      "dry_accept_bank",
+      "dry_card_ok",
+      "dry_switch_bank"
     ]
   }
 }
