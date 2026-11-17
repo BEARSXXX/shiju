@@ -14,6 +14,7 @@ const requested = ref('')
 const scroll = ref<HTMLElement|null>(null)
 const messages = computed(()=>props.session.messages.filter(m=>m.channel==='market' && m.role!=='system'))
 const lastBuyer = computed(()=>messages.value.filter(m=>m.role==='actor').at(-1)?.text)
+const bankNotice = computed(()=>props.session.messages.filter(m=>m.channel==='bank_alert').at(-1))
 const deposit = computed(()=>props.session.tools.find(t=>t.id==='bank'))
 const price = computed(()=>props.session.tools.find(t=>t.id==='listing')?.preview)
 const replies = computed(()=>props.session.actions.filter(a=>a.id!=='stop'))
@@ -63,6 +64,7 @@ watch([pane,()=>messages.value.length],async ()=>{
         <button class="item-strip" @click="read('listing')"><span class="mini-handset"></span><span>自用手机 <strong>{{price}}</strong></span><ChevronRight :size="17"/></button>
         <div class="phone-scroll chat-log" ref="scroll" role="log" aria-label="交易消息"><template v-for="(m,index) in messages" :key="m.id"><div class="day" v-if="index===0 || m.day!==messages[index-1].day">{{m.day}} · 商品会话</div><div class="line" :class="{mine:m.role==='user'}"><i>{{m.role==='user'?'我':'山'}}</i><p>{{m.text}}</p></div></template></div>
         <div class="reply-tray">
+          <aside v-if="bankNotice && deposit && !deposit.viewed" class="ledger-notice" role="status"><strong>我的银行 · 动账通知</strong><p>{{bankNotice.text}}</p></aside>
           <button v-if="deposit" class="ledger-link" :disabled="busy" @click="read('bank')"><Landmark :size="16"/>收款明细</button>
           <div v-if="!field" class="quick-replies"><button v-for="a in replies" :key="a.id" :disabled="busy" @click="emit('action',a.id)"><span class="reply-label"><CreditCard v-if="a.kind==='receiving_card'" :size="21" aria-hidden="true"/>{{a.label}}</span><ChevronRight :size="16"/></button><button v-if="!session.scene.hide_stop" class="stop-trade" :disabled="busy" @click="emit('action','stop')">暂缓交易</button></div>
           <div v-else class="quick-replies">
@@ -91,6 +93,7 @@ watch([pane,()=>messages.value.length],async ()=>{
   </div>
 </template>
 <style scoped>
+.ledger-notice{padding:7px 10px;border-left:3px solid #467263;background:#ebf2ef;color:#263e36}.ledger-notice p{margin:2px 0}
 .reply-label{display:inline-flex;gap:8px;align-items:center}.reply-label svg{flex:none}
 .trade-world .os-apps{grid-template-columns:repeat(3,1fr)}
 .trade-world .os-home{overflow-x:hidden;overflow-y:auto;scrollbar-width:none}

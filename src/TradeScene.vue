@@ -26,7 +26,9 @@ const sellerReply = computed(()=>{
   return previous?.role === 'user' ? previous : null
 })
 const speaker = computed(()=>props.session.actors[speech.value?.actor ?? 'self'])
-const choices = computed(()=>props.session.actions.filter(a=>a.id !== 'stop'))
+const handover = computed(()=>props.session.actions.find(a=>a.kind==='hand_over'))
+const handed = computed(()=>props.session.scene.handset_holder==='friend')
+const choices = computed(()=>props.session.actions.filter(a=>a.id !== 'stop' && a.kind!=='hand_over'))
 const stop = computed(()=>props.session.actions.find(a=>a.id === 'stop'))
 watch(outside, putAway)
 </script>
@@ -43,8 +45,14 @@ watch(outside, putAway)
         </div>
         <p v-else class="stage-direction">{{speech.text}}</p>
       </div>
-      <CourtyardArt :speaker="speech.actor ?? ''"/>
-      <div class="cast-labels" aria-hidden="true"><span>你 · 卖家</span><span>{{session.actors.light.name}}</span></div>
+      <div class="meeting-picture">
+        <div class="picture-art">
+          <CourtyardArt :speaker="speech.actor ?? ''" :received="handed"/>
+          <div class="cast-labels" aria-hidden="true"><span>你 · 卖家</span><span>{{session.actors.light.name}}</span></div>
+        </div>
+        <button v-if="handover" class="handset-action" :disabled="busy" @click="emit('action',handover.id)"><Smartphone :size="17"/>{{handover.label}}</button>
+        <span v-else-if="handed" class="handset-status" role="status">手机已递给对方</span>
+      </div>
     </div>
     <div class="panel">
       <section v-if="speech.card" class="shown-chat" :aria-label="speech.card.title">
@@ -52,9 +60,9 @@ watch(outside, putAway)
         <h2>{{speech.card.title}}</h2>
         <dl><div v-for="row in speech.card.rows" :key="row.label"><dt>{{row.label}}</dt><dd>{{row.value}}</dd></div></dl>
       </section>
-      <div class="tools"><button @click="pocketOpen=true"><Smartphone :size="16"/>掏出手机</button></div>
+      <div v-if="!handed" class="tools"><button @click="pocketOpen=true"><Smartphone :size="16"/>掏出手机</button></div>
       <div class="options"><button v-for="a in choices" :key="a.id" :disabled="busy" @click="emit('action',a.id)">{{a.label}}<ChevronRight :size="18"/></button></div>
-      <button v-if="stop" class="hold" :disabled="busy" @click="emit('action',stop.id)">{{stop.label}}</button>
+      <button v-if="stop && !session.scene.hide_stop" class="hold" :disabled="busy" @click="emit('action',stop.id)">{{stop.label}}</button>
     </div>
   </div>
   <p v-if="error" role="alert" class="issue">{{error}}</p>
@@ -81,6 +89,15 @@ watch(outside, putAway)
   background:linear-gradient(120deg,#c4d4c3,#eadab9);
 }
 .landscape .courtyard-art {width:100%;height:auto;aspect-ratio:1000/395}
+.meeting-picture,.picture-art { position:relative }
+.handset-action,.handset-status {
+  position:absolute;top:65%;left:50%;transform:translate(-50%,-50%);
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:7px 12px;
+  border:1px solid #526654;border-radius:20px;background:#fffaf0;color:#203c32;font:inherit;
+}
+.handset-action {min-height:42px;box-shadow:0 2px 6px #26382c36}
+.handset-action:hover,.handset-action:focus-visible {background:#e3efde}
+.handset-status {background:#e2efdf;font-size:.94rem}
 .exchange {
   display:grid;
   grid-template-columns:1fr 1fr;
@@ -121,6 +138,8 @@ watch(outside, putAway)
 .cast-labels span:nth-child(1){left:31.5%}
 .cast-labels span:nth-child(2){left:68.5%}
 @media(max-width:650px){
+  .meeting-picture {text-align:center;background:#b0aa92}
+  .handset-action,.handset-status {position:static;transform:none;margin:5px auto 8px}
   .outside .bar{gap:8px;padding:8px 10px;font-size:15px;white-space:nowrap}
   .outside .bar button{width:auto;flex:none;gap:4px;padding:6px 10px}
 }

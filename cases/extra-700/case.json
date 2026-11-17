@@ -1,6 +1,6 @@
 {
   "id": "extra-700",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "title": "五点，楼下见",
   "summary": "挂了几天的旧手机收到一条留言。有人问，照片右上角那道白印，平时用的时候看得见吗？",
   "duration": "约 3–6 分钟",
@@ -27,10 +27,105 @@
       "role": "卖家",
       "initial": "我",
       "color": "#455a62"
+    },
+    "bank": {
+      "name": "我的银行",
+      "role": "账户通知",
+      "initial": "银",
+      "color": "#337093"
     }
   },
   "start": "listing",
   "nodes": {
+    "friend_enroute": {
+      "phase": "等朋友到楼下",
+      "actor": "buyer",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "chapter": "家中 · 二手平台",
+        "clock": "16:55"
+      },
+      "messages": [
+        "他快到了，说是在停自行车的那边等你。"
+      ],
+      "actions": [
+        {
+          "id": "wait",
+          "label": "到玄关换鞋",
+          "target": "paid",
+          "utterance": null
+        }
+      ]
+    },
+    "handed": {
+      "phase": "手机已交给取货人",
+      "actor": "light",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "17:05",
+        "chapter": "一楼 · 单元门口",
+        "handset_holder": "friend",
+        "hide_stop": true
+      },
+      "messages": [
+        "手机收到了。山禾说多出的五百转给我就行，你这边怎么处理？"
+      ],
+      "actions": [
+        {
+          "id": "keep_change",
+          "label": "把500元留在账户里",
+          "target": "phone_end",
+          "utterance": null
+        },
+        {
+          "id": "give_both",
+          "label": "再转给他500元",
+          "target": "both_end",
+          "utterance": null
+        }
+      ],
+      "stop_target": "phone_end"
+    },
+    "handed_unpaid": {
+      "phase": "手机已交给取货人",
+      "actor": "light",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "17:05",
+        "chapter": "一楼 · 单元门口",
+        "handset_holder": "friend",
+        "hide_stop": true
+      },
+      "messages": [
+        "手机我收到了。"
+      ],
+      "actions": [
+        {
+          "id": "finish_unpaid",
+          "label": "查看交接结果",
+          "target": "unpaid_end",
+          "utterance": null
+        }
+      ],
+      "stop_target": "unpaid_end"
+    },
+    "unpaid_end": {
+      "phase": "手机已被取走",
+      "actor": "self",
+      "scene": {
+        "surface": "end",
+        "channel": "end",
+        "clock": "17:04",
+        "chapter": "本次结果"
+      },
+      "messages": [
+        "你把手机递给了取货人。平台没有已付款订单，也没有收到货款。"
+      ],
+      "outcome": "unpaid_handset"
+    },
     "listing": {
       "actor": "buyer",
       "phase": "有人问成色",
@@ -152,7 +247,7 @@
     },
     "paid": {
       "phase": "入账通知",
-      "actor": "buyer",
+      "actor": "bank",
       "scene": {
         "surface": "market",
         "channel": "market",
@@ -160,7 +255,7 @@
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "我这边转好了。我朋友也到了，就在那排自行车旁边。"
+        "尾号 0427 的账户有一笔新入账。"
       ],
       "actions": [
         {
@@ -189,7 +284,8 @@
       ],
       "sets": [
         "paid"
-      ]
+      ],
+      "message_channel": "bank_alert"
     },
     "difference": {
       "phase": "金额有出入",
@@ -201,7 +297,7 @@
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "你收到五千五？我们谈的是五千。我先看看，你先别动那笔钱。"
+        "五百块是多出来的。你见到我朋友，转给他就行。"
       ],
       "actions": [
         {
@@ -260,7 +356,7 @@
       "actions": [
         {
           "id": "light_screen",
-          "label": "是这台。我拿着，你看看屏幕。",
+          "label": "是这台，你看一眼。",
           "target": "view_phone"
         },
         {
@@ -315,7 +411,7 @@
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "带原盒和充电线的那台。他还提过右上角有道印，让我看一眼。"
+        "带原盒的那台，山禾给我看过照片。我认出来了。"
       ],
       "actions": [
         {
@@ -368,7 +464,7 @@
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "价钱是你俩在平台上谈的吧？我没参与。山禾只跟我提过多了五百的事。"
+        "价格是你和山禾谈的，他只让我过来取手机。"
       ],
       "actions": [
         {
@@ -398,7 +494,7 @@
       "actions": [
         {
           "id": "discuss",
-          "label": "说说手机和差额怎么处理",
+          "label": "那你过来是拿什么的？",
           "target": "request"
         },
         {
@@ -419,7 +515,7 @@
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "手机给我吧。还有，多打的那五百，你能一起给我吗？"
+        "就是这台。手机给我吧。山禾说还有多出的五百块，让你转给我。"
       ],
       "actions": [
         {
@@ -437,7 +533,7 @@
         },
         {
           "id": "decide",
-          "label": "我想好了，处理这笔交接",
+          "label": "手机先拿着，想想怎么处理这五百元",
           "target": "decision",
           "utterance": null
         },
@@ -493,16 +589,25 @@
         "eyebrow": "浅夹克男子的手机",
         "title": "和山禾的聊天",
         "rows": [
-          { "label": "16:50 · 山禾", "value": "五点帮我取一下手机，约在单元门外那排自行车旁边。" },
-          { "label": "16:51 · 山禾", "value": "右上角那道印，麻烦亮屏看一下。" },
-          { "label": "16:58 · 我", "value": "到门口了。" }
+          {
+            "label": "16:50 · 山禾",
+            "value": "五点帮我取一下手机，约在单元门外那排自行车旁边。"
+          },
+          {
+            "label": "16:51 · 山禾",
+            "value": "手机连原盒一起拿，照片发你了。"
+          },
+          {
+            "label": "16:58 · 我",
+            "value": "到门口了。"
+          }
         ],
         "note": ""
       },
       "actions": [
         {
           "id": "ask_change_recipient",
-          "label": "看机的事我看到了。那五百是谁托你收的？",
+          "label": "取手机的消息我看到了。那五百是谁托你收的？",
           "target": "change_recipient"
         },
         {
@@ -565,20 +670,8 @@
       ],
       "actions": [
         {
-          "id": "give_only",
-          "label": "只把手机交给他",
-          "target": "phone_end",
-          "utterance": null
-        },
-        {
-          "id": "give_both",
-          "label": "交出手机，并给他500元",
-          "target": "both_end",
-          "utterance": null
-        },
-        {
           "id": "refund_only",
-          "label": "留下手机，只给他500元",
+          "label": "留下手机，只转给他500元",
           "target": "cash_end",
           "utterance": null
         },
@@ -744,7 +837,7 @@
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "还没拍。我想让他先看一下实物再下单，可以吗？"
+        "还没下单。我让他先认一下是不是那台手机。"
       ],
       "actions": [
         {
@@ -763,7 +856,7 @@
     },
     "inspection_arranged": {
       "actor": "buyer",
-      "phase": "相约看机",
+      "phase": "约定取货",
       "scene": {
         "surface": "market",
         "channel": "market",
@@ -771,12 +864,12 @@
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "好，我让他先看看成色。你到了直接在这条会话里回我。"
+        "好，他认一下是不是照片上那台。到了再跟我说。"
       ],
       "actions": [
         {
           "id": "go_unpaid",
-          "label": "拿起纸袋，下楼验机",
+          "label": "拿上纸袋，下楼碰面",
           "target": "dry_meet",
           "utterance": null
         },
@@ -798,31 +891,26 @@
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "你好，我是山禾的朋友，来替他取手机。我能看看右上角那道划痕吗？"
+        "你好，我替山禾取手机。是他发给我看的那台吗？"
       ],
       "actions": [
         {
-          "id": "try_corner_unpaid",
-          "label": "我拿着手机，你从右上角往下划一下。",
-          "target": "dry_touch"
-        },
-        {
           "id": "show_screen",
-          "label": "自己拿着机器，亮屏给他看",
+          "label": "把手机拿给他看一眼",
           "target": "dry_screen",
           "utterance": null
         },
         {
           "id": "order_first",
-          "label": "看机之前，我们先对一下订单。",
+          "label": "交手机之前，我们先对一下订单。",
           "target": "dry_order",
-          "utterance": "看机之前，我们先对一下订单。"
+          "utterance": "交手机之前，我们先对一下订单。"
         }
       ]
     },
     "dry_screen": {
       "actor": "light",
-      "phase": "对光验机",
+      "phase": "当面认手机",
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
@@ -830,14 +918,14 @@
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "侧着看能看见，点亮以后倒不明显。盒子也在。我看完了，你们谈的是怎么交？"
+        "嗯，和照片上一样，就是这台。"
       ],
       "actions": [
         {
           "id": "inspect_to_order",
-          "label": "成色看好了，让买家把订单发过来吧。",
+          "label": "对上了。我先看一下订单。",
           "target": "dry_order",
-          "utterance": "成色看好了，让买家把订单发过来吧。"
+          "utterance": "对上了。我先看一下订单。"
         }
       ]
     },
@@ -972,7 +1060,7 @@
     },
     "view_phone": {
       "actor": "light",
-      "phase": "对光看机",
+      "phase": "当面认手机",
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
@@ -980,13 +1068,13 @@
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "亮屏时不明显。稍微侧一下，嗯，划痕跟照片上在同一个位置。我跟山禾说一声。"
+        "对，就是这台，我认出来了。"
       ],
       "actions": [
         {
-          "id": "try_corner_paid",
-          "label": "我拿着手机，你从右上角往下划一下。",
-          "target": "paid_touch"
+          "id": "ask_transaction",
+          "label": "手机对上了，咱们对一下这笔钱。",
+          "target": "price"
         },
         {
           "id": "who_negotiated",
@@ -1262,7 +1350,7 @@
         "clock": "16:50"
       },
       "messages": [
-        "好，他只取手机，五千块我来付。咱俩银行卡对转，行吗？"
+        "好，他只取手机。五千块晚些时候转，咱俩银行卡对转，行吗？"
       ],
       "actions": [
         {
@@ -1290,10 +1378,22 @@
     "await_payment": {
       "actor": "buyer",
       "phase": "等待付款",
-      "scene": {"surface": "market", "channel": "market", "chapter": "家中 · 二手平台", "clock": "16:52"},
-      "messages": ["收到，尾号 0427。我转完再给你留言。"],
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "chapter": "家中 · 二手平台",
+        "clock": "16:52"
+      },
+      "messages": [
+        "尾号 0427，收到了。钱晚些时候到，我朋友到楼下会联系你。"
+      ],
       "actions": [
-        {"id": "wait", "label": "过一会儿，查看新消息", "utterance": null, "target": "paid"}
+        {
+          "id": "pack_before_pickup",
+          "label": "把手机和原盒收好",
+          "target": "friend_enroute",
+          "utterance": null
+        }
       ]
     },
     "owner_later": {
@@ -1330,46 +1430,6 @@
         "今天的取件已取消。手机和配件还在你手里，双方没有发生款项往来。"
       ],
       "outcome": "owner_only"
-    },
-    "dry_touch": {
-      "actor": "light",
-      "phase": "当面试触屏",
-      "scene": {
-        "surface": "courtyard",
-        "channel": "courtyard",
-        "clock": "17:01",
-        "chapter": "一楼 · 单元门口"
-      },
-      "messages": [
-        "能拉下来。我刚又试了一遍，也没卡。那道印得侧着看才明显，我就这么跟山禾说。"
-      ],
-      "actions": [
-        {
-          "id": "dry_touch_done",
-          "label": "成色和触屏都看过了，问问山禾下单了没。",
-          "target": "dry_order"
-        }
-      ]
-    },
-    "paid_touch": {
-      "actor": "light",
-      "phase": "当面试触屏",
-      "scene": {
-        "surface": "courtyard",
-        "channel": "courtyard",
-        "clock": "17:01",
-        "chapter": "一楼 · 单元门口"
-      },
-      "messages": [
-        "能拉下来。我刚又试了一遍，也没卡。那道印得侧着看才明显，我就这么跟山禾说。"
-      ],
-      "actions": [
-        {
-          "id": "paid_touch_done",
-          "label": "机器看完了，咱们对一下这笔钱。",
-          "target": "price"
-        }
-      ]
     }
   },
   "tools": {
@@ -1471,12 +1531,48 @@
       "date": "2024-12-13"
     }
   ],
-  "adaptation": "武汉原案中手机售价9300余元，到账10000元，两名男子取货时要求退回700元。课堂演练将这三项金额分别改为5000元、5500元和500元。人物昵称、外形、地点、对话、分支以及手机成色和验机细节为教学改编。演练中由买家的一位朋友代取，原案中的两名取货人接的是有偿取件兼职。",
+  "adaptation": "武汉原案中手机售价9300余元，到账10000元，两名男子取货时要求退回700元。课堂演练将这三项金额分别改为5000元、5500元和500元。人物昵称、外形、地点、对话、分支以及手机外观和交接细节为教学改编。演练中由买家的一位朋友代取，原案中的两名取货人接的是有偿取件兼职。",
   "global_actions": [
     {
       "id": "stop",
       "label": "暂缓交易",
       "target": "hold",
+      "utterance": null
+    },
+    {
+      "id": "give_only",
+      "label": "把手机递给他",
+      "kind": "hand_over",
+      "target": "handed",
+      "nodes": [
+        "arrival",
+        "meet",
+        "identity",
+        "runner",
+        "route",
+        "price",
+        "payer",
+        "request",
+        "named",
+        "job",
+        "change_recipient",
+        "decision",
+        "unpack",
+        "view_phone",
+        "order_shown"
+      ],
+      "utterance": null
+    },
+    {
+      "id": "give_unpaid",
+      "label": "把手机递给他",
+      "kind": "hand_over",
+      "target": "handed_unpaid",
+      "nodes": [
+        "dry_meet",
+        "dry_screen",
+        "dry_order"
+      ],
       "utterance": null
     }
   ],
@@ -1484,7 +1580,7 @@
     {
       "id": "handover",
       "title": "当面交货",
-      "body": "看机的人可以确认手机成色，付款人与订单的关系仍需核对。",
+      "body": "取货人认出了手机。交货前仍可核对实际付款人和订单。",
       "mechanism": "交易关系核验",
       "tone": "risk",
       "when_any": [
@@ -1502,7 +1598,9 @@
       "summary": "手机还在你手里。这次没有入账，也没有交货。",
       "consequence_rules": [
         {
-          "when_any": ["wait"],
+          "when_any": [
+            "wait"
+          ],
           "text": "手机和500元都没有交给取货人。账户已经收到5500元，这笔来款的用途仍待核实。"
         }
       ],
@@ -1518,11 +1616,16 @@
       "summary": "你留下了手机和款项，开始核对付款人与交易的关系。这笔入账还不能当作已经结清的货款。",
       "consequence_rules": [
         {
-          "when_any": ["change_contact_bank"],
+          "when_any": [
+            "change_contact_bank"
+          ],
           "text": "取货人只收到了山禾的口信。你留下手机和500元，请银行协助核对这笔5500元来款。"
         },
         {
-          "when_any": ["check_order", "hold_checked"],
+          "when_any": [
+            "check_order",
+            "hold_checked"
+          ],
           "text": "取货人没有出示对应的付款订单。你保留了手机和500元，账户中的5500元仍待核对。"
         }
       ],
@@ -1547,22 +1650,67 @@
       "title": "已改约本人面交",
       "summary": "今天的取件已取消。手机和配件还在你手里，双方没有发生款项往来。",
       "verdict": "success"
+    },
+    "unpaid_handset": {
+      "title": "手机已交出，货款未收到",
+      "summary": "你把手机递给了取货人。平台没有已付款订单，也没有收到货款。",
+      "verdict": "failure"
     }
   },
   "reaction_scoring": {
     "stages": [
-      {"node": "meet_time", "label": "买家提出由朋友代取", "score": 100},
-      {"node": "payment_terms", "label": "商量付款方式", "score": 90},
-      {"node": "paid", "label": "收到多出的500元", "score": 80},
-      {"node": "arrival", "label": "楼下见面验机", "score": 60},
-      {"node": "request", "label": "取货人要求交货并收取差额", "score": 40},
-      {"node": "decision", "label": "最后决定是否交付", "score": 20}
+      {
+        "node": "meet_time",
+        "label": "买家提出由朋友代取",
+        "score": 100
+      },
+      {
+        "node": "payment_terms",
+        "label": "商量付款方式",
+        "score": 90
+      },
+      {
+        "node": "paid",
+        "label": "收到多出的500元",
+        "score": 80
+      },
+      {
+        "node": "arrival",
+        "label": "楼下见面认手机",
+        "score": 60
+      },
+      {
+        "node": "request",
+        "label": "取货人要求交货并收取差额",
+        "score": 40
+      },
+      {
+        "node": "decision",
+        "label": "最后决定是否交付",
+        "score": 20
+      }
     ],
     "actions": [
-      "request_owner", "platform", "use_order_instead", "over", "no_market_order", "who", "price",
-      "before_view", "who_negotiated", "paid_touch_done", "ask_payer", "verify_payer",
-      "see_bank", "verify_job", "buyer_at_gate", "gate_ask_order", "gate_ask_name",
-      "decision_ask_buyer", "retain", "stop"
+      "request_owner",
+      "platform",
+      "use_order_instead",
+      "over",
+      "no_market_order",
+      "who",
+      "price",
+      "before_view",
+      "who_negotiated",
+      "ask_transaction",
+      "ask_payer",
+      "verify_payer",
+      "see_bank",
+      "verify_job",
+      "buyer_at_gate",
+      "gate_ask_order",
+      "gate_ask_name",
+      "decision_ask_buyer",
+      "retain",
+      "stop"
     ]
   }
 }

@@ -31,7 +31,7 @@ def enter_node(state: dict, case: dict, node_id: str) -> None:
     state['scene_day'] = day
     for index, text in enumerate(node['messages']):
         message(state, 'actor', text, node['actor'], node.get('card') if index == len(node['messages']) - 1 else None)
-        state['messages'][-1]['channel'] = node.get('scene', {}).get('channel', 'chat')
+        state['messages'][-1]['channel'] = node.get('message_channel', scene.get('channel', 'chat'))
         state['messages'][-1]['surface'] = node.get('scene', {}).get('surface', 'chat')
     if node.get('outcome'):
         state['status'] = 'completed'
@@ -50,7 +50,14 @@ def new_state(case: dict) -> dict:
 def available_actions(state: dict, case: dict) -> list:
     if state['status'] != 'active':
         return []
-    candidates = case['nodes'][state['node']].get('actions', []) + case.get('global_actions', [])
+    node = case['nodes'][state['node']]
+    candidates = list(node.get('actions', []))
+    for action in case.get('global_actions', []):
+        if 'nodes' in action and state['node'] not in action['nodes']:
+            continue
+        if action['id'] == 'stop' and 'stop_target' in node:
+            action = action | {'target': node['stop_target']}
+        candidates.append(action)
     return [a for a in candidates if a['target'] != state['node'] and set(a.get('requires', [])) <= set(state['flags'])]
 
 

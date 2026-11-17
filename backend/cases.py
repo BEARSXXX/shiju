@@ -89,6 +89,8 @@ def validate_case(case: dict) -> None:
             raise CaseError(f'{key}: messages 必须为非空文本数组')
         if node.get('outcome') and node['outcome'] not in case['outcomes']:
             raise CaseError(f'{key}: 结局说明不存在')
+        if 'stop_target' in node and not nodes.get(node['stop_target'], {}).get('outcome'):
+            raise CaseError(f'{key}: 停止操作必须通向有效结局')
         if node.get('actor') not in actors:
             raise CaseError(f'{key}: actor 不存在')
         if not node.get('messages'):
@@ -128,9 +130,15 @@ def validate_case(case: dict) -> None:
         if action['id'] in ids or action['target'] not in nodes:
             raise CaseError('全局动作重复或目标不存在')
         ids.add(action['id'])
-        for key, node in nodes.items():
-            if not node.get('outcome'):
-                edges[key].append(action['target'])
+        scope = action.get('nodes', list(nodes))
+        if not isinstance(scope, list) or not scope or not set(scope) <= nodes.keys():
+            raise CaseError('全局动作的可用节点无效')
+        if action['id'] == 'stop' and 'nodes' in action:
+            raise CaseError('停止操作必须在所有节点可用')
+        for key in scope:
+            if not nodes[key].get('outcome'):
+                target = nodes[key].get('stop_target', action['target']) if action['id'] == 'stop' else action['target']
+                edges[key].append(target)
     stop = next((a for a in case['global_actions'] if a['id'] == 'stop'), None)
     if not stop or stop.get('requires') or not nodes[stop['target']].get('outcome'):
         raise CaseError('必须提供无前置条件、直达结局的全局 stop 动作')

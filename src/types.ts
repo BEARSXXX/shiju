@@ -3,7 +3,7 @@ export interface CaseInfo { id: string; version: string; title: string; summary:
 export interface Actor { name: string; role: string; initial: string; color: string }
 export interface Card { eyebrow: string; title: string; rows: { label: string; value: string }[]; note: string }
 export interface Message { id: string; role: 'actor' | 'user' | 'system'; text: string; actor: string | null; card: Card | null; at: string; day?: string | null; channel?: string; surface?: string }
-export interface Scene { surface: string; channel: string; clock: string; day?: string | null; chapter: string; hide_stop?: boolean; entry_pane?: 'services'; quick_tools?: {tool: string; label: string}[] }
+export interface Scene { surface: string; channel: string; clock: string; day?: string | null; chapter: string; hide_stop?: boolean; handset_holder?: 'friend'; entry_pane?: 'services'; quick_tools?: {tool: string; label: string}[] }
 export interface Action { id: string; label: string; kind?: string; confirm?: string }
 export interface Tool { id: string; title: string; subtitle: string; icon: string; viewed: boolean; preview?: string }
 export interface OpenedTool { title: string; source_label: string; finding: string; body: string; rows: { label: string; value: string }[] }

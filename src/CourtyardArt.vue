@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ speaker?: string }>()
+defineProps<{ speaker?: string; received?: boolean }>()
 const windows = [38, 94, 150, 206, 806, 862, 918, 974]
 </script>
 <template>
@@ -37,7 +37,6 @@ const windows = [38, 94, 150, 206, 806, 862, 918, 974]
       <path d="M-19 39q-9-9-9 2 1 12 11 15m34-26 11-1m-8 32q7 3 12-2" fill="none" stroke="#936f5d" stroke-width="2.4" stroke-linecap="round"/>
       <circle cx="25" cy="38" r="2.1" fill="#454847"/>
       <path d="M-48 138l-10 39m32 10 44-1m12-67 11 25" fill="none" stroke="#975a43" stroke-width="3"/>
-      <g transform="translate(67 123) rotate(14)"><rect width="16" height="30" rx="3" fill="#33464a"/><rect x="2" y="3" width="12" height="21" rx="1" fill="#789990"/></g>
       <path d="M68 134q5-11 9-9 4 2-1 10l4-1q6 4-3 12l-5 2-6-10Z" fill="#d9ac8e"/>
       <path d="M-66 224q0-29 10-29t11 29" fill="none" stroke="#70583c" stroke-width="3"/>
       <path d="M-78 218l50-2 5 54-54 3z" fill="#d4ae73" stroke="#ac895b" stroke-width="2"/>
@@ -57,9 +56,19 @@ const windows = [38, 94, 150, 206, 806, 862, 918, 974]
     <path d="M-76 204q-4 12 1 16q8 4 14-10m123-15q3 11 10 13q7-2 4-13" fill="#d4ac8d"/>
     <path d="M-22 89L-29 108L-11 121L-6 216M23 90L30 105L18 121M-44 147L-56 192M-35 179L-18 172M27 172L40 178" stroke="#998467" fill="none" stroke-width="2.5"/>
   </g></g>
+  <g class="sale-handset" :class="{received}" :aria-label="received?'待售手机在取货人手中':'待售手机在卖家手中'">
+    <g transform="translate(382 259) rotate(14)">
+      <rect width="20" height="35" rx="4" fill="#23373b" stroke="#d0d8ce" stroke-width="1.2"/>
+      <rect x="2" y="3" width="16" height="25" rx="2" fill="#80a39a"/>
+      <path d="m5 20 9-12" stroke="#b8cdc2" stroke-width="2"/>
+    </g>
+  </g>
 </svg>
 </template>
 <style scoped>
+.sale-handset {transition:transform .45s ease-in-out}
+.sale-handset.received {transform:translate(223px,68px)}
+@media(prefers-reduced-motion:reduce){.sale-handset{transition:none}}
 .courtyard-art{display:block;width:100%;height:100%}.person{transform-box:fill-box;transition:filter .25s}.person.speaking{filter:drop-shadow(0 1px 4px #fff1c970)}
 .figure{transform-box:fill-box;transform-origin:50% 100%}.speaking .figure{animation:talk 1.7s ease-in-out infinite alternate}@keyframes talk{to{transform:translateY(-1.3px) rotate(.45deg)}}@media(prefers-reduced-motion:reduce){.speaking .figure{animation:none}}
 </style>
