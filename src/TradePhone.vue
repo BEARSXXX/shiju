@@ -42,7 +42,7 @@ watch([pane,()=>messages.value.length],async ()=>{
   <div class="world trade-world">
     <div class="world-grain"></div><div class="window-light"></div><div class="desk-edge"></div>
     <header class="world-nav"><button @click="emit('pause')"><ArrowLeft :size="17"/>暂停</button><span>{{session.scene.day}} · {{outsideReply || field?'单元门口':'家中'}}</span><button v-if="field" @click="emit('homeScene')">收起手机</button><span v-else class="simulation-label">情境演练</span></header>
-    <aside class="world-caption"><span class="scene-index">{{session.scene.clock}} · {{outsideReply || field?'单元门口':'家中'}}</span><h1>{{session.title}}</h1><p>{{outsideReply || field?'纸袋还在手里。':'把旧手机卖出去。'}}</p><span class="caption-line"></span><small>{{outsideReply || field?'台阶旁的两个人还等着你。':'手机、原盒、充电线都在桌上。'}}</small></aside>
+    <aside class="world-caption"><span class="scene-index">{{session.scene.clock}} · {{outsideReply || field?'单元门口':'家中'}}</span><h1>{{session.title}}</h1><p>{{outsideReply || field?'纸袋还在手里。':'把旧手机卖出去。'}}</p><span class="caption-line"></span><small>{{outsideReply || field?'取手机的人还在台阶旁等你。':'手机、原盒、充电线都在桌上。'}}</small></aside>
     <div v-if="!outsideReply && !field" class="desk-props" aria-hidden="true"><div class="notebook"><span>{{session.scene.day}}</span><p>闲置手机 · 原盒和线</p><i></i><i></i><i></i></div></div>
     <PhoneFrame :clock="session.scene.clock" :wallpaper="pane==='home'" :error="error" @home="go('home')">
       <div v-if="pane==='home'" class="os-home">

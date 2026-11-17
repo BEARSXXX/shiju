@@ -3,11 +3,10 @@ defineProps<{ speaker?: string }>()
 const windows = [38, 94, 150, 206, 806, 862, 918, 974]
 </script>
 <template>
-<svg class="courtyard-art" viewBox="0 78 1000 395" role="img" aria-label="单元门口。你在左侧拎着纸袋，面向中间的浅夹克男子和右侧戴眼镜的蓝外套男子。">
+<svg class="courtyard-art" viewBox="0 78 1000 395" role="img" aria-label="单元门口。你在左侧拎着纸袋，对面是山禾请来取手机的浅夹克男子。">
   <defs>
     <linearGradient id="sky" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c6d6c5"/><stop offset="1" stop-color="#ffe3a4"/></linearGradient>
     <linearGradient id="coat" x2="1" y2="1"><stop stop-color="#decaab"/><stop offset="1" stop-color="#ab9375"/></linearGradient>
-    <linearGradient id="navy" x2="1" y2="1"><stop stop-color="#647b7b"/><stop offset="1" stop-color="#374e57"/></linearGradient>
     <pattern id="tiles" width="48" height="22" patternUnits="userSpaceOnUse"><path d="M0 0H48M0 22V0M24 11H48" fill="none" stroke="#998b70" opacity=".27"/></pattern>
   </defs>
   <rect width="1000" height="490" fill="url(#sky)"/>
@@ -25,7 +24,7 @@ const windows = [38, 94, 150, 206, 806, 862, 918, 974]
   <g fill="#9da982"><circle cx="41" cy="54" r="21"/><circle cx="106" cy="27" r="27"/><circle cx="930" cy="44" r="24"/></g>
   <g transform="translate(102 315)" fill="none" stroke="#526b66" stroke-width="4"><circle cx="0" cy="25" r="22"/><circle cx="66" cy="25" r="22"/><path d="M0 25L17 -3L34 25H0M34 25L54 -8L68 25M9 -4H27M50 -7L49 -16H62"/></g>
   <g transform="translate(813 282)"><path d="M0 32h106l-10 40H11Z" fill="#a88b70"/><path d="M5 31Q-6 3 19 13Q17 -14 42 4Q63 -21 74 5Q109 -2 101 31Z" fill="#74836a"/></g>
-  <g class="person" :class="{speaking:speaker==='self'}" transform="translate(214 136)">
+  <g class="person" :class="{speaking:speaker==='self'}" transform="translate(315 136)">
     <ellipse cx="3" cy="305" rx="69" ry="9" fill="#435653" opacity=".22"/>
     <g class="figure">
       <path d="M-36 196L-35 295H-9L4 224L22 296H46L39 193Z" fill="#434e50"/>
@@ -46,19 +45,7 @@ const windows = [38, 94, 150, 206, 806, 862, 918, 974]
       <path d="M-64 188q-2 17 7 18 8 1 9-10l-1-5z" fill="#d9ac8e"/>
     </g>
   </g>
-  <g class="person" :class="{speaking:speaker==='blue'}" transform="translate(793 147)">
-    <ellipse cx="9" cy="287" rx="69" ry="9" fill="#435653" opacity=".24"/>
-    <g class="figure"><path d="M-35 199L-29 285H-4L8 222L21 285H46L44 194Z" fill="#424d50"/>
-    <path d="M-21 88Q-48 91 -59 124L-67 191Q-66 204 -53 203L-36 161L-39 210Q2 221 51 205L47 154L57 191Q61 206 72 198L61 127Q57 94 29 87Z" fill="url(#navy)" stroke="#3d5257" stroke-width="2"/>
-    <path d="M-12 86L9 109L25 87L9 198Z" fill="#c6c7b4"/><path d="M-16 58V89Q5 105 22 88L22 58Z" fill="#c49579"/>
-    <path d="M-24 25Q-24 -4 3 -5Q34 -9 36 23L31 55Q28 73 9 79Q-13 76 -19 57Z" fill="#dbb195"/>
-    <path d="M-24 42Q-37 4 -14 -7Q15 -24 34 -4Q42 5 35 36L29 25L27 12Q11 18 -9 12L-18 23L-18 43Z" fill="#424442"/>
-    <g stroke="#4d5150" fill="none" stroke-width="2"><rect x="-18" y="32" width="20" height="12" rx="4"/><rect x="9" y="31" width="21" height="12" rx="4"/><path d="M2 36H9M6 40L3 52L8 53M1 62Q8 65 16 60"/></g>
-    <g fill="#544a40"><circle cx="-8" cy="37" r="1.9"/><circle cx="19" cy="36" r="1.9"/></g>
-    <path d="M-66 196q0 13 5 16q8 4 10-11m112-6q4 14 9 14q7-1 3-13" fill="#d1a68a"/>
-    <path d="M-40 139L-50 185M48 140L53 174M-23 107L-6 127M25 102L15 123" stroke="#354954" fill="none" stroke-width="2"/>
-  </g></g>
-  <g class="person" :class="{speaking:speaker==='light'}" transform="translate(556 133)">
+  <g class="person" :class="{speaking:speaker==='light'}" transform="translate(685 133)">
     <ellipse cx="0" cy="312" rx="75" ry="10" fill="#435653" opacity=".22"/>
     <g class="figure"><path d="M-46 208L-45 309H-14L0 238L13 310H42L48 202Z" fill="#515955"/>
     <path d="M-17 89Q-54 95 -62 123L-76 198Q-76 213 -60 214L-43 164L-44 219Q-3 230 48 216L43 150L60 194Q68 204 78 193L60 124Q55 99 22 88Z" fill="url(#coat)" stroke="#917f67" stroke-width="2"/>

@@ -44,7 +44,7 @@ watch(outside, putAway)
         <p v-else class="stage-direction">{{speech.text}}</p>
       </div>
       <CourtyardArt :speaker="speech.actor ?? ''"/>
-      <div class="cast-labels" aria-hidden="true"><span>你 · 卖家</span><span>{{session.actors.light.name}}</span><span>{{session.actors.blue.name}}</span></div>
+      <div class="cast-labels" aria-hidden="true"><span>你 · 卖家</span><span>{{session.actors.light.name}}</span></div>
     </div>
     <div class="panel">
       <section v-if="speech.card" class="shown-chat" :aria-label="speech.card.title">
@@ -83,7 +83,7 @@ watch(outside, putAway)
 .landscape .courtyard-art {width:100%;height:auto;aspect-ratio:1000/395}
 .exchange {
   display:grid;
-  grid-template-columns:36% 1fr;
+  grid-template-columns:1fr 1fr;
   align-items:end;
   gap:3%;
   padding:clamp(12px,2vh,22px) 2% 0;
@@ -110,18 +110,16 @@ watch(outside, putAway)
 }
 .bubble b {display:block;font-size:.9rem;color:#426453}
 .bubble p {margin:2px 0 0;font-size:clamp(16px,1.8vw,21px);line-height:1.45}
-.seller-line {grid-column:1;grid-row:1;--tail:55%;--bubble-color:#e2efdf}
-.speech {grid-column:2;grid-row:1;--tail:27%}
-.speech.blue {--tail:68%}
+.seller-line {grid-column:1;grid-row:1;--tail:63%;--bubble-color:#e2efdf}
+.speech {grid-column:2;grid-row:1;--tail:36%}
 .stage-direction {grid-column:1 / -1;margin:0;padding:6px 12px;color:#283d34;font-size:clamp(16px,1.7vw,20px);line-height:1.5}
 .seller-line ~ .stage-direction {grid-column:2}
 .cast-labels span {
   position:absolute;bottom:1%;transform:translateX(-50%);padding:2px 8px;
   border-radius:1em;background:#293e36eb;color:white;font-size:clamp(13px,1.5vw,16px);white-space:nowrap;
 }
-.cast-labels span:nth-child(1){left:21.4%}
-.cast-labels span:nth-child(2){left:55.6%}
-.cast-labels span:nth-child(3){left:79.3%}
+.cast-labels span:nth-child(1){left:31.5%}
+.cast-labels span:nth-child(2){left:68.5%}
 @media(max-width:650px){
   .outside .bar{gap:8px;padding:8px 10px;font-size:15px;white-space:nowrap}
   .outside .bar button{width:auto;flex:none;gap:4px;padding:6px 10px}
