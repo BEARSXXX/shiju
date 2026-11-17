@@ -13,12 +13,18 @@ const busy = ref(false), loading = ref(true), error = ref(''), mobileMenu = ref(
 const modalOpen = computed(() => Boolean(consentCase.value))
 let previousFocus: HTMLElement|null = null
 let attemptId = ''
+type Step = {action_id:string; text:string}
+const steps: Step[] = []
+class HttpError extends Error {
+  constructor(readonly status:number, message:string) { super(message) }
+}
+function missingSession(e:unknown) { return e instanceof HttpError && e.status===404 }
 async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const controller = new AbortController(), timer = window.setTimeout(() => controller.abort(), 20000)
   try {
     const response = await fetch('/api' + path, {method, headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined, signal: controller.signal})
     const data = await response.json()
-    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : '请求未能完成，请重试。')
+    if (!response.ok) throw new HttpError(response.status, typeof data.detail === 'string' ? data.detail : '请求未能完成，请重试。')
     return data as T
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw new Error('请求超时，请再试一次。')
@@ -29,6 +35,7 @@ async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> 
 function discard() {
   if (attemptId) void fetch('/api/sessions/' + attemptId, {method:'DELETE',keepalive:true}).catch(() => {})
   attemptId = ''
+  steps.length = 0
   current.value = null
   openedTool.value = null
 }
@@ -53,16 +60,73 @@ function accept(response: ResponseState) {
   current.value=response
   if (response.opened_tool) openedTool.value=response.opened_tool
 }
+function sendStep(session:Session, step:Step) {
+  return api<ResponseState>('/sessions/'+session.id+'/actions','POST',{
+    ...step, expected_revision:session.revision, request_id:crypto.randomUUID()
+  })
+}
+
+// Replay only this open page's confirmed inputs against the same version of the case.
+async function recover(previous:Session):Promise<Session|null> {
+  let restored:Session
+  try { restored=await api<Session>('/sessions','POST',{case_id:previous.case_id}) }
+  catch(e) {
+    if (!missingSession(e) || attemptId!==previous.id) throw e
+    navigate('home')
+    const catalogue=await api<CaseInfo[]>('/cases')
+    if (view.value==='home') { cases.value=catalogue; error.value='案例已更新，请从首页选择当前案例。' }
+    return null
+  }
+  let adopted=false
+  try {
+    if (attemptId!==previous.id) return null
+    if (restored.case_version!==previous.case_version || steps.length!==previous.revision) {
+      navigate('home')
+      error.value='原会话已失效，当前剧本或步骤与页面不一致。请重新进入案例。'
+      return null
+    }
+    for (const step of steps) {
+      const response=await sendStep(restored,step)
+      if (attemptId!==previous.id) return null
+      if ('result' in response) throw new Error('原有步骤无法恢复，请从首页重新进入。')
+      restored=response
+    }
+    current.value=restored
+    attemptId=restored.id
+    adopted=true
+    return restored
+  } finally {
+    if (!adopted) void fetch('/api/sessions/'+restored.id,{method:'DELETE'}).catch(()=>{})
+  }
+}
 async function submit(actionId: string, text = '') {
   if (!current.value || busy.value) return
   busy.value=true; error.value=''
-  const id=attemptId
+  const step={action_id:actionId,text}
+  let session=current.value
   try {
-    const response=await api<ResponseState>('/sessions/'+id+'/actions','POST',{action_id:actionId,text,expected_revision:current.value.revision,request_id:crypto.randomUUID()})
-    if (attemptId===id) accept(response)
+    let response:ResponseState
+    try { response=await sendStep(session,step) }
+    catch(e) {
+      if (!missingSession(e) || attemptId!==session.id) throw e
+      const restored=await recover(session)
+      if (!restored) return
+      session=restored
+      response=await sendStep(session,step)
+    }
+    if (attemptId===session.id) { steps.push(step); accept(response) }
   } catch(e) {
+    if (attemptId!==session.id) return
     showError(e)
-    try { const fresh=await api<ResponseState>('/sessions/'+id); if (attemptId===id) accept(fresh) } catch {}
+    try {
+      const fresh=await api<ResponseState>('/sessions/'+session.id)
+      if (attemptId!==session.id) return
+      if (!(e instanceof HttpError) && ('result' in fresh || fresh.revision===session.revision+1)) {
+        steps.push(step)
+        error.value=''
+      }
+      accept(fresh)
+    } catch { /* A transient outage can be retried from the same screen. */ }
   } finally { busy.value=false }
 }
 watch(modalOpen, async (open) => {
