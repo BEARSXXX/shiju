@@ -1,8 +1,8 @@
 {
   "id": "extra-700",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "title": "多出来的700元",
-  "summary": "周五下午，有人来问你挂出的旧手机。盒子和充电线都在，取货约在楼下。",
+  "summary": "挂了几天的旧手机收到一条留言。有人问，照片右上角那道白印，平时用的时候看得见吗？",
   "duration": "约 3–6 分钟",
   "tags": [
     "二手交易",
@@ -38,73 +38,72 @@
   "start": "listing",
   "nodes": {
     "listing": {
-      "phase": "买家留言",
       "actor": "buyer",
+      "phase": "有人问成色",
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "16:42",
-        "chapter": "家中 · 二手平台"
+        "chapter": "家中 · 二手平台",
+        "clock": "16:42"
       },
       "messages": [
-        "你好，手机还在吗？我今天能取。"
+        "你好，手机还在吗？照片右上角有一道白印，是反光还是划痕啊？"
       ],
       "actions": [
         {
           "id": "agree",
-          "label": "还在，九千三，今天自提。",
-          "target": "deal"
+          "label": "还在，是道浅划痕。亮屏看字的时候不明显。",
+          "target": "accessories"
         },
         {
           "id": "ask_condition",
-          "label": "要先看看成色吗？",
+          "label": "还在。是划痕，你是担心那块触屏不好用吗？",
           "target": "condition"
         }
       ]
     },
     "condition": {
-      "phase": "商品成色",
       "actor": "buyer",
+      "phase": "问触屏",
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "16:43",
-        "chapter": "家中 · 二手平台"
+        "chapter": "家中 · 二手平台",
+        "clock": "16:43"
       },
       "messages": [
-        "照片里那道划痕我看到了。盒子和充电线也一块儿带上吧。"
+        "嗯，主要怕那一块点不动。你平时打字、往下拉通知栏，都正常吗？"
       ],
       "actions": [
         {
-          "id": "schedule",
-          "label": "好，还是按标价，楼下见。",
-          "target": "deal"
+          "id": "reply_touch",
+          "label": "正常。我刚从那个角往下拉，通知栏能拉出来。",
+          "target": "accessories"
+        },
+        {
+          "id": "offer_test",
+          "label": "我用着正常。你看机的时候也可以自己试试。",
+          "target": "trial"
         }
       ]
     },
     "deal": {
-      "phase": "约定自提",
       "actor": "buyer",
+      "phase": "约时间",
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "16:45",
-        "chapter": "家中 · 二手平台"
+        "chapter": "家中 · 二手平台",
+        "clock": "16:47"
       },
       "messages": [
-        "我大概五点能安排人过去。你说的九千三，盒子和线都在，对吧？"
+        "那五点左右方便吗？在哪儿碰头？"
       ],
       "actions": [
         {
           "id": "agree_meet",
-          "label": "对，在单元门外那排自行车旁碰头。",
-          "target": "meet_time",
-          "utterance": "对，在单元门外那排自行车旁碰头。"
-        },
-        {
-          "id": "platform",
-          "label": "就在这个订单里结算吧。",
-          "target": "platform"
+          "label": "五点可以，单元门外有排自行车，在那儿见。",
+          "target": "meet_time"
         }
       ]
     },
@@ -118,12 +117,12 @@
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "行，你先把商品留着吧。取货的人已经在路上，到了我在这里给你留消息。"
+        "好。我把碰头的地方发给他们，等他们到了再联系你。"
       ],
       "actions": [
         {
           "id": "check_later",
-          "label": "到约定时间，再看买家的消息",
+          "label": "收好盒子和线，等下一条消息",
           "target": "followup",
           "utterance": null
         },
@@ -141,11 +140,11 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "16:52",
+        "clock": "16:58",
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "钱打了。他们就在你家单元门口。"
+        "我这边转好了。他们说已经看见那排自行车了。"
       ],
       "actions": [
         {
@@ -182,7 +181,7 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "16:53",
+        "clock": "16:59",
         "chapter": "家中 · 二手平台"
       },
       "messages": [
@@ -209,7 +208,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "16:56",
+        "clock": "17:00",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -236,7 +235,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "16:57",
+        "clock": "17:01",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -266,7 +265,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "16:58",
+        "clock": "17:02",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -291,7 +290,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "16:59",
+        "clock": "17:03",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -317,7 +316,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "16:59",
+        "clock": "17:03",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -343,7 +342,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "16:58",
+        "clock": "17:02",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -368,11 +367,11 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "17:00",
+        "clock": "17:04",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "我没转过钱。你说的那个付款人，我也不认识。"
+        "钱不是我转的。我只跟叫我来取件的人联系过。"
       ],
       "actions": [
         {
@@ -394,7 +393,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "17:01",
+        "clock": "17:05",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -434,7 +433,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "17:02",
+        "clock": "17:08",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -461,7 +460,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "17:02",
+        "clock": "17:08",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -488,7 +487,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "17:03",
+        "clock": "17:09",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -607,28 +606,26 @@
     },
     "meet_time": {
       "actor": "buyer",
-      "phase": "约好取货",
+      "phase": "约定自提",
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "16:47",
-        "chapter": "家中 · 二手平台"
+        "chapter": "家中 · 二手平台",
+        "clock": "16:48"
       },
       "messages": [
-        "记下了。来的是两个人，我在平台上跟你联系。"
+        "好，两个人过去拿，我在这边看消息。九千三，怎么付方便？"
       ],
       "actions": [
         {
           "id": "wait",
-          "label": "等入账消息",
-          "target": "paid",
-          "utterance": null
+          "label": "九千三。转好了在这儿跟我说一声。",
+          "target": "paid"
         },
         {
-          "id": "confirm_platform",
-          "label": "先在平台下单，我把商品留到五点。",
-          "target": "platform",
-          "utterance": "先在平台下单，我把商品留到五点。"
+          "id": "platform",
+          "label": "看好以后在平台拍吧，我收到订单再交。",
+          "target": "platform"
         }
       ]
     },
@@ -638,18 +635,18 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "16:51",
+        "clock": "16:56",
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "他们到了，问我盒子和线是不是都在。你看一下？"
+        "他们快到了，在问你是哪一个单元门。是外面停着一排自行车的那个吧？"
       ],
       "actions": [
         {
           "id": "pack",
-          "label": "都在。你拍的是哪一单？",
+          "label": "对，就是那个门。你这边下单了吗？",
           "target": "waiting_order",
-          "utterance": "都在。你拍的是哪一单？"
+          "utterance": "对，就是那个门。你这边下单了吗？"
         },
         {
           "id": "keep",
@@ -665,11 +662,11 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "16:52",
+        "clock": "16:57",
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "我这儿只有刚才那条商品消息，没有订单号。他们已经到了，能先看看机器吗？"
+        "还没拍。他们想先看看实物，可以吗？"
       ],
       "actions": [
         {
@@ -692,7 +689,7 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "16:53",
+        "clock": "16:58",
         "chapter": "家中 · 二手平台"
       },
       "messages": [
@@ -719,7 +716,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "16:56",
+        "clock": "17:00",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -746,7 +743,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "16:58",
+        "clock": "17:01",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -767,17 +764,17 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "16:59",
+        "clock": "17:02",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
-        "我收到的是取件消息，里面没有订单号。你问问线上那位？"
+        "我这边只有取件消息。你问问平台上跟你聊的那个人，看他下单了没有。"
       ],
       "actions": [
         {
           "id": "dry_message",
-          "label": "拿出手机，向买家确认订单",
-          "target": "dry_reply",
+          "label": "回平台问买家有没有下单",
+          "target": "dry_thread",
           "utterance": null
         },
         {
@@ -794,11 +791,11 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "17:00",
+        "clock": "17:03",
         "chapter": "一楼 · 平台会话"
       },
       "messages": [
-        "他们说看完了。我还没拍，东西先放你那。"
+        "还没下单，订单号现在给不了你。手机先放你那儿吧。"
       ],
       "actions": [
         {
@@ -821,7 +818,7 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "17:01",
+        "clock": "17:04",
         "chapter": "一楼 · 平台会话"
       },
       "messages": [
@@ -842,7 +839,7 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "16:54",
+        "clock": "16:59",
         "chapter": "家中 · 二手平台"
       },
       "messages": [
@@ -869,7 +866,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "16:56",
+        "clock": "17:00",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -896,7 +893,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "16:57",
+        "clock": "17:01",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -923,7 +920,7 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "17:02",
+        "clock": "17:06",
         "chapter": "一楼 · 平台会话"
       },
       "messages": [
@@ -959,7 +956,7 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "17:03",
+        "clock": "17:07",
         "chapter": "一楼 · 平台会话"
       },
       "messages": [
@@ -989,11 +986,11 @@
       "scene": {
         "surface": "market",
         "channel": "market",
-        "clock": "17:03",
+        "clock": "17:07",
         "chapter": "一楼 · 平台会话"
       },
       "messages": [
-        "你问的是流水上的名字？我这里没有能对应上这笔钱的订单。"
+        "我这里看不到你那边的流水，也没有订单号给你核对。"
       ],
       "actions": [
         {
@@ -1016,7 +1013,7 @@
       "scene": {
         "surface": "courtyard",
         "channel": "courtyard",
-        "clock": "17:04",
+        "clock": "17:08",
         "chapter": "一楼 · 单元门口"
       },
       "messages": [
@@ -1034,6 +1031,136 @@
           "label": "我来决定怎么交接",
           "target": "decision",
           "utterance": null
+        }
+      ]
+    },
+    "trial": {
+      "actor": "buyer",
+      "phase": "约试机",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "chapter": "家中 · 二手平台",
+        "clock": "16:44"
+      },
+      "messages": [
+        "那见面的时候我试一下。对了，照片里那个盒子也一起给吗？"
+      ],
+      "actions": [
+        {
+          "id": "include_box",
+          "label": "嗯，原盒和线都一起给。",
+          "target": "pickup_question"
+        }
+      ]
+    },
+    "accessories": {
+      "actor": "buyer",
+      "phase": "问配件",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "chapter": "家中 · 二手平台",
+        "clock": "16:44"
+      },
+      "messages": [
+        "知道了。照片里我只看到个盒子，充电线还在吗？"
+      ],
+      "actions": [
+        {
+          "id": "include_cable",
+          "label": "在，原盒和充电线都给你。",
+          "target": "pickup_question"
+        },
+        {
+          "id": "describe_set",
+          "label": "有线，没有充电头。你需要头的话得自己配。",
+          "target": "charger"
+        }
+      ]
+    },
+    "charger": {
+      "actor": "buyer",
+      "phase": "确认配件",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "chapter": "家中 · 二手平台",
+        "clock": "16:45"
+      },
+      "messages": [
+        "没事，头我有，能用我的头插这根线就行。价钱还是页面上的九千三吗？"
+      ],
+      "actions": [
+        {
+          "id": "hold_price",
+          "label": "对，手机连盒子和线，一共九千三。",
+          "target": "pickup_question"
+        }
+      ]
+    },
+    "pickup_question": {
+      "actor": "buyer",
+      "phase": "问自提",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "chapter": "家中 · 二手平台",
+        "clock": "16:46"
+      },
+      "messages": [
+        "我想当面看看。你今天方便吗？"
+      ],
+      "actions": [
+        {
+          "id": "schedule",
+          "label": "今天可以自提。",
+          "target": "deal"
+        },
+        {
+          "id": "schedule_late",
+          "label": "今天可以自提，不过我五点才方便下楼。",
+          "target": "late_meeting"
+        }
+      ]
+    },
+    "late_meeting": {
+      "actor": "buyer",
+      "phase": "约地点",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "chapter": "家中 · 二手平台",
+        "clock": "16:47"
+      },
+      "messages": [
+        "五点行，我按这个时间安排。具体在哪儿等你？"
+      ],
+      "actions": [
+        {
+          "id": "give_location",
+          "label": "单元门外有排自行车，在那儿等我就行。",
+          "target": "meet_time"
+        }
+      ]
+    },
+    "dry_thread": {
+      "actor": "buyer",
+      "phase": "门口的消息",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "17:03",
+        "chapter": "一楼 · 平台会话"
+      },
+      "messages": [
+        "我在。你们碰上了吗？"
+      ],
+      "actions": [
+        {
+          "id": "ask_order_at_gate",
+          "label": "碰上了。你下单了吗？我这边没看到订单。",
+          "target": "dry_reply"
         }
       ]
     }
@@ -1085,7 +1212,7 @@
         },
         {
           "label": "入账时间",
-          "value": "今天 16:52"
+          "value": "今天 16:58"
         }
       ],
       "body": "账户流水中有这笔入账。",
@@ -1130,7 +1257,7 @@
       "date": "2024-12-13"
     }
   ],
-  "adaptation": "原案售价为9300余元，到账10000元，两名男子取货并要求退回700元。演练将售价取整为9300元；人物外形、昵称、地点、台词和分支为教学改编。 平台留言、看机、核对订单及改约为教学改编。",
+  "adaptation": "原案售价为9300余元，到账10000元，两名男子取货并要求退回700元。演练将售价取整为9300元；人物外形、昵称、地点、台词和分支为教学改编。 平台留言、看机、核对订单及改约为教学改编。 成色、触屏和配件等商品细节为课堂情节。",
   "global_actions": [
     {
       "id": "stop",
