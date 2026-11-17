@@ -3,7 +3,7 @@ defineProps<{ speaker?: string; received?: boolean }>()
 const windows = [38, 94, 150, 206, 806, 862, 918, 974]
 </script>
 <template>
-<svg class="courtyard-art" viewBox="0 78 1000 395" role="img" aria-label="单元门口。你在左侧拎着纸袋，对面是山禾请来取手机的浅夹克男子。">
+<svg class="courtyard-art" viewBox="0 78 1000 395" role="img" :aria-label="received?'单元门口。取货人已接过装着手机和原盒的纸袋，你的手已经松开。':'单元门口。你拎着装有手机和原盒的纸袋，对面是山禾的朋友。'">
   <defs>
     <linearGradient id="sky" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c6d6c5"/><stop offset="1" stop-color="#ffe3a4"/></linearGradient>
     <linearGradient id="coat" x2="1" y2="1"><stop stop-color="#decaab"/><stop offset="1" stop-color="#ab9375"/></linearGradient>
@@ -38,9 +38,6 @@ const windows = [38, 94, 150, 206, 806, 862, 918, 974]
       <circle cx="25" cy="38" r="2.1" fill="#454847"/>
       <path d="M-48 138l-10 39m32 10 44-1m12-67 11 25" fill="none" stroke="#975a43" stroke-width="3"/>
       <path d="M68 134q5-11 9-9 4 2-1 10l4-1q6 4-3 12l-5 2-6-10Z" fill="#d9ac8e"/>
-      <path d="M-66 224q0-29 10-29t11 29" fill="none" stroke="#70583c" stroke-width="3"/>
-      <path d="M-78 218l50-2 5 54-54 3z" fill="#d4ae73" stroke="#ac895b" stroke-width="2"/>
-      <path d="M-32 217l8-4 9 52-9 5z" fill="#b58c58"/>
       <path d="M-64 188q-2 17 7 18 8 1 9-10l-1-5z" fill="#d9ac8e"/>
     </g>
   </g>
@@ -56,19 +53,23 @@ const windows = [38, 94, 150, 206, 806, 862, 918, 974]
     <path d="M-76 204q-4 12 1 16q8 4 14-10m123-15q3 11 10 13q7-2 4-13" fill="#d4ac8d"/>
     <path d="M-22 89L-29 108L-11 121L-6 216M23 90L30 105L18 121M-44 147L-56 192M-35 179L-18 172M27 172L40 178" stroke="#998467" fill="none" stroke-width="2.5"/>
   </g></g>
-  <g class="sale-handset" :class="{received}" :aria-label="received?'待售手机在取货人手中':'待售手机在卖家手中'">
-    <g transform="translate(382 259) rotate(14)">
-      <rect width="20" height="35" rx="4" fill="#23373b" stroke="#d0d8ce" stroke-width="1.2"/>
-      <rect x="2" y="3" width="16" height="25" rx="2" fill="#80a39a"/>
-      <path d="m5 20 9-12" stroke="#b8cdc2" stroke-width="2"/>
+  <g class="sale-parcel" :class="{received}">
+    <path d="M-30 25l8-7 50 1 5 8z" fill="#997346"/>
+    <rect class="phone-box" x="-24" y="12" width="43" height="29" rx="3" fill="#eae7d7" stroke="#999d91" stroke-width="1.5" transform="rotate(-7)"/>
+    <g class="sale-handset" transform="translate(5 9) rotate(8)">
+      <rect width="17" height="33" rx="3" fill="#324b4d" stroke="#c3d5ca" stroke-width="1.3"/>
+      <rect x="2" y="3" width="13" height="22" rx="1" fill="#83a69c"/>
     </g>
+    <path d="M-30 25l53-2 4 52-58 3z" fill="#d6ae74" stroke="#9f7951" stroke-width="2"/>
+    <path d="m23 23 10-5 5 52-11 5z" fill="#b48c5e"/>
+    <path d="M-18 28Q-14-1 0 0Q10 0 12 26" fill="none" stroke="#72593f" stroke-width="3" stroke-linecap="round"/>
   </g>
 </svg>
 </template>
 <style scoped>
-.sale-handset {transition:transform .45s ease-in-out}
-.sale-handset.received {transform:translate(223px,68px)}
-@media(prefers-reduced-motion:reduce){.sale-handset{transition:none}}
+.sale-parcel {transform:translate(258px,336px);transition:transform .55s ease-in-out}
+.sale-parcel.received {transform:translate(612px,344px)}
+@media(prefers-reduced-motion:reduce){.sale-parcel{transition:none}}
 .courtyard-art{display:block;width:100%;height:100%}.person{transform-box:fill-box;transition:filter .25s}.person.speaking{filter:drop-shadow(0 1px 4px #fff1c970)}
 .figure{transform-box:fill-box;transform-origin:50% 100%}.speaking .figure{animation:talk 1.7s ease-in-out infinite alternate}@keyframes talk{to{transform:translateY(-1.3px) rotate(.45deg)}}@media(prefers-reduced-motion:reduce){.speaking .figure{animation:none}}
 </style>

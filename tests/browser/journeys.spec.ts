@@ -16,11 +16,11 @@ async function arrangePickup(page: Page, allowProxy = true) {
   await expect(page.locator('.item-strip strong')).toHaveText('¥5,000')
   if (allowProxy) await choose(page,'可以')
 }
-const bankSteps = ['可以，我找一下收款卡。','发送收款名片 · 尾号 0427','把手机和原盒收好','到玄关换鞋']
+const bankSteps = ['可以，我找一下收款卡。','发送收款名片 · 尾号 0427','把手机和原盒装进纸袋','到玄关换鞋']
 test('选卡和发送名片时尚未到账，付款后才可看流水',async ({page})=>{
   await start(page)
   await arrangePickup(page)
-  await expect(page.getByRole('log')).toContainText('咱俩银行卡对转')
+  await expect(page.getByRole('log')).toContainText('五点左右转你，银行卡对转')
   await choose(page,bankSteps[0])
   await expect(page.getByRole('button',{name:'收款明细'})).toHaveCount(0)
   await choose(page,bankSteps[1])
@@ -57,6 +57,11 @@ async function downstairs(page: Page) {
 }
 test('同城卖家核对代取人的身份后暂缓交接', async ({page})=>{
   await downstairs(page)
+  const responses = page.getByRole('group',{name:'你的选择'}).getByRole('button')
+  const rows = await responses.evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().toJSON()))
+  expect(rows.length).toBeGreaterThan(2)
+  expect(rows.every((row,i)=>row.x===rows[0].x && row.width===rows[0].width && (!i || row.top>=rows[i-1].bottom-1))).toBe(true)
+  await page.screenshot({path:'qa/courtyard-choices.png'})
   await choose(page,'是这台，你看一眼。')
   await expect(page.locator('.speech')).toContainText('就是这台，我认出来了')
   await choose(page,'手机对上了，咱们对一下这笔钱。','是山禾请你来取手机的？','他跟你说的是哪台手机？')
@@ -75,14 +80,16 @@ for(const [choice,headline] of [
     await downstairs(page)
     await choose(page,'嗯，手机带下来了。')
     await expect(page.locator('.speech')).toContainText('多出的五百块，让你转给我')
-    await expect(page.locator('.meeting-picture button')).toHaveText('把手机递给他')
+    await expect(page.locator('.meeting-picture button')).toHaveText('把整袋递给他')
     if(choice==='留下手机，只转给他500元') {
       await choose(page,'手机先拿着，想想怎么处理这五百元')
     } else {
-      await choose(page,'把手机递给他')
-      await expect(page.getByRole('status')).toHaveText('手机已递给对方')
-      await expect(page.locator('.sale-handset.received')).toHaveCount(1)
-      await expect(page.getByRole('button',{name:'把手机递给他'})).toHaveCount(0)
+      await choose(page,'把整袋递给他')
+      await expect(page.getByRole('status')).toHaveText('对方已接过纸袋')
+      await expect(page.locator('.sale-parcel.received')).toHaveCount(1)
+      await expect(page.locator('.sale-parcel.received .phone-box')).toHaveCount(1)
+      await expect(page.locator('.sale-parcel.received .sale-handset')).toHaveCount(1)
+      await expect(page.getByRole('button',{name:'把整袋递给他'})).toHaveCount(0)
       if(choice==='把500元留在账户里'){
         await expect.poll(()=>page.locator('.sale-handset').evaluate(el=>{
           const phone = el.getBoundingClientRect()
@@ -148,7 +155,7 @@ test('最后交接时才留下货和钱，得到最后阶段的分数',async ({p
 test('早先问过差额，最终仍交出手机，得零分',async ({page})=>{
   await start(page)
   await arrangePickup(page)
-  await choose(page,...bankSteps,'收款明细','返回买家会话','说好五千，怎么多了五百？','带上手机，当面谈','走近，和他打个招呼','嗯，手机带下来了。','手机先拿着，想想怎么处理这五百元','把手机递给他','把500元留在账户里')
+  await choose(page,...bankSteps,'收款明细','返回买家会话','说好五千，怎么多了五百？','带上手机，当面谈','走近，和他打个招呼','嗯，手机带下来了。','手机先拿着，想想怎么处理这五百元','把整袋递给他','把500元留在账户里')
   await expect(page.locator('.score-value')).toHaveText('0 / 100 分')
 })
 test('暂停、退出和重新开始',async ({page})=>{
@@ -167,7 +174,7 @@ test('门口可读对方的消息，再用自己的流水追问付款人', async
   await choose(page,'取手机的消息我看到了。那五百是谁托你收的？')
   const question = '我这里显示付款人是于女士。你听过这个名字吗？'
   await expect(page.getByRole('button',{name:question})).toHaveCount(0)
-  await choose(page,'掏出手机','我的银行')
+  await choose(page,'查看我的手机','我的银行')
   await page.getByRole('button',{name:/转账入账/}).click()
   await expect(page.locator('.app-body')).toContainText('于女士')
   await choose(page,'回到现场',question,'把手机收好，联系银行核实')
@@ -177,7 +184,7 @@ test('门口可读对方的消息，再用自己的流水追问付款人', async
 
 test('交接前仍能从口袋里的手机问买家，暂停后已入账的款项仍待处理', async ({page})=>{
   await downstairs(page)
-  await choose(page,'嗯，手机带下来了。','手机先拿着，想想怎么处理这五百元','掏出手机','消息','给山禾发消息')
+  await choose(page,'嗯，手机带下来了。','手机先拿着，想想怎么处理这五百元','查看我的手机','消息','给山禾发消息')
   await expect(page.getByRole('log')).toContainText('你们在一块儿了')
   await choose(page,'这部手机在平台里有对应订单吗？','暂缓交易')
   await expect(page.locator('.review-hero')).toContainText('账户已经收到5500元')
