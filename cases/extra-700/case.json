@@ -1,8 +1,8 @@
 {
   "id": "extra-700",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "多出来的700元",
-  "summary": "一部闲置手机约好了今天自提。买家发来消息，说取货的人已经到楼下了。",
+  "summary": "周五下午，有人来问你挂出的旧手机。盒子和充电线都在，取货约在楼下。",
   "duration": "约 3–6 分钟",
   "tags": [
     "二手交易",
@@ -92,14 +92,14 @@
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "行。我这边安排两个人过去拿，钱我直接打给你。"
+        "我大概五点能安排人过去。你说的九千三，盒子和线都在，对吧？"
       ],
       "actions": [
         {
-          "id": "wait",
-          "label": "等入账消息",
-          "target": "paid",
-          "utterance": null
+          "id": "agree_meet",
+          "label": "对，在单元门外那排自行车旁碰头。",
+          "target": "meet_time",
+          "utterance": "对，在单元门外那排自行车旁碰头。"
         },
         {
           "id": "platform",
@@ -118,19 +118,20 @@
         "chapter": "家中 · 二手平台"
       },
       "messages": [
-        "那先放放，我这边今天没法在订单里付。"
+        "行，你先把商品留着吧。取货的人已经在路上，到了我在这里给你留消息。"
       ],
       "actions": [
         {
-          "id": "keep",
-          "label": "手机继续挂着",
-          "target": "platform_end",
+          "id": "check_later",
+          "label": "到约定时间，再看买家的消息",
+          "target": "followup",
           "utterance": null
         },
         {
-          "id": "allow",
-          "label": "那我先看看到账情况。",
-          "target": "paid"
+          "id": "list_next",
+          "label": "可以先看看机器，成交我只认平台订单。",
+          "target": "inspection_arranged",
+          "utterance": "可以先看看机器，成交我只认平台订单。"
         }
       ]
     },
@@ -159,6 +160,15 @@
           "target": "difference",
           "requires": [
             "read_bank"
+          ]
+        },
+        {
+          "id": "no_market_order",
+          "label": "我这边卖出订单是空的，你那边有订单号吗？",
+          "target": "paid_order",
+          "utterance": "我这边卖出订单是空的，你那边有订单号吗？",
+          "requires": [
+            "read_order"
           ]
         }
       ],
@@ -210,6 +220,12 @@
           "id": "greet",
           "label": "走近，和他们打个招呼",
           "target": "meet",
+          "utterance": null
+        },
+        {
+          "id": "unpack",
+          "label": "先打开纸袋，核对带下来的东西",
+          "target": "unpack",
           "utterance": null
         }
       ]
@@ -403,6 +419,12 @@
           "label": "我想好了，处理这笔交接",
           "target": "decision",
           "utterance": null
+        },
+        {
+          "id": "buyer_at_gate",
+          "label": "盒子拿在手里，回平台问买家",
+          "target": "gate_chat",
+          "utterance": null
         }
       ]
     },
@@ -582,6 +604,438 @@
         "你保住了手机，但把700元交给了无法证实代表付款人的取货人。这笔给付没有解决原入账的归属。"
       ],
       "outcome": "cash"
+    },
+    "meet_time": {
+      "actor": "buyer",
+      "phase": "约好取货",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:47",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "记下了。来的是两个人，我在平台上跟你联系。"
+      ],
+      "actions": [
+        {
+          "id": "wait",
+          "label": "等入账消息",
+          "target": "paid",
+          "utterance": null
+        },
+        {
+          "id": "confirm_platform",
+          "label": "先在平台下单，我把商品留到五点。",
+          "target": "platform",
+          "utterance": "先在平台下单，我把商品留到五点。"
+        }
+      ]
+    },
+    "followup": {
+      "actor": "buyer",
+      "phase": "买家再次留言",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:51",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "他们到了，问我盒子和线是不是都在。你看一下？"
+      ],
+      "actions": [
+        {
+          "id": "pack",
+          "label": "都在。你拍的是哪一单？",
+          "target": "waiting_order",
+          "utterance": "都在。你拍的是哪一单？"
+        },
+        {
+          "id": "keep",
+          "label": "今天先收起手机",
+          "target": "platform_end",
+          "utterance": null
+        }
+      ]
+    },
+    "waiting_order": {
+      "actor": "buyer",
+      "phase": "等买家对单",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:52",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "我这儿只有刚才那条商品消息，没有订单号。他们已经到了，能先看看机器吗？"
+      ],
+      "actions": [
+        {
+          "id": "inspect_unpaid",
+          "label": "可以当面看，手机我拿着。",
+          "target": "inspection_arranged",
+          "utterance": "可以当面看，手机我拿着。"
+        },
+        {
+          "id": "shelve",
+          "label": "把商品继续挂着",
+          "target": "platform_end",
+          "utterance": null
+        }
+      ]
+    },
+    "inspection_arranged": {
+      "actor": "buyer",
+      "phase": "相约看机",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:53",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "好，我跟他们说先看成色。你到了直接在这条会话里回我。"
+      ],
+      "actions": [
+        {
+          "id": "go_unpaid",
+          "label": "拿起纸袋，下楼验机",
+          "target": "dry_meet",
+          "utterance": null
+        },
+        {
+          "id": "keep_upstairs",
+          "label": "改天再约",
+          "target": "platform_end",
+          "utterance": null
+        }
+      ]
+    },
+    "dry_meet": {
+      "actor": "light",
+      "phase": "台阶旁",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "16:56",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "是刚才约看手机的吗？我想看看照片里右上角的划痕。"
+      ],
+      "actions": [
+        {
+          "id": "show_screen",
+          "label": "自己拿着机器，亮屏给他看",
+          "target": "dry_screen",
+          "utterance": null
+        },
+        {
+          "id": "order_first",
+          "label": "看机之前，我们先对一下订单。",
+          "target": "dry_order",
+          "utterance": "看机之前，我们先对一下订单。"
+        }
+      ]
+    },
+    "dry_screen": {
+      "actor": "blue",
+      "phase": "对光验机",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "16:58",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "侧着看能看见，点亮以后倒不明显。盒子也在。我看完了，你们谈的是怎么交？"
+      ],
+      "actions": [
+        {
+          "id": "inspect_to_order",
+          "label": "成色看好了，让买家把订单发过来吧。",
+          "target": "dry_order",
+          "utterance": "成色看好了，让买家把订单发过来吧。"
+        }
+      ]
+    },
+    "dry_order": {
+      "actor": "light",
+      "phase": "核对订单",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "16:59",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "我收到的是取件消息，里面没有订单号。你问问线上那位？"
+      ],
+      "actions": [
+        {
+          "id": "dry_message",
+          "label": "拿出手机，向买家确认订单",
+          "target": "dry_reply",
+          "utterance": null
+        },
+        {
+          "id": "dry_leave",
+          "label": "带上原盒回家",
+          "target": "platform_end",
+          "utterance": null
+        }
+      ]
+    },
+    "dry_reply": {
+      "actor": "buyer",
+      "phase": "买家消息",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "17:00",
+        "chapter": "一楼 · 平台会话"
+      },
+      "messages": [
+        "他们说看完了。我还没拍，东西先放你那。"
+      ],
+      "actions": [
+        {
+          "id": "wait_for_order",
+          "label": "等平台内成交再交货",
+          "target": "platform_end",
+          "utterance": null
+        },
+        {
+          "id": "dry_continue",
+          "label": "那你另约一个能在平台成交的时间吧。",
+          "target": "reschedule",
+          "utterance": "那你另约一个能在平台成交的时间吧。"
+        }
+      ]
+    },
+    "reschedule": {
+      "actor": "buyer",
+      "phase": "重新约时间",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "17:01",
+        "chapter": "一楼 · 平台会话"
+      },
+      "messages": [
+        "那就改天。商品先留在架上吧。"
+      ],
+      "actions": [
+        {
+          "id": "return_with_box",
+          "label": "收起手机和原盒",
+          "target": "platform_end",
+          "utterance": null
+        }
+      ]
+    },
+    "paid_order": {
+      "actor": "buyer",
+      "phase": "两份记录",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "16:54",
+        "chapter": "家中 · 二手平台"
+      },
+      "messages": [
+        "没有订单号。我说的是那笔转账。你和取货的人见上了吗？"
+      ],
+      "actions": [
+        {
+          "id": "meet_after_order",
+          "label": "当面确认来的是谁",
+          "target": "arrival",
+          "utterance": null
+        },
+        {
+          "id": "keep_after_order",
+          "label": "先留下手机核对入账",
+          "target": "checked",
+          "utterance": null
+        }
+      ]
+    },
+    "unpack": {
+      "actor": "self",
+      "phase": "打开纸袋",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "16:56",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "原盒在最下面，充电线卷在手机旁。你拿起手机，右上角那道印子正好映着夕阳。浅夹克男子往旁边让了半步。"
+      ],
+      "actions": [
+        {
+          "id": "offer_view",
+          "label": "手机拿在手里，给他们看外观",
+          "target": "view_phone",
+          "utterance": null
+        },
+        {
+          "id": "before_view",
+          "label": "先问是谁联系的你",
+          "target": "identity",
+          "utterance": null
+        }
+      ]
+    },
+    "view_phone": {
+      "actor": "blue",
+      "phase": "对光看机",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "16:57",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "嗯，跟商品照片里的位置一样。成色我看过了，价钱不是我谈的。"
+      ],
+      "actions": [
+        {
+          "id": "who_negotiated",
+          "label": "那我应该跟谁核对这单？",
+          "target": "identity",
+          "utterance": "那我应该跟谁核对这单？"
+        },
+        {
+          "id": "after_view",
+          "label": "听另一人说交接的事",
+          "target": "request",
+          "utterance": null
+        }
+      ]
+    },
+    "gate_chat": {
+      "actor": "buyer",
+      "phase": "门口的留言",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "17:02",
+        "chapter": "一楼 · 平台会话"
+      },
+      "messages": [
+        "我还在线。他们说已经见到你了。你要核对的是哪件事？"
+      ],
+      "actions": [
+        {
+          "id": "gate_ask_order",
+          "label": "这部手机在平台里有对应订单吗？",
+          "target": "gate_order",
+          "utterance": "这部手机在平台里有对应订单吗？"
+        },
+        {
+          "id": "gate_ask_name",
+          "label": "入账人姓于。她和这笔交易是什么关系？",
+          "target": "gate_payer",
+          "utterance": "入账人姓于。她和这笔交易是什么关系？",
+          "requires": [
+            "read_bank"
+          ]
+        },
+        {
+          "id": "pocket_again",
+          "label": "收起手机，回到交接",
+          "target": "decision",
+          "utterance": null
+        }
+      ]
+    },
+    "gate_order": {
+      "actor": "buyer",
+      "phase": "订单信息",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "17:03",
+        "chapter": "一楼 · 平台会话"
+      },
+      "messages": [
+        "我这里只能看到商品页面，没有已付款订单。"
+      ],
+      "actions": [
+        {
+          "id": "show_empty",
+          "label": "把自己的订单列表给取货人看",
+          "target": "order_shown",
+          "utterance": null,
+          "requires": [
+            "read_order"
+          ]
+        },
+        {
+          "id": "back_to_job",
+          "label": "收起手机，请他们出示取件消息",
+          "target": "job",
+          "utterance": null
+        }
+      ]
+    },
+    "gate_payer": {
+      "actor": "buyer",
+      "phase": "付款信息",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "clock": "17:03",
+        "chapter": "一楼 · 平台会话"
+      },
+      "messages": [
+        "你问的是流水上的名字？我这里没有能对应上这笔钱的订单。"
+      ],
+      "actions": [
+        {
+          "id": "ask_at_gate",
+          "label": "回到现场，跟取货人核对姓名",
+          "target": "named",
+          "utterance": null
+        },
+        {
+          "id": "keep_receipt",
+          "label": "留下交易记录，暂缓交接",
+          "target": "checked",
+          "utterance": null
+        }
+      ]
+    },
+    "order_shown": {
+      "actor": "light",
+      "phase": "比对取件消息",
+      "scene": {
+        "surface": "courtyard",
+        "channel": "courtyard",
+        "clock": "17:04",
+        "chapter": "一楼 · 单元门口"
+      },
+      "messages": [
+        "你给我看的这页没有订单。我这边就一条取件消息，也对不上号。这部手机你怎么处理？"
+      ],
+      "actions": [
+        {
+          "id": "hold_checked",
+          "label": "货留在手里，核实款项",
+          "target": "checked",
+          "utterance": null
+        },
+        {
+          "id": "proceed_anyway",
+          "label": "我来决定怎么交接",
+          "target": "decision",
+          "utterance": null
+        }
+      ]
     }
   },
   "tools": {
@@ -604,8 +1058,8 @@
           "value": "小区门口自提"
         }
       ],
-      "body": "商品仍在架，平台内暂无已付款订单。",
-      "finding": "商品仍在架，平台内暂无已付款订单。",
+      "body": "右上角有一道浅划痕，原盒和充电线一起出。可当面亮屏、试充。",
+      "finding": "右上角有一道浅划痕，原盒和充电线一起出。可当面亮屏、试充。",
       "requires": [],
       "sets": [
         "read_listing"
@@ -628,6 +1082,10 @@
         {
           "label": "附言",
           "value": "无"
+        },
+        {
+          "label": "入账时间",
+          "value": "今天 16:52"
         }
       ],
       "body": "账户流水中有这笔入账。",
@@ -638,6 +1096,31 @@
       "sets": [
         "read_bank"
       ]
+    },
+    "order": {
+      "title": "卖出订单",
+      "subtitle": "闲置集市 · 我的交易",
+      "source_label": "闲置集市 · 卖家账户",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "对应商品",
+          "value": "自用手机"
+        },
+        {
+          "label": "付款订单",
+          "value": "0 笔"
+        },
+        {
+          "label": "自提凭证",
+          "value": "暂无"
+        }
+      ],
+      "body": "商品仍在架。交易列表里没有这部手机的已付款订单。",
+      "finding": "暂无已付款订单。",
+      "sets": [
+        "read_order"
+      ]
     }
   },
   "sources": [
@@ -647,7 +1130,7 @@
       "date": "2024-12-13"
     }
   ],
-  "adaptation": "原案售价为9300余元，到账10000元，两名男子取货并要求退回700元。演练将售价取整为9300元；人物外形、昵称、地点、台词和分支为教学改编。",
+  "adaptation": "原案售价为9300余元，到账10000元，两名男子取货并要求退回700元。演练将售价取整为9300元；人物外形、昵称、地点、台词和分支为教学改编。 平台留言、看机、核对订单及改约为教学改编。",
   "global_actions": [
     {
       "id": "stop",

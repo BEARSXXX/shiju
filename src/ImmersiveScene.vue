@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { ArrowLeft, ArrowRight, BatteryFull, Check, ChevronRight, Cloud, FileText, Home, LockKeyhole, MessageCircle, MoreHorizontal, Phone, PhoneOff, Search, Shield, Signal, Smartphone, Wifi, X } from 'lucide-vue-next'
+import PhoneFrame from './PhoneFrame.vue'
 import type { Action, OpenedTool, Session } from './types'
 const props = defineProps<{ session: Session; busy: boolean; tool: OpenedTool | null; error: string }>()
 const emit = defineEmits<{ action: [id: string, text?: string]; leave: []; 'close-tool': [] }>()
@@ -130,10 +131,7 @@ onUnmounted(() => window.removeEventListener('keydown',pauseKeys))
     <header class="world-nav"><button @click="pause=true"><ArrowLeft :size="17"/> 暂停</button><span>识局 <i></i> 交互叙事</span><span class="simulation-label">虚构情境 · 教学模拟</span></header>
     <aside class="world-caption"><span class="scene-index">{{scene.chapter}}</span><h1>{{session.title}}</h1><p>只是想把一件小事<br>处理完。</p><span class="caption-line"></span><small>周二 · 下午<br>你的手机亮了起来。</small></aside>
     <div class="desk-props" aria-hidden="true"><div class="coffee"><div></div><span></span></div><div class="notebook"><span>THIS AFTERNOON</span><p>一些尚未完成的小事。</p><i></i><i></i><i></i><b>16:42</b></div><div class="pen"></div></div>
-    <div class="phone-stage"><div class="device"><div class="device-button"></div><div class="phone-screen" :class="{'wallpaper':pane==='home'||(pane==='story'&&isCall),'call-theme':pane==='story'&&isCall}">
-      <div class="status-bar"><b>{{scene.clock}}</b><div class="dynamic-island"></div><span><Signal :size="14"/><Wifi :size="14"/><BatteryFull :size="20"/></span></div>
-      <div class="phone-error" v-if="error" role="alert">{{error}}</div>
-
+    <PhoneFrame :clock="scene.clock" :error="error" :wallpaper="pane==='home'||(pane==='story'&&isCall)" :call-theme="pane==='story'&&isCall" @home="pane='home'">
       <div v-if="pane==='home'" class="os-home">
         <div class="wallpaper-ridge ridge-one"></div><div class="wallpaper-ridge ridge-two"></div><div class="wallpaper-ridge ridge-three"></div>
         <div class="os-date">星期二，11 月 10 日</div><div class="os-clock">{{scene.clock}}</div><div class="os-weather"><Cloud :size="18"/> 多云 · 18°</div>
@@ -203,8 +201,7 @@ onUnmounted(() => window.removeEventListener('keydown',pauseKeys))
       <template v-else-if="pane==='calls'"><div class="mobile-bar"><button @click="pane='home'" aria-label="返回桌面"><ArrowLeft :size="21"/></button><b>电话</b><span></span></div><div class="phone-scroll call-history"><h2>最近通话</h2><div class="call-history-row"><span class="app-icon green"><Phone :size="22"/></span><div><b>澄云服务联络</b><p>{{surface==='incoming'?'来电中':surface==='call'?'通话中':callTranscript.length?'已接通':'未接通'}} · 今天 16:42</p></div></div><button class="support-entry" @click="toStory">{{isCall?'回到这通电话':'查看后续消息'}}</button><div class="history-transcript" v-if="!isCall && callTranscript.length"><h3>通话记录</h3><p v-for="m in callTranscript" :key="m.id">{{m.text}}</p></div></div></template>
       <template v-else-if="pane==='notes'"><div class="mobile-bar"><button @click="pane='home'" aria-label="返回桌面"><ArrowLeft :size="21"/></button><b>备忘录</b><FileText :size="19"/></div><div class="phone-scroll notes-app"><small>今天 16:30</small><h2>今天的小事</h2><p>整理一下手机里的订阅和账单。</p><p>回小林的消息。</p><p>晚上记得把窗台上的植物浇水。</p><span>有空的时候，慢慢来。</span></div></template>
 
-      <button class="home-gesture" @click="pane='home'" aria-label="回到手机桌面"><span></span></button>
-    </div></div><div class="device-hint"><span></span> 底部横条可回桌面，应用可以自由打开 <span></span></div></div>
+    </PhoneFrame>
     <div class="world-foot"><span>没有倒计时。按你的节奏来。</span><button @click="pause=true">暂停与退出</button></div>
     <div v-if="pause||consent" class="scene-overlay" @click.self="pause=false;consent=null"><section ref="dialog" role="dialog" aria-modal="true" aria-labelledby="scene-dialog-title"><span>暂时离开这个下午</span><h2 id="scene-dialog-title">{{consent?'确认模拟操作':'故事会停在这里。'}}</h2><p>{{consent?.confirm||'可以继续这次体验，也可以退出。退出后不保留进度。'}}</p><template v-if="pause"><button class="scene-primary" @click="pause=false">继续体验</button><button @click="emit('leave')">退出本次，回到首页</button></template><template v-else><button class="scene-primary" @click="consent&&emit('action',consent.id);consent=null">确认模拟选择</button><button @click="consent=null">返回</button></template></section></div>
   </div>

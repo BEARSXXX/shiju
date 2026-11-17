@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
+import { ArrowLeft, ChevronRight, ClipboardList, Landmark, MapPin, MessageCircle, Package, ShoppingBag } from 'lucide-vue-next'
+import PhoneFrame from './PhoneFrame.vue'
+import type { OpenedTool, Session } from './types'
+
+type Pane = 'home' | 'thread' | 'market' | 'bank' | 'detail'
+const props = defineProps<{session:Session; tool:OpenedTool|null; busy:boolean; error:string; field:boolean}>()
+const emit = defineEmits<{action:[id:string]; homeScene:[]; pause:[]; 'close-tool':[]}>()
+const outsideReply = computed(()=>props.session.scene.chapter.startsWith('一楼'))
+const pane = ref<Pane>(outsideReply.value && !props.field ? 'thread' : 'home')
+const previous = ref<Pane>('home')
+const requested = ref('')
+const scroll = ref<HTMLElement|null>(null)
+const messages = computed(()=>props.session.messages.filter(m=>m.channel==='market' && m.role!=='system'))
+const lastBuyer = computed(()=>messages.value.filter(m=>m.role==='actor').at(-1)?.text)
+const hasDeposit = computed(()=>props.session.tools.some(t=>t.id==='bank'))
+const replies = computed(()=>props.session.actions.filter(a=>a.id!=='stop'))
+const origin = computed(()=>props.tool?.source_label || '')
+function go(to:Pane) {
+  if(props.busy) return
+  if(props.tool) emit('close-tool')
+  pane.value=to
+}
+function read(id:string) {
+  if(props.busy) return
+  if(pane.value!=='detail') previous.value=pane.value
+  requested.value=id
+  pane.value='detail'
+  emit('close-tool')
+  emit('action','tool:'+id)
+}
+const recordTitle = computed(()=>props.session.tools.find(t=>t.id===requested.value)?.title)
+watch([pane,()=>messages.value.length],async ()=>{
+  await nextTick()
+  if(pane.value==='thread' && scroll.value) scroll.value.scrollTop=scroll.value.scrollHeight
+},{immediate:true})
+</script>
+<template>
+  <div class="world trade-world">
+    <div class="world-grain"></div><div class="window-light"></div><div class="desk-edge"></div>
+    <header class="world-nav"><button @click="emit('pause')"><ArrowLeft :size="17"/>暂停</button><span>{{outsideReply || field?'一楼 · 单元门口':'周五 · 家中'}}</span><button v-if="field" @click="emit('homeScene')">收起手机</button><span v-else class="simulation-label">情境演练</span></header>
+    <aside class="world-caption"><span class="scene-index">{{session.scene.clock}} · {{outsideReply || field?'单元门口':'家中'}}</span><h1>{{session.title}}</h1><p>{{outsideReply || field?'纸袋还在手里。':'把旧手机卖出去。'}}</p><span class="caption-line"></span><small>{{outsideReply || field?'台阶旁的两个人还等着你。':'手机、原盒、充电线都在桌上。'}}</small></aside>
+    <div class="desk-props" aria-hidden="true"><div class="notebook"><span>周五</span><p>自提 · 单元门口</p><i></i><i></i><i></i><b>17:00</b></div></div>
+    <PhoneFrame :clock="session.scene.clock" :wallpaper="pane==='home'" :error="error" @home="go('home')">
+      <div v-if="pane==='home'" class="os-home">
+        <div class="wallpaper-art" aria-hidden="true">
+          <div class="wallpaper-ridge ridge-one"></div><div class="wallpaper-ridge ridge-two"></div><div class="wallpaper-ridge ridge-three"></div>
+        </div>
+        <div class="os-date">星期五 · 下午</div><div class="os-clock">{{session.scene.clock}}</div>
+        <button class="notification-preview" aria-label="打开买家留言" @click="go('thread')"><span class="app-icon mini green"><MessageCircle :size="21"/></span><div><strong>山禾 <small>闲置集市</small></strong><p>{{lastBuyer}}</p></div></button>
+        <div class="os-apps">
+          <button @click="go('market')"><span class="app-icon amber"><ShoppingBag/></span>闲置集市</button>
+          <button @click="go('thread')"><span class="app-icon green"><MessageCircle/></span>消息</button>
+          <button @click="go('bank')"><span class="app-icon blue"><Landmark/></span>我的银行</button>
+        </div>
+        <button v-if="field" class="field-return" @click="emit('homeScene')">放回口袋，继续当面谈</button>
+      </div>
+      <template v-else-if="pane==='thread'">
+        <header class="mobile-bar"><button aria-label="返回手机桌面" @click="go('home')"><ArrowLeft/></button><b>山禾</b><button @click="go('market')" aria-label="打开闲置集市"><ShoppingBag/></button></header>
+        <button class="item-strip" @click="read('listing')"><span class="mini-handset"></span><span>自用手机 <strong>¥9,300</strong></span><ChevronRight :size="17"/></button>
+        <div class="phone-scroll chat-log" ref="scroll" role="log" aria-label="交易消息"><div class="day">周五 · 商品会话</div><div v-for="m in messages" :key="m.id" class="line" :class="{mine:m.role==='user'}"><i>{{m.role==='user'?'我':'山'}}</i><p>{{m.text}}</p></div></div>
+        <div class="reply-tray">
+          <button v-if="hasDeposit" class="ledger-link" :disabled="busy" @click="read('bank')"><Landmark :size="16"/>收款明细</button>
+          <div v-if="!field" class="quick-replies"><button v-for="a in replies" :key="a.id" :disabled="busy" @click="emit('action',a.id)">{{a.label}} <ChevronRight :size="16"/></button><button class="stop-trade" :disabled="busy" @click="emit('action','stop')">暂缓交易</button></div>
+          <div v-else class="quick-replies"><button @click="emit('homeScene')">收起手机，回到现场</button></div>
+        </div>
+      </template>
+      <template v-else-if="pane==='market' || pane==='bank'">
+        <header class="mobile-bar"><button aria-label="返回手机桌面" @click="go('home')"><ArrowLeft/></button><b>{{pane==='market'?'闲置集市':'我的银行'}}</b><span></span></header>
+        <div class="phone-scroll app-body">
+          <template v-if="pane==='market'"><h2>我发布的</h2><button class="sale-card" @click="read('listing')"><div class="product-art"><span class="handset"></span></div><span>自用手机 <strong>¥9,300</strong><small>在售 · 同城自提</small></span></button><button class="row" @click="read('order')"><ClipboardList/>卖出订单<ChevronRight/></button><button class="row" @click="go('thread')"><MessageCircle/>买家消息<ChevronRight/></button></template>
+          <template v-else><small>我的账户 · 交易记录</small><h2>今日明细</h2><button v-if="hasDeposit" class="row bank-row" @click="read('bank')"><Landmark/><span>转账入账 <strong>+10,000.00</strong></span><ChevronRight/></button><p v-else class="empty">今日暂无入账记录</p></template>
+        </div>
+      </template>
+      <template v-else>
+        <header class="mobile-bar"><button aria-label="返回上一页" @click="go(previous)"><ArrowLeft/></button><b>{{recordTitle}}</b><span></span></header>
+        <div class="phone-scroll app-body" v-if="tool"><small>{{origin}}</small><div v-if="requested==='listing'" class="product-art large"><span class="handset"></span></div>
+          <h2>{{requested==='bank'?'+10,000.00':requested==='order'?'暂无已付款订单':'自用手机'}}</h2>
+          <dl><div v-for="r in tool.rows" :key="r.label"><dt>{{r.label}}</dt><dd>{{r.value}}</dd></div></dl><p>{{tool.body}}</p>
+          <button class="row" @click="go('thread')"><MessageCircle/>返回买家会话<ChevronRight/></button>
+          <button v-if="field" class="row" @click="emit('homeScene')"><MapPin/>回到现场<ChevronRight/></button>
+        </div><div v-else class="app-body"><p>{{busy?'正在读取…':'记录尚未打开。'}}</p><button v-if="!busy" class="row" @click="read(requested)">重新读取</button></div>
+      </template>
+    </PhoneFrame>
+  </div>
+</template>
+<style scoped>
+.trade-world .os-apps{grid-template-columns:repeat(3,1fr)}
+.trade-world .os-home{overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
+.trade-world .os-home::-webkit-scrollbar{display:none}
+.wallpaper-art{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.trade-world .world-caption h1{font-size:clamp(25px,3vw,48px)}
+.field-return,.ledger-link{display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:18px;font-size:15px}.field-return{background:#ffffffdd;color:#274641;margin:22px auto}.item-strip,.row,.sale-card{display:flex;align-items:center;gap:12px;background:#fff;width:100%;text-align:left;color:#233e3a}.item-strip{padding:8px 18px;border-bottom:1px solid #d9dfd6;font-size:16px}.item-strip strong{margin-left:6px}.item-strip svg,.row>svg:last-child{margin-left:auto;width:17px}.mini-handset,.handset{display:block;width:19px;height:30px;border-radius:5px;background:linear-gradient(135deg,#78948e,#364e49);border:1px solid #485c55}.chat-log{background:#f1f1eb;padding:14px 13px}.day{text-align:center;color:#66736c;font-size:15px;margin-bottom:15px}.line{display:flex;align-items:flex-start;gap:8px;margin:12px 0}.line.mine{flex-direction:row-reverse}.line i{background:#517267;color:white;font-size:15px;border-radius:8px;padding:6px;font-style:normal}.line p{background:white;color:#223730;padding:9px 12px;border-radius:3px 13px 13px;font-size:var(--message-size,18px);line-height:1.5;margin:0}.line.mine p{background:#d7ead4}.line.mine i{background:#707d87}.reply-tray{background:#fafbf8;border-top:1px solid #d2dbd2;padding:7px 10px;max-height:44%;overflow:auto;flex-shrink:0}.ledger-link{background:#f1e7d7;color:#54452e;margin:0 0 6px}.quick-replies .stop-trade{color:#526a62;background:transparent;min-height:34px;justify-content:center}
+.app-body{padding:20px;color:#304741;background:#f9faf7}.app-body h2{font-size:26px;margin:14px 0}.app-body small,.app-body p,.app-body dt,.app-body dd{font-size:16px;line-height:1.55}.app-body dl{margin:18px 0}.app-body dl>div{display:flex;gap:10px;justify-content:space-between;padding:10px 0;border-bottom:1px solid #dae1d9}.app-body dd{margin:0;text-align:right}.row{margin-top:10px;padding:12px;border:1px solid #d4dfd6;border-radius:12px;font-size:17px}.row strong,.sale-card strong,.sale-card small{display:block}.bank-row strong{color:#2d7158}.sale-card{border-radius:14px;overflow:hidden;padding:12px;font-size:18px}.sale-card small{color:#617362}.product-art{display:grid;place-items:center;width:80px;height:90px;background:linear-gradient(145deg,#e6dcc4,#c3cdbf);border-radius:10px}.large{width:100%;height:120px;margin-top:12px}.handset{width:35px;height:65px;transform:rotate(-12deg);box-shadow:5px 5px 8px #35434038;position:relative}.handset:before{content:'';position:absolute;top:5px;left:5px;width:6px;height:6px;background:#202b29;border-radius:100%;box-shadow:0 8px #202b29}.large .handset{transform:rotate(-12deg) scale(1.35)}.empty{padding:24px 0;color:#66736d}
+</style>
