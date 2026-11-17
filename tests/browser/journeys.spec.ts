@@ -10,6 +10,7 @@ async function start(page: Page) {
 }
 async function arrangePickup(page: Page, allowProxy = true) {
   await choose(page,'还在，是道浅划痕。亮屏看字的时候不明显。','在，原盒和充电线都给你。','今天可以自提。','五点可以，单元门外有排自行车，在那儿见。')
+  await expect(page.getByRole('log')).toContainText('找两个朋友过去帮我看看手机')
   if (allowProxy) await choose(page,'可以先让他们看，买不买还是跟你确认。')
 }
 async function downstairs(page: Page) {
@@ -20,7 +21,9 @@ async function downstairs(page: Page) {
 }
 test('同城卖家核对两位来人的身份后暂缓交接', async ({page})=>{
   await downstairs(page)
-  await choose(page,'刚才在平台上跟我聊的是你吗？','转向另一人：你认识买家吗？')
+  await choose(page,'是这台。我拿着，你们看看屏幕。','我拿着手机，你从右上角往下划一下。')
+  await expect(page.locator('.speech')).toContainText('能拉下来')
+  await choose(page,'机器看完了，咱们对一下这笔钱。','是山禾请你们来看手机的？','你也认识山禾？')
   await expect(page.locator('.speech b')).toHaveText('蓝外套男子')
   await page.screenshot({path:'qa/courtyard-desktop.png'})
   await choose(page,'钱是你们谁转的？','保留手机，请银行协助核对入账')
@@ -44,7 +47,7 @@ test('手机视口查看入账，再当面问付款人',async ({page})=>{
   await page.setViewportSize({width:360,height:640})
   await start(page)
   await expect(page.getByRole('button',{name:'收款明细'})).toHaveCount(0)
-  await choose(page,'还在。是划痕，你是担心那块触屏不好用吗？','我用着正常。你看机的时候也可以自己试试。','嗯，原盒和线都一起给。','今天可以自提，不过我五点才方便下楼。','单元门外有排自行车，在那儿等我就行。','你自己不过来吗？那谁来验机？','明白了。那先把钱怎么付说清楚。','九千三。转好了在这儿跟我说一声。','收款明细')
+  await choose(page,'还在。是划痕，你是担心那块触屏不好用吗？','我用着正常。你看机的时候也可以自己试试。','嗯，原盒和线都一起给。','今天可以自提，不过我五点才方便下楼。','单元门外有排自行车，在那儿等我就行。','可以。除了看成色，还有哪里想让他们试试？','行，见面就这么试。钱咱俩怎么结？','九千三。转好了在这儿跟我说一声。','收款明细')
   await expect(page.locator('.app-body')).toContainText('于女士')
   await choose(page,'返回买家会话','说好九千三，怎么多了七百？','带上手机，当面谈','走近，和他们打个招呼','嗯，手机带下来了。','你认识转账的于女士吗？')
   await expect(page.locator('.speech')).toContainText('没听过这个名字')
@@ -87,8 +90,8 @@ test('验机后回平台核对订单 · '+(loseSession?'服务端会话丢失':'
 test('询问代取安排后改约本人，自提前结束',async ({page})=>{
   await start(page)
   await arrangePickup(page,false)
-  await choose(page,'你自己不过来吗？那谁来验机？')
-  await expect(page.getByRole('log')).toContainText('不负责验机')
+  await choose(page,'可以。除了看成色，还有哪里想让他们试试？')
+  await expect(page.getByRole('log')).toContainText('拉下通知栏')
   await choose(page,'那就改天，你本人来试机吧。','把手机收好，结束这次联系')
   await expect(page.locator('.review-hero')).toContainText('已改约本人面交')
   await expect(page.locator('.review-hero')).toContainText('没有发生款项往来')
