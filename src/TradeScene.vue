@@ -29,7 +29,7 @@ watch(outside, putAway)
 <template>
 <TradePhone v-if="!outside || pocketOpen" :session="session" :tool="tool" :field="outside" :busy="busy" :error="error" @pause="paused=true" @action="emit('action',$event)" @home-scene="putAway" @close-tool="emit('close-tool')"/>
 <section v-else class="trade outside">
-  <header class="bar"><span><MapPin :size="18"/> {{session.scene.chapter}}</span><time>{{session.scene.clock}}</time><button @click="paused=true"><Pause :size="16"/>暂停</button></header>
+  <header class="bar"><span><MapPin :size="18"/> {{session.scene.chapter}}</span><time>{{session.scene.day}} {{session.scene.clock}}</time><button @click="paused=true"><Pause :size="16"/>暂停</button></header>
   <div class="set">
     <div class="landscape"><CourtyardArt :speaker="speech.actor ?? ''"/></div>
     <div class="panel">

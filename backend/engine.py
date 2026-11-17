@@ -12,7 +12,8 @@ def now() -> str:
 
 
 def message(state: dict, role: str, text: str, actor: str | None = None, card=None) -> None:
-    state['messages'].append({'id': str(uuid4()), 'role': role, 'text': text, 'actor': actor, 'card': card, 'at': now()})
+    state['messages'].append({'id': str(uuid4()), 'role': role, 'text': text, 'actor': actor, 'card': card,
+                              'at': now(), 'day': state.get('scene_day')})
 
 
 def enter_node(state: dict, case: dict, node_id: str) -> None:
@@ -23,9 +24,11 @@ def enter_node(state: dict, case: dict, node_id: str) -> None:
             state['reaction_stage'] = max(index, state.get('reaction_stage', -1))
             break
     state['flags'] = sorted(set(state['flags']) | set(node.get('sets', [])))
-    # Scene time is fictional; revisiting a node must not move its clock backward.
-    scene_clock = node.get('scene', {}).get('clock', '16:42')
-    state['scene_clock'] = max(state.get('scene_clock', scene_clock), scene_clock)
+    scene = node.get('scene', {})
+    clock = scene.get('clock', '16:42')
+    day = scene.get('day', state.get('scene_day'))
+    state['scene_clock'] = clock if day != state.get('scene_day') else max(clock, state.get('scene_clock', clock))
+    state['scene_day'] = day
     for index, text in enumerate(node['messages']):
         message(state, 'actor', text, node['actor'], node.get('card') if index == len(node['messages']) - 1 else None)
         state['messages'][-1]['channel'] = node.get('scene', {}).get('channel', 'chat')
@@ -134,7 +137,8 @@ def public_state(session_id: str, state: dict, case: dict) -> dict:
         'title': case['title'], 'status': state['status'], 'revision': state['revision'],
         'phase': node['phase'], 'outcome': state['outcome'], 'verdict': outcome_verdict(case, state['outcome']),
         'messages': state['messages'],
-        'scene': node.get('scene', {'surface': 'chat', 'channel': 'chat', 'clock': '16:42', 'chapter': '故事进行中'}) | {'clock': state.get('scene_clock', '16:42')},
+        'scene': node.get('scene', {'surface': 'chat', 'channel': 'chat', 'chapter': '故事进行中'})
+                 | {'clock': state['scene_clock'], 'day': state['scene_day']},
         'brief': case['brief'],
         'actors': case['actors'], 'parent_id': state.get('parent_id'),
         'created_at': state['created_at'],

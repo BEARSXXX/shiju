@@ -41,15 +41,15 @@ watch([pane,()=>messages.value.length],async ()=>{
 <template>
   <div class="world trade-world">
     <div class="world-grain"></div><div class="window-light"></div><div class="desk-edge"></div>
-    <header class="world-nav"><button @click="emit('pause')"><ArrowLeft :size="17"/>暂停</button><span>{{outsideReply || field?'一楼 · 单元门口':'周五 · 家中'}}</span><button v-if="field" @click="emit('homeScene')">收起手机</button><span v-else class="simulation-label">情境演练</span></header>
+    <header class="world-nav"><button @click="emit('pause')"><ArrowLeft :size="17"/>暂停</button><span>{{session.scene.day}} · {{outsideReply || field?'单元门口':'家中'}}</span><button v-if="field" @click="emit('homeScene')">收起手机</button><span v-else class="simulation-label">情境演练</span></header>
     <aside class="world-caption"><span class="scene-index">{{session.scene.clock}} · {{outsideReply || field?'单元门口':'家中'}}</span><h1>{{session.title}}</h1><p>{{outsideReply || field?'纸袋还在手里。':'把旧手机卖出去。'}}</p><span class="caption-line"></span><small>{{outsideReply || field?'台阶旁的两个人还等着你。':'手机、原盒、充电线都在桌上。'}}</small></aside>
-    <div v-if="!outsideReply && !field" class="desk-props" aria-hidden="true"><div class="notebook"><span>周五</span><p>闲置手机 · 原盒和线</p><i></i><i></i><i></i></div></div>
+    <div v-if="!outsideReply && !field" class="desk-props" aria-hidden="true"><div class="notebook"><span>{{session.scene.day}}</span><p>闲置手机 · 原盒和线</p><i></i><i></i><i></i></div></div>
     <PhoneFrame :clock="session.scene.clock" :wallpaper="pane==='home'" :error="error" @home="go('home')">
       <div v-if="pane==='home'" class="os-home">
         <div class="wallpaper-art" aria-hidden="true">
           <div class="wallpaper-ridge ridge-one"></div><div class="wallpaper-ridge ridge-two"></div><div class="wallpaper-ridge ridge-three"></div>
         </div>
-        <div class="os-date">星期五 · 下午</div><div class="os-clock">{{session.scene.clock}}</div>
+        <div class="os-date">{{session.scene.day}} · 下午</div><div class="os-clock">{{session.scene.clock}}</div>
         <button class="notification-preview" aria-label="打开买家留言" @click="go('thread')"><span class="app-icon mini green"><MessageCircle :size="21"/></span><div><strong>山禾 <small>闲置集市</small></strong><p>{{lastBuyer}}</p></div></button>
         <div class="os-apps">
           <button @click="go('market')"><span class="app-icon amber"><ShoppingBag/></span>闲置集市</button>
@@ -61,7 +61,7 @@ watch([pane,()=>messages.value.length],async ()=>{
       <template v-else-if="pane==='thread'">
         <header class="mobile-bar"><button aria-label="返回手机桌面" @click="go('home')"><ArrowLeft/></button><b>山禾</b><button @click="go('market')" aria-label="打开闲置集市"><ShoppingBag/></button></header>
         <button class="item-strip" @click="read('listing')"><span class="mini-handset"></span><span>自用手机 <strong>{{price}}</strong></span><ChevronRight :size="17"/></button>
-        <div class="phone-scroll chat-log" ref="scroll" role="log" aria-label="交易消息"><div class="day">周五 · 商品会话</div><div v-for="m in messages" :key="m.id" class="line" :class="{mine:m.role==='user'}"><i>{{m.role==='user'?'我':'山'}}</i><p>{{m.text}}</p></div></div>
+        <div class="phone-scroll chat-log" ref="scroll" role="log" aria-label="交易消息"><template v-for="(m,index) in messages" :key="m.id"><div class="day" v-if="index===0 || m.day!==messages[index-1].day">{{m.day}} · 商品会话</div><div class="line" :class="{mine:m.role==='user'}"><i>{{m.role==='user'?'我':'山'}}</i><p>{{m.text}}</p></div></template></div>
         <div class="reply-tray">
           <button v-if="deposit" class="ledger-link" :disabled="busy" @click="read('bank')"><Landmark :size="16"/>收款明细</button>
           <div v-if="!field" class="quick-replies"><button v-for="a in replies" :key="a.id" :disabled="busy" @click="emit('action',a.id)">{{a.label}} <ChevronRight :size="16"/></button><button v-if="!session.scene.hide_stop" class="stop-trade" :disabled="busy" @click="emit('action','stop')">暂缓交易</button></div>

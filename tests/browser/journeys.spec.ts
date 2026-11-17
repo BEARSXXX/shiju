@@ -67,13 +67,21 @@ test('线上坚持通过订单交易，无需下楼',async ({page})=>{
   await expect(page.locator('.score-value')).toContainText('90 / 100')
 })
 
-test('询价时今天没时间，只改约',async ({page})=>{
+test('周五改约，周六查看消息、收款和面交后照常计分',async ({page})=>{
   await start(page)
-  await choose(page,'还在，是道浅划痕。亮屏看字的时候不明显。','在，原盒和充电线都给你。','今天没时间。')
-  await expect(page.getByRole('log')).toContainText('哪天方便了给我留个言')
-  await choose(page,'收起手机')
-  await expect(page.locator('.score-value')).toHaveText('未评分')
-  await expect(page.locator('.review-hero')).toContainText('改天再联系')
+  await choose(page,'还在，是道浅划痕。亮屏看字的时候不明显。','在，原盒和充电线都给你。','今天没时间，明天吧。')
+  await expect(page.getByRole('log')).toContainText('可以，那就明天下午五点')
+  await choose(page,'查看第二天下午的消息')
+  await expect(page.getByRole('log').locator('.day')).toHaveText(['周五 · 商品会话','周六 · 商品会话'])
+  await choose(page,'返回手机桌面')
+  await expect(page.locator('.os-date')).toContainText('周六')
+  await expect(page.locator('.os-clock')).toHaveText('16:45')
+  await choose(page,'打开买家留言','方便，就在单元门外那排自行车旁边见。','可以','一千五。转好了在这儿跟我说一声。','收款明细')
+  await expect(page.locator('.app-body')).toContainText('+ ¥2,000.00')
+  await choose(page,'返回买家会话','拿上手机，下楼见面','走近，和他们打个招呼','嗯，手机带下来了。','我想好了，处理这笔交接')
+  await expect(page.locator('.bar time')).toContainText('周六')
+  await choose(page,'货和钱都先留着，联系银行')
+  await expect(page.locator('.score-value')).toContainText('20 / 100')
 })
 
 test('最后交接时才留下货和钱，得到最后阶段的分数',async ({page})=>{
@@ -127,7 +135,7 @@ test('验机后回平台核对订单 · '+(loseSession?'服务端会话丢失':'
   await start(page)
   const initial=await (await creation).json()
   await expect(page.getByRole('log')).toContainText('是反光还是划痕')
-  await expect(page.getByRole('button',{name:'今天没时间。',exact:true})).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'今天没时间，明天吧。',exact:true})).toHaveCount(0)
   await page.locator('.item-strip').click()
   await expect(page.locator('.listing-photo')).toBeVisible()
   await choose(page,'返回买家会话','还在。是划痕，你是担心那块触屏不好用吗？','正常。我刚从那个角往下拉，通知栏能拉出来。','有线，没有充电头。你需要头的话得自己配。','对，手机连盒子和线，一共一千五。','今天可以自提，不过我五点才方便下楼。','单元门外有排自行车，在那儿等我就行。','可以','看好以后在平台拍吧，我收到订单再交。','收好盒子和线，等下一条消息','对，就是那个门。你这边下单了吗？','可以当面看，手机我拿着。','拿起纸袋，下楼验机','自己拿着机器，亮屏给他看')

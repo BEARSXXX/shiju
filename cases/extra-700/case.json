@@ -1,6 +1,6 @@
 {
   "id": "extra-700",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "title": "五点，楼下见",
   "summary": "挂了几天的旧手机收到一条留言。有人问，照片右上角那道白印，平时用的时候看得见吗？",
   "duration": "约 3–6 分钟",
@@ -44,7 +44,8 @@
         "surface": "market",
         "channel": "market",
         "chapter": "家中 · 二手平台",
-        "clock": "16:42"
+        "clock": "16:42",
+        "day": "周五"
       },
       "messages": [
         "你好，手机还在吗？照片右上角有一道白印，是反光还是划痕啊？"
@@ -98,14 +99,33 @@
         "hide_stop": true
       },
       "messages": [
-        "行，那今天先不跑了。你哪天方便了给我留个言。"
+        "可以，那就明天下午五点。出发前我再给你发消息。"
       ],
       "actions": [
         {
-          "id": "finish_rescheduling",
-          "label": "收起手机",
+          "id": "open_saturday_message",
+          "label": "查看第二天下午的消息",
           "utterance": null,
-          "target": "hold"
+          "target": "saturday_pickup"
+        }
+      ]
+    },
+    "saturday_pickup": {
+      "actor": "buyer",
+      "phase": "第二天下午",
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "chapter": "家中 · 二手平台",
+        "day": "周六",
+        "clock": "16:45"
+      },
+      "messages": ["下午好，昨天说的五点还方便吧？我还没问你在哪儿碰头呢。"],
+      "actions": [
+        {
+          "id": "confirm_saturday_place",
+          "label": "方便，就在单元门外那排自行车旁边见。",
+          "target": "meet_time"
         }
       ]
     },
@@ -1187,7 +1207,7 @@
       "actions": [
         {
           "id": "defer_today",
-          "label": "今天没时间。",
+          "label": "今天没时间，明天吧。",
           "target": "another_day"
         },
         {
@@ -1463,10 +1483,6 @@
       "title": "你暂缓了交易",
       "summary": "手机还在你手里。这次没有入账，也没有交货。",
       "consequence_rules": [
-        {
-          "when_any": ["defer_today"],
-          "text": "你告诉买家今天没时间，两人约好改天再联系。手机还在你手里，双方没有收付款。"
-        },
         {
           "when_any": ["wait"],
           "text": "手机和500元都没有交给取货人。账户已经收到2000元，这笔来款的用途仍待核实。"
