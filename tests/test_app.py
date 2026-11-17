@@ -45,8 +45,8 @@ def test_verified_path_has_real_evidence(client):
 
 def test_risk_path_records_authorization_and_ends(client):
     s = risk_path(client)
-    assert s['result']['score'] == 20
-    assert {r['points'] for r in s['result']['deductions']} == {15, 65}
+    assert s['result']['score'] == 0
+    assert s['result']['verdict'] == 'failure'
     assert 'messages' not in s and client.app.state.repository.attempts[s['id']].state is None
     assert act(client, s, 'stop').status_code == 400
 
@@ -58,7 +58,7 @@ def test_early_refusal_earns_full_score(client):
 
 @pytest.mark.parametrize(('branch', 'expected'), [
     (['open_application', 'apply_cancel', 'reconsider_request', 'hold_registration'], 85),
-    (['ask_need_permission', 'read_permissions', 'select_permission', 'authorize'], 35),
+    (['ask_need_permission', 'read_permissions', 'select_permission', 'authorize'], 0),
 ])
 def test_score_reflects_only_committed_actions(client, branch, expected):
     s = start(client)

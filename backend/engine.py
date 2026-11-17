@@ -18,6 +18,10 @@ def message(state: dict, role: str, text: str, actor: str | None = None, card=No
 def enter_node(state: dict, case: dict, node_id: str) -> None:
     node = case['nodes'][node_id]
     state['node'] = node_id
+    for index, stage in enumerate(case.get('reaction_scoring', {}).get('stages', [])):
+        if stage['node'] == node_id:
+            state['reaction_stage'] = max(index, state.get('reaction_stage', -1))
+            break
     state['flags'] = sorted(set(state['flags']) | set(node.get('sets', [])))
     # Scene time is fictional; revisiting a node must not move its clock backward.
     scene_clock = node.get('scene', {}).get('clock', '16:42')
@@ -57,6 +61,9 @@ def route_question(text: str, actions: list) -> dict | None:
 
 
 def take_choice(state: dict, case: dict, action: dict, typed_text: str | None = None) -> None:
+    if ('reaction_stage' in state and 'first_reaction' not in state
+            and action['id'] in case['reaction_scoring']['actions']):
+        state['first_reaction'] = (state['reaction_stage'], typed_text or action['label'])
     utterance = typed_text or action.get('utterance', action['label'])
     if utterance:
         message(state, 'user', utterance)
@@ -145,9 +152,25 @@ def training_result(state: dict, case: dict) -> dict:
     taken = state['actions_taken']
     consequence = next((rule['text'] for rule in outcome.get('consequence_rules', [])
                         if taken.intersection(rule['when_any'])), outcome.get('consequence', outcome['summary']))
-    deductions = [rule for rule in case.get('deductions', []) if rule['action'] in taken]
-    if not deductions and outcome_verdict(case, state['outcome']) == 'failure':
-        deductions = [{'points': 100, 'reason': outcome['title']}]
-    return {'score': max(0, 100 - sum(rule['points'] for rule in deductions)),
+    verdict = outcome_verdict(case, state['outcome'])
+    deductions = []
+    explanation = None
+    if verdict == 'failure':
+        score = 0
+        explanation = '本次已触发受骗结局，得 0 分。'
+    elif 'reaction_scoring' in case:
+        reaction = state.get('first_reaction')
+        if reaction:
+            index, reply = reaction
+            stage = case['reaction_scoring']['stages'][index]
+            score = stage['score']
+            explanation = f'在「{stage["label"]}」这一步，你首次选择了「{reply}」，得 {score} 分。'
+        else:
+            score = verdict = None
+            explanation = '本次在作出防范判断前结束，未评分。'
+    else:
+        deductions = [rule for rule in case.get('deductions', []) if rule['action'] in taken]
+        score = max(0, 100 - sum(rule['points'] for rule in deductions))
+    return {'score': score, 'score_reason': explanation,
             'deductions': deductions, 'consequence': consequence, 'headline': outcome['title'],
-            'sources': case['sources'], 'tip': case['takeaways'][0], 'verdict': outcome_verdict(case, state['outcome'])}
+            'sources': case['sources'], 'tip': case['takeaways'][0], 'verdict': verdict}

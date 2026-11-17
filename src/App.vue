@@ -180,17 +180,19 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
       <div v-else-if="view==='result' && result" class="page review-page">
         <section class="review-hero" :class="result.verdict">
           <span class="result-label">本次演练得分</span>
-          <div class="score-value">{{result.score}} <small>/ 100 分</small></div>
-          <h1>{{result.verdict==='failure'?'防骗失败':result.verdict==='success'?'防骗成功':result.headline}}</h1>
+          <div class="score-value" v-if="result.score !== null">{{result.score}} <small>/ 100 分</small></div>
+          <div class="score-value" v-else>未评分</div>
+          <h1 v-if="result.verdict">{{result.verdict==='failure'?'防骗失败':'防骗成功'}}</h1>
           <p><strong>{{result.headline}}</strong> {{result.consequence}}</p>
         </section>
         <section class="score-details">
           <h2>得分依据</h2>
-          <ul v-if="result.deductions.length"><li v-for="item in result.deductions" :key="item.reason"><b>−{{item.points}} 分</b> {{item.reason}}</li></ul>
+          <p v-if="result.score_reason">{{result.score_reason}}</p>
+          <ul v-else-if="result.deductions.length"><li v-for="item in result.deductions" :key="item.reason"><b>−{{item.points}} 分</b> {{item.reason}}</li></ul>
           <p v-else>这次处理避开了本题的风险操作，保留全部 100 分。</p>
-          <p>{{result.tip}}</p>
+          <p v-if="result.score !== null">{{result.tip}}</p>
         </section>
-        <section v-if="result.sources?.length" class="score-details" aria-label="真实案例">
+        <section v-if="result.score !== null && result.sources?.length" class="score-details" aria-label="真实案例">
           <h2>真实案例</h2>
           <div v-for="s in result.sources" :key="s.url">
             <p v-if="s.summary">{{s.summary}}</p>

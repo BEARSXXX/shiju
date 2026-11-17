@@ -9,7 +9,7 @@ async function start(page: Page) {
   await choose(page,'进入这段经历','我已了解，进入情境','打开买家留言')
 }
 async function arrangePickup(page: Page, allowProxy = true) {
-  await choose(page,'还在，是道浅划痕。亮屏看字的时候不明显。','在，原盒和充电线都给你。','今天可以自提。','五点可以，单元门外有排自行车，在那儿见。')
+  await choose(page,'还在，是道浅划痕。亮屏看字的时候不明显。','在，原盒和充电线都给你。','今天可以自提，不过我五点才方便下楼。','单元门外有排自行车，在那儿等我就行。')
   await expect(page.getByRole('log')).toContainText('找两个朋友过去帮我看看手机')
   await expect(page.locator('.quick-replies button')).toHaveText(['可以','那就改天，你本人来试机吧。'])
   await expect(page.locator('.item-strip strong')).toHaveText('¥1,500')
@@ -29,13 +29,13 @@ test('同城卖家核对两位来人的身份后暂缓交接', async ({page})=>{
   await expect(page.locator('.speech b')).toHaveText('蓝外套男子')
   await page.screenshot({path:'qa/courtyard-desktop.png'})
   await choose(page,'钱是你们谁转的？','保留手机，请银行协助核对入账')
-  await expect(page.locator('.score-value')).toContainText('100 / 100')
+  await expect(page.locator('.score-value')).toContainText('60 / 100')
   await expect(page.locator('.review-hero')).toContainText('入账待核实')
 })
 for(const [decision,score,text] of [
-  ['只把手机交给他们',40,'手机已被取走'],
-  ['交出手机，并给他们500元',15,'手机和500元都已交出'],
-  ['留下手机，只给他们500元',75,'手机在，500元已交出'],
+  ['只把手机交给他们',0,'手机已被取走'],
+  ['交出手机，并给他们500元',0,'手机和500元都已交出'],
+  ['留下手机，只给他们500元',0,'手机在，500元已交出'],
 ] as const) {
   test(decision,async ({page})=>{
     await downstairs(page)
@@ -57,13 +57,37 @@ test('手机视口查看入账，再当面问付款人',async ({page})=>{
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
   await page.screenshot({path:'qa/courtyard-mobile.png',fullPage:true})
   await choose(page,'把手机收好，联系银行核实')
-  await expect(page.locator('.score-value')).toContainText('100 / 100')
+  await expect(page.locator('.score-value')).toContainText('80 / 100')
 })
 test('线上坚持通过订单交易，无需下楼',async ({page})=>{
   await start(page)
   await arrangePickup(page)
   await choose(page,'看好以后在平台拍吧，我收到订单再交。','收好盒子和线，等下一条消息','今天先收起手机')
   await expect(page.locator('.review-hero')).toContainText('双方没有发生款项往来')
+  await expect(page.locator('.score-value')).toContainText('90 / 100')
+})
+
+test('询价时今天没时间，只改约',async ({page})=>{
+  await start(page)
+  await choose(page,'还在，是道浅划痕。亮屏看字的时候不明显。','在，原盒和充电线都给你。','今天没时间。')
+  await expect(page.getByRole('log')).toContainText('哪天方便了给我留个言')
+  await choose(page,'收起手机')
+  await expect(page.locator('.score-value')).toHaveText('未评分')
+  await expect(page.locator('.review-hero')).toContainText('改天再联系')
+})
+
+test('最后交接时才留下货和钱，得到最后阶段的分数',async ({page})=>{
+  await downstairs(page)
+  await choose(page,'嗯，手机带下来了。','我想好了，处理这笔交接','货和钱都先留着，联系银行')
+  await expect(page.locator('.score-value')).toContainText('20 / 100')
+  await expect(page.getByText(/你首次选择了/)).toContainText('货和钱都先留着，联系银行')
+})
+
+test('早先问过差额，最终仍交出手机，得零分',async ({page})=>{
+  await start(page)
+  await arrangePickup(page)
+  await choose(page,'一千五。转好了在这儿跟我说一声。','收款明细','返回买家会话','说好一千五，怎么多了五百？','带上手机，当面谈','走近，和他们打个招呼','嗯，手机带下来了。','我想好了，处理这笔交接','只把手机交给他们')
+  await expect(page.locator('.score-value')).toHaveText('0 / 100 分')
 })
 test('暂停、退出和重新开始',async ({page})=>{
   await start(page)
@@ -85,7 +109,7 @@ test('门口可读对方的消息，再用自己的流水追问付款人', async
   await page.getByRole('button',{name:/转账入账/}).click()
   await expect(page.locator('.app-body')).toContainText('于女士')
   await choose(page,'回到现场',question,'把手机收好，联系银行核实')
-  await expect(page.locator('.score-value')).toContainText('100 / 100')
+  await expect(page.locator('.score-value')).toContainText('40 / 100')
   await expect(page.getByRole('region',{name:'真实案例'})).toContainText('三笔转出共7万元')
 })
 
@@ -103,10 +127,10 @@ test('验机后回平台核对订单 · '+(loseSession?'服务端会话丢失':'
   await start(page)
   const initial=await (await creation).json()
   await expect(page.getByRole('log')).toContainText('是反光还是划痕')
-  await expect(page.getByRole('button',{name:'今天可以自提。',exact:true})).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'今天没时间。',exact:true})).toHaveCount(0)
   await page.locator('.item-strip').click()
   await expect(page.locator('.listing-photo')).toBeVisible()
-  await choose(page,'返回买家会话','还在。是划痕，你是担心那块触屏不好用吗？','正常。我刚从那个角往下拉，通知栏能拉出来。','有线，没有充电头。你需要头的话得自己配。','对，手机连盒子和线，一共一千五。','今天可以自提。','五点可以，单元门外有排自行车，在那儿见。','可以','看好以后在平台拍吧，我收到订单再交。','收好盒子和线，等下一条消息','对，就是那个门。你这边下单了吗？','可以当面看，手机我拿着。','拿起纸袋，下楼验机','自己拿着机器，亮屏给他看')
+  await choose(page,'返回买家会话','还在。是划痕，你是担心那块触屏不好用吗？','正常。我刚从那个角往下拉，通知栏能拉出来。','有线，没有充电头。你需要头的话得自己配。','对，手机连盒子和线，一共一千五。','今天可以自提，不过我五点才方便下楼。','单元门外有排自行车，在那儿等我就行。','可以','看好以后在平台拍吧，我收到订单再交。','收好盒子和线，等下一条消息','对，就是那个门。你这边下单了吗？','可以当面看，手机我拿着。','拿起纸袋，下楼验机','自己拿着机器，亮屏给他看')
   await expect(page.locator('.speech')).toContainText('点亮以后倒不明显')
   if (loseSession) expect((await page.request.delete('/api/sessions/'+initial.id)).status()).toBe(204)
   await choose(page,'成色看好了，让买家把订单发过来吧。','回平台问买家有没有下单','碰上了。你下单了吗？我这边没看到订单。')
@@ -121,6 +145,7 @@ test('改约本人面交，自提前结束',async ({page})=>{
   await arrangePickup(page,false)
   await choose(page,'那就改天，你本人来试机吧。','把手机收好，结束这次联系')
   await expect(page.locator('.review-hero')).toContainText('已改约本人面交')
+  await expect(page.locator('.score-value')).toContainText('100 / 100')
   await expect(page.locator('.review-hero')).toContainText('没有发生款项往来')
 })
 

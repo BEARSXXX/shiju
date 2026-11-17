@@ -155,6 +155,22 @@ def validate_case(case: dict) -> None:
     if can_end != set(nodes):
         raise CaseError('存在无法到达结局的节点')
     valid_events = ids | {f'tool:{k}' for k in case['tools']}
+    if 'reaction_scoring' in case:
+        policy = case['reaction_scoring']
+        need(policy, ['stages', 'actions'], '阶段评分')
+        if (not isinstance(policy['actions'], list) or not set(policy['actions']) <= ids
+                or not isinstance(policy['stages'], list) or case.get('deductions')):
+            raise CaseError('阶段评分需要列出有效动作和阶段，不能同时使用扣分表')
+        previous = 101
+        entries = set()
+        for stage in policy['stages']:
+            need(stage, ['node', 'label', 'score'], '评分阶段')
+            score = stage['score']
+            if (stage['node'] not in nodes or stage['node'] in entries or type(score) is not int
+                    or not 0 < score < previous or (not entries and score != 100)):
+                raise CaseError('评分阶段需要独立有效的入口，分数从 100 严格递减且大于 0')
+            entries.add(stage['node'])
+            previous = score
     scored = set()
     for rule in case.get('deductions', []):
         need(rule, ['action', 'points', 'reason'], '扣分项')
