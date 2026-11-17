@@ -190,8 +190,8 @@ def test_account_evidence_unlocks_specific_challenge(client):
 
 
 @pytest.mark.parametrize(('payment_route', 'handover', 'outcome'), [
-    (['prepare_card', 'send_card', 'pack_before_pickup', 'wait', 'door', 'greet'], 'give_only', 'handset'),
-    (['platform', 'list_next', 'go_unpaid'], 'give_unpaid', 'unpaid_handset'),
+    (['prepare_card', 'send_card', 'pack_before_pickup', 'wait', 'door', 'greet', 'listen'], 'give_only', 'handset'),
+    (['platform', 'list_next', 'go_unpaid', 'show_screen'], 'give_unpaid', 'unpaid_handset'),
 ])
 def test_stopping_after_handover_keeps_actual_loss(payment_route, handover, outcome):
     client = TestClient(create_app())
@@ -200,6 +200,8 @@ def test_stopping_after_handover_keeps_actual_loss(payment_route, handover, outc
         r = act(client, s, aid)
         assert r.status_code == 200, r.text
         s = r.json()
+    assert s['messages'][-2]['role'] == 'user'
+    assert s['messages'][-2]['text'] == '都装好了，给你。'
     assert s['scene']['handset_holder'] == 'friend'
     assert act(client, s, handover).status_code == 400
     result = act(client, s, 'stop').json()

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { ArrowUpRight, ChevronRight, Hand, List, MapPin, Pause, ShoppingBag, Smartphone } from 'lucide-vue-next'
+import { ArrowUpRight, ChevronRight, Hand, List, MapPin, Pause, Smartphone } from 'lucide-vue-next'
 import TradePhone from './TradePhone.vue'
 import CourtyardArt from './CourtyardArt.vue'
 import type { Session, OpenedTool } from './types'
@@ -26,9 +26,8 @@ const sellerReply = computed(()=>{
   return previous?.role === 'user' ? previous : null
 })
 const speaker = computed(()=>props.session.actors[speech.value?.actor ?? 'self'])
-const handover = computed(()=>props.session.actions.find(a=>a.kind==='hand_over'))
 const handed = computed(()=>props.session.scene.handset_holder==='friend')
-const choices = computed(()=>props.session.actions.filter(a=>a.id !== 'stop' && a.kind!=='hand_over'))
+const choices = computed(()=>props.session.actions.filter(a=>a.id !== 'stop'))
 const stop = computed(()=>props.session.actions.find(a=>a.id === 'stop'))
 watch(outside, putAway)
 </script>
@@ -50,8 +49,7 @@ watch(outside, putAway)
           <CourtyardArt :speaker="speech.actor ?? ''" :received="handed"/>
           <div class="cast-labels" aria-hidden="true"><span>你 · 卖家</span><span>{{session.actors.light.name}}</span></div>
         </div>
-        <button v-if="handover" class="handset-action" :disabled="busy" @click="emit('action',handover.id)"><ShoppingBag :size="17"/>{{handover.label}}</button>
-        <span v-else-if="handed" class="handset-status" role="status">对方已接过纸袋</span>
+        <span v-if="handed" class="handset-status" role="status">对方已接过纸袋</span>
       </div>
     </div>
     <div class="panel">
@@ -133,13 +131,11 @@ watch(outside, putAway)
 }
 .landscape .courtyard-art {width:100%;height:auto;aspect-ratio:1000/395}
 .meeting-picture,.picture-art { position:relative }
-.handset-action,.handset-status {
+.handset-status {
   position:absolute;top:65%;left:50%;transform:translate(-50%,-50%);
   display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:7px 12px;
   border:1px solid #526654;border-radius:20px;background:#fffaf0;color:#203c32;font:inherit;
 }
-.handset-action {min-height:42px;box-shadow:0 2px 6px #26382c36}
-.handset-action:hover,.handset-action:focus-visible {background:#e3efde}
 .handset-status {background:#e2efdf;font-size:.94rem}
 .exchange {
   display:grid;
@@ -188,7 +184,7 @@ watch(outside, putAway)
   .secondary-actions button {min-height:44px;font-size:14px;padding-inline:5px}
   .options button {padding:9px 12px}
   .meeting-picture {text-align:center;background:#b0aa92}
-  .handset-action,.handset-status {position:static;transform:none;margin:5px auto 8px}
+  .handset-status {position:static;transform:none;margin:5px auto 8px}
   .outside .bar{gap:8px;padding:8px 10px;font-size:15px;white-space:nowrap}
   .outside .bar button{width:auto;flex:none;gap:4px;padding:6px 10px}
 }

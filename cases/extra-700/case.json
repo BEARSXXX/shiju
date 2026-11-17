@@ -1,6 +1,6 @@
 {
   "id": "extra-700",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "title": "五点，楼下见",
   "summary": "挂了几天的旧手机收到一条留言。有人问，照片右上角那道白印，平时用的时候看得见吗？",
   "duration": "约 3–6 分钟",
@@ -1541,39 +1541,22 @@
     },
     {
       "id": "give_only",
-      "label": "把整袋递给他",
-      "kind": "hand_over",
+      "label": "都装好了，给你。",
       "target": "handed",
       "nodes": [
-        "arrival",
-        "meet",
-        "identity",
-        "runner",
-        "route",
-        "price",
-        "payer",
         "request",
-        "named",
-        "job",
-        "change_recipient",
-        "decision",
-        "unpack",
         "view_phone",
-        "order_shown"
-      ],
-      "utterance": null
+        "decision"
+      ]
     },
     {
       "id": "give_unpaid",
-      "label": "把整袋递给他",
-      "kind": "hand_over",
+      "label": "都装好了，给你。",
       "target": "handed_unpaid",
       "nodes": [
-        "dry_meet",
         "dry_screen",
         "dry_order"
-      ],
-      "utterance": null
+      ]
     }
   ],
   "reviews": [

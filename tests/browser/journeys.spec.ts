@@ -80,16 +80,17 @@ for(const [choice,headline] of [
     await downstairs(page)
     await choose(page,'嗯，手机带下来了。')
     await expect(page.locator('.speech')).toContainText('多出的五百块，让你转给我')
-    await expect(page.locator('.meeting-picture button')).toHaveText('把整袋递给他')
+    await expect(page.locator('.meeting-picture button')).toHaveCount(0)
     if(choice==='留下手机，只转给他500元') {
       await choose(page,'手机先拿着，想想怎么处理这五百元')
     } else {
-      await choose(page,'把整袋递给他')
+      await choose(page,'都装好了，给你。')
+      await expect(page.locator('.seller-line')).toContainText('都装好了，给你。')
       await expect(page.getByRole('status')).toHaveText('对方已接过纸袋')
       await expect(page.locator('.sale-parcel.received')).toHaveCount(1)
       await expect(page.locator('.sale-parcel.received .phone-box')).toHaveCount(1)
       await expect(page.locator('.sale-parcel.received .sale-handset')).toHaveCount(1)
-      await expect(page.getByRole('button',{name:'把整袋递给他'})).toHaveCount(0)
+      await expect(page.getByRole('button',{name:'都装好了，给你。'})).toHaveCount(0)
       if(choice==='把500元留在账户里'){
         await expect.poll(()=>page.locator('.sale-handset').evaluate(el=>{
           const phone = el.getBoundingClientRect()
@@ -155,7 +156,7 @@ test('最后交接时才留下货和钱，得到最后阶段的分数',async ({p
 test('早先问过差额，最终仍交出手机，得零分',async ({page})=>{
   await start(page)
   await arrangePickup(page)
-  await choose(page,...bankSteps,'收款明细','返回买家会话','说好五千，怎么多了五百？','带上手机，当面谈','走近，和他打个招呼','嗯，手机带下来了。','手机先拿着，想想怎么处理这五百元','把整袋递给他','把500元留在账户里')
+  await choose(page,...bankSteps,'收款明细','返回买家会话','说好五千，怎么多了五百？','带上手机，当面谈','走近，和他打个招呼','嗯，手机带下来了。','手机先拿着，想想怎么处理这五百元','都装好了，给你。','把500元留在账户里')
   await expect(page.locator('.score-value')).toHaveText('0 / 100 分')
 })
 test('暂停、退出和重新开始',async ({page})=>{
@@ -201,6 +202,7 @@ test('认机后回平台核对订单 · '+(loseSession?'服务端会话丢失':'
   await expect(page.locator('.listing-photo')).toBeVisible()
   await choose(page,'返回买家会话','还在。是划痕，你是担心那块触屏不好用吗？','正常。我刚从那个角往下拉，通知栏能拉出来。','有线，没有充电头。你需要头的话得自己配。','对，手机连盒子和线，一共五千。','今天可以自提，不过我五点才方便下楼。','单元门外有排自行车，在那儿等我就行。','可以','看好以后在平台拍吧，我收到订单再交。','收好盒子和线，等下一条消息','对，就是那个门。你这边下单了吗？','可以当面看，手机我拿着。','拿上纸袋，下楼碰面','把手机拿给他看一眼')
   await expect(page.locator('.speech')).toContainText('和照片上一样，就是这台')
+  await expect(page.locator('.sale-parcel.received')).toHaveCount(0)
   if (loseSession) expect((await page.request.delete('/api/sessions/'+initial.id)).status()).toBe(204)
   await choose(page,'对上了。我先看一下订单。','回平台问买家有没有下单','碰上了。你下单了吗？我这边没看到订单。')
   await expect(page.getByRole('log')).toContainText('还没下单')
