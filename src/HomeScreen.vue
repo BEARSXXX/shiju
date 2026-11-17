@@ -7,7 +7,7 @@ defineEmits<{start:[item: CaseInfo]}>()
 </script>
 <template>
   <div class="new-home">
-    <div class="home-intro"><div><span class="home-kicker"><i></i> 识局 · 情境体验计划</span><h1>如果是你，<br>故事会怎么继续<span>？</span></h1><p><span>这些故事取材于真实经历。</span><br><span>选一段，从当事人的位置，</span><span>看看接下来会发生什么。</span></p></div><div class="home-index"><Fingerprint :size="66" :stroke-width=".7"/><span>亲历 · 判断 · 回看</span><small>INTERACTIVE STORIES</small></div></div>
+    <div class="home-intro"><div><span class="home-kicker"><i></i> 识局 · 情境体验计划</span><h1>如果是你，<br>故事会怎么继续<span>？</span></h1><p>日常小事有时顺顺当当，有时也会遇上骗局。<br>按你的判断把事情办妥，看看最后能得多少分。</p></div><div class="home-index"><Fingerprint :size="66" :stroke-width=".7"/><span>亲历 · 判断 · 回看</span><small>INTERACTIVE STORIES</small></div></div>
     <div class="story-section-title"><span>选择一段经历</span><small>{{String(cases.length).padStart(2,'0')}} STORY</small></div>
     <article v-for="(item,i) in cases" :key="item.id" class="featured-story" :class="{'text-story':item.id !== 'extra-700'}">
       <div v-if="item.id === 'extra-700'" class="cover-scene"><CourtyardArt/></div>
