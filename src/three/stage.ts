@@ -4,7 +4,7 @@ import config from '../config/scene3d.json'
 
 export type StageState = { speaker: string; received: boolean; showHandset: boolean; packed: boolean; paused: boolean; phoneOpen: boolean; exploring: boolean; canLeave:boolean }
 export type StageMode = 'room' | 'courtyard'
-export type StageReport = { holder: 'seller' | 'friend' | 'moving'; handset: boolean; frames: number; sellerX: number; friendX: number; playerX:number; playerZ:number; moving:boolean; nearDesk:boolean; nearDoor:boolean; nearFriend:boolean }
+export type StageReport = { holder: 'seller' | 'friend' | 'moving'; handset: boolean; frames: number; sellerX: number; friendX: number; friendVisible:boolean; yaw:number; pitch:number; cameraX:number; cameraY:number; cameraZ:number; lookLocked:boolean; dragOnly:boolean; playerX:number; playerZ:number; moving:boolean; nearDesk:boolean; nearDoor:boolean; nearFriend:boolean }
 type Person = { root:T.Group; head:T.Group; left:T.Group; right:T.Group; leftHand:T.Group; rightHand:T.Group; legs:T.Group[] }
 
 // All geometry and textures are generated here. Neither scene loads external assets.
@@ -18,18 +18,14 @@ export function createStage(canvas:HTMLCanvasElement, mode:StageMode, initial:St
   renderer.toneMappingExposure=1.2
   const scene = new T.Scene()
   scene.background=new T.Color(mode==='room' ? '#d0d4c5' : '#ccd6c4')
-  const camera = new T.PerspectiveCamera(config.cameraFieldOfView,1,.1,50)
+  const camera = new T.PerspectiveCamera(config.firstPerson.fieldOfView,1,.1,50)
   const settings=config[mode]
-  const target=new T.Vector3(...settings.target as [number,number,number])
-  const baseCamera=new T.Vector3(...settings.camera as [number,number,number])
-  const direction=baseCamera.clone().sub(target).normalize()
   let state={...initial}, disposed=false, frame=0, raf=0, last=0, elapsed=0, handover=-1
   let holder:StageReport['holder']=initial.received?'friend':'seller'
   const keys=new Set<string>()
-  let yaw=0, moving=false
-  let drag=0, downX=0, startDrag=0, downY=0, dragging=false
+  let yaw=0, pitch=config.firstPerson.roomPitch, moving=false, dragOnly=false
+  let downX=0, startYaw=0, downY=0, startPitch=0, dragging=false
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const cameraBlockers:T.Object3D[]=[]
   const resources=new Set<T.BufferGeometry | T.Material | T.Texture>()
   const mats=new Map<string,T.MeshStandardMaterial>()
   const mat=(color:string, roughness=.8)=>{
@@ -126,7 +122,7 @@ export function createStage(canvas:HTMLCanvasElement, mode:StageMode, initial:St
   floor.castShadow=false
   if(mode==='courtyard'){
     // Apartment entrance, with depth, door recess and a paved approach.
-    cameraBlockers.push(box(scene,'#d2c3a0',9,5,.4,0,2.5,-2.15))
+    box(scene,'#d2c3a0',9,5,.4,0,2.5,-2.15)
     box(scene,'#6f8276',2.85,2.9,.25,0,1.45,-1.85)
     for(const x of [-.68,.68]){
       box(scene,'#304c45',1.32,2.72,.10,x,1.39,-1.66)
@@ -159,14 +155,34 @@ export function createStage(canvas:HTMLCanvasElement, mode:StageMode, initial:St
     line(bike,'#57766b',[[-.48,.36,0],[-.19,.8,0],[.11,.36,0],[-.48,.36,0]],.021)
     line(bike,'#57766b',[[-.19,.8,0],[.30,.8,0],[.11,.36,0]],.021);line(bike,'#57766b',[[.48,.36,0],[.28,.96,0],[.42,1.02,0]],.02)
     box(bike,'#3d453a',.22,.045,.12,-.19,.85,0,.01)
+    box(scene,'#aeb59e',12,.08,8,0,-.10,6)
+    box(scene,'#8c9d80',9,.75,.40,0,.32,5.4)
+    box(scene,'#c7c7b1',12,6,.5,0,3.0,9)
+    for(const x of [-4.5,-2.25,0,2.25,4.5])for(const y of [1.2,2.8,4.4]){
+      box(scene,'#e5dec7',.98,.98,.05,x,y,8.72)
+      box(scene,'#829b91',.8,.8,.03,x,y,8.68)
+    }
+    for(const x of [-4.5,4.5])for(const z of [1.0,2.8,4.3])ball(scene,'#829876',x,.4,z,.55,.48,.65)
     seller=person(-1.02,.24,.36,true);friend=person(1.02,.02,-.4,false)
     player=seller
     bag=parcel(initial.received?friend.rightHand:seller.leftHand)
     heldPhone=phone(seller.rightHand);heldPhone.position.set(0,-.03,.045)
   }else{
     // A cutaway room keeps the desktop and the route to the door visible.
-    cameraBlockers.push(box(scene,'#e2dec9',7,3.6,.16,0,1.8,-2.35))
-    cameraBlockers.push(box(scene,'#9aa995',.16,3.6,5.6,-3.5,1.8,.35))
+    box(scene,'#e2dec9',7,3.6,.16,0,1.8,-2.35)
+    box(scene,'#9aa995',.16,3.6,6.5,-3.5,1.8,.8)
+    box(scene,'#d2d3be',.16,3.6,6.5,3.5,1.8,.8)
+    box(scene,'#ddd7bf',7,3.6,.16,0,1.8,4.05)
+    box(scene,'#e9e5d6',7,.10,6.5,0,3.65,.8)
+    cylinder(scene,'#f0e7ce',.26,.30,.08,0,3.5,.5)
+    const ceilingLight=new T.PointLight('#fff2d4',15,8,2);ceilingLight.position.set(0,3.2,.5);scene.add(ceilingLight)
+    box(scene,'#708675',.85,.42,1.65,2.75,.30,1.75,.07)
+    box(scene,'#647b69',.16,.80,1.72,3.08,.55,1.75,.06)
+    for(const z of [1.25,2.25])box(scene,'#9ca78a',.65,.13,.72,2.65,.58,z,.055)
+    box(scene,'#8a785e',.95,.30,.35,-2.45,.16,3.5)
+    box(scene,'#b7a180',1.25,.84,.06,.2,2.25,3.93)
+    box(scene,'#95aa96',1.08,.68,.015,.2,2.25,3.89)
+    ball(scene,'#decba0',.40,2.38,3.87,.17,.17,.01)
     box(scene,'#7a8875',7,.12,.07,0,.06,-2.22)
     for(let i=0;i<20;i++)box(scene,'#a79173',.008,.004,10,-5+i*.5,-.009,0)
     box(scene,'#d8c8a5',3.7,.018,2.6,0,.004,.4,.02)
@@ -232,9 +248,10 @@ export function createStage(canvas:HTMLCanvasElement, mode:StageMode, initial:St
     const lerp=(a:number,b:number)=>T.MathUtils.damp(a,b,9,Math.min(dt,.1))
     const transferring=handover>=0
     if(!state.exploring){
-      seller.root.position.x=lerp(seller.root.position.x,transferring?-.48:state.received?-.8:-1.02)
-      friend.root.position.x=lerp(friend.root.position.x,transferring?.48:state.received?.8:1.02)
+      seller.root.position.x=-1.02
+      friend.root.position.x=lerp(friend.root.position.x,transferring?.65:state.received?.85:1.02)
     }
+    friend.root.rotation.y=Math.atan2(seller.root.position.x-friend.root.position.x,seller.root.position.z-friend.root.position.z)
     for(const [p,isSeller] of [[seller,true],[friend,false]] as const){
       const talking=state.speaker===(isSeller?'self':'light')
       p.root.position.y=reduced.matches?0:Math.sin(elapsed*1.6+(isSeller?0:1))*.007
@@ -271,7 +288,7 @@ export function createStage(canvas:HTMLCanvasElement, mode:StageMode, initial:St
     }
   }
   const obstacles=mode==='room'
-    ? [[-1.48,1.48,-1.05,.61],[-.22,.73,.55,1.62],[1.85,3.25,-2.4,-1.55],[-3.1,-2.25,-1.1,-.25]]
+    ? [[-1.48,1.48,-1.05,.61],[-.22,.73,.55,1.62],[1.85,3.25,-2.4,-1.55],[-3.1,-2.25,-1.1,-.25],[2.12,3.35,.72,2.82],[-3.05,-1.85,3.1,3.7]]
     : [[.62,1.42,-.38,.42],[-3.55,-2.0,-1.1,-.15],[2.05,2.85,-1.2,-.4]]
   function canStand(x:number,z:number){
     const [left,right,back,front]=settings.walkBounds
@@ -289,51 +306,62 @@ export function createStage(canvas:HTMLCanvasElement, mode:StageMode, initial:St
       const pos=player.root.position
       if(canStand(pos.x+dx,pos.z))pos.x+=dx
       if(canStand(pos.x,pos.z+dz))pos.z+=dz
-      player.root.rotation.y=Math.atan2(dx,dz)
+      player.root.rotation.y=yaw+Math.PI
     }
   }
   function view(){
-    if(!player || !state.exploring)return
-    const pos=player.root.position
-    const focus=new T.Vector3(pos.x,1.05,pos.z)
-    camera.fov=52
-    camera.position.set(pos.x+Math.sin(yaw)*config.cameraFollowDistance,3.1,pos.z+Math.cos(yaw)*config.cameraFollowDistance)
-    // Shorten the follow camera at walls so it cannot look through the building.
-    scene.updateMatrixWorld(true)
-    const delta=camera.position.clone().sub(focus)
-    const ray=new T.Raycaster(focus,delta.clone().normalize(),.1,delta.length())
-    const hit=ray.intersectObjects(cameraBlockers,false)[0]
-    if(hit)camera.position.copy(focus).add(delta.normalize().multiplyScalar(Math.max(.65,hit.distance-.20)))
-    camera.lookAt(focus);camera.updateProjectionMatrix()
+    if(!player)return
+    // The lens sits at the player's eye position; never orbit behind the avatar.
+    player.head.visible=false
+    player.root.rotation.y=yaw+Math.PI
+    camera.position.set(player.root.position.x,config.firstPerson.eyeHeight,player.root.position.z)
+    camera.rotation.set(pitch,yaw,0,'YXZ')
+    camera.updateProjectionMatrix()
   }
+  function centerLook(){
+    if(mode==='courtyard'&&player&&friend){
+      const delta=friend.root.position.clone().sub(player.root.position)
+      yaw=Math.atan2(-delta.x,-delta.z);pitch=config.firstPerson.courtyardPitch
+    }else{yaw=0;pitch=config.firstPerson.roomPitch}
+    view()
+  }
+  function releaseLook(){
+    keys.clear();dragging=false
+    if(document.pointerLockElement===canvas)document.exitPointerLock()
+  }
+  function interact(action:()=>void){releaseLook();action()}
   function setDirection(key:string,pressed:boolean){if(pressed)keys.add(key);else keys.delete(key)}
   function keyDown(event:KeyboardEvent){
-    if(state.phoneOpen||state.paused||!state.exploring||document.activeElement?.matches('input,textarea,select'))return
+    if(state.phoneOpen||state.paused||document.activeElement?.matches('input,textarea,select'))return
     const key=event.key.toLowerCase()
     if(key.startsWith('arrow')&&document.activeElement?.tagName==='BUTTON')return
-    if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){event.preventDefault();keys.add(key)}
+    if(state.exploring&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){event.preventDefault();keys.add(key)}
+    if(key==='r'){centerLook();return}
+    if(key==='escape'){releaseLook();return}
     if(key==='e'&&player){
-      if(mode==='room'&&state.canLeave&&Math.hypot(player.root.position.x-.7,player.root.position.z+1.8)<1.0)leaveRoom()
-      else if(mode==='room'&&Math.hypot(player.root.position.x-.47,player.root.position.z-.8)<1.9)pickPhone()
-      else if(mode==='courtyard'&&friend&&player.root.position.distanceTo(friend.root.position)<2)talk()
+      if(mode==='room'&&state.canLeave&&Math.hypot(player.root.position.x-.7,player.root.position.z+1.8)<1.0)interact(leaveRoom)
+      else if(mode==='room'&&Math.hypot(player.root.position.x-.47,player.root.position.z-.8)<1.9)interact(pickPhone)
+      else if(mode==='courtyard'&&friend&&player.root.position.distanceTo(friend.root.position)<2&&state.exploring)interact(talk)
     }
   }
   function keyUp(event:KeyboardEvent){keys.delete(event.key.toLowerCase())}
   function clearKeys(){keys.clear();dragging=false}
-  function project(p:T.Object3D){const v=p.getWorldPosition(new T.Vector3()).project(camera);return (v.x+1)*50}
+  function projectFriend(){
+    if(!friend)return {x:50,visible:false}
+    const point=friend.root.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,1.1,0)).project(camera)
+    return {x:(point.x+1)*50,visible:point.z>-1&&point.z<1&&Math.abs(point.x)<1&&Math.abs(point.y)<1}
+  }
   function draw(){
     scene.updateMatrixWorld(true)
     renderer.render(scene,camera);frame++
-    report({holder,handset:Boolean(heldPhone?.visible),frames:frame,sellerX:seller?project(seller.root):31.5,friendX:friend?project(friend.root):68.5,playerX:player?.root.position.x??0,playerZ:player?.root.position.z??0,moving,nearDesk:!!player&&Math.hypot(player.root.position.x-.47,player.root.position.z-.8)<1.9,nearDoor:!!player&&Math.hypot(player.root.position.x-.7,player.root.position.z+1.8)<1.0,nearFriend:!!player&&!!friend&&player.root.position.distanceTo(friend.root.position)<2.0})
+    const friendScreen=projectFriend()
+    report({holder,handset:Boolean(heldPhone?.visible),frames:frame,sellerX:31.5,friendX:friendScreen.x,friendVisible:friendScreen.visible,yaw,pitch,cameraX:camera.position.x,cameraY:camera.position.y,cameraZ:camera.position.z,lookLocked:document.pointerLockElement===canvas,dragOnly,playerX:player?.root.position.x??0,playerZ:player?.root.position.z??0,moving,nearDesk:!!player&&Math.hypot(player.root.position.x-.47,player.root.position.z-.8)<1.9,nearDoor:!!player&&Math.hypot(player.root.position.x-.7,player.root.position.z+1.8)<1.0,nearFriend:!!player&&!!friend&&player.root.position.distanceTo(friend.root.position)<2.0})
   }
   function resize(){
     if(disposed)return
     const {width,height}=canvas.getBoundingClientRect();if(!width||!height)return
-    camera.aspect=width/height;camera.fov=config.cameraFieldOfView
-    // Fit both actors in portrait as well as wide screens without cropping them.
-    const fit=mode==='courtyard'?Math.max(settings.minDistance,3.1/(2*Math.tan(T.MathUtils.degToRad(config.cameraFieldOfView/2))*camera.aspect)):Math.max(settings.minDistance,5.5/(2*Math.tan(T.MathUtils.degToRad(config.cameraFieldOfView/2))*camera.aspect))
-    const offset=direction.clone().applyAxisAngle(new T.Vector3(0,1,0),drag).multiplyScalar(fit)
-    camera.position.copy(target).add(offset);camera.lookAt(target);camera.updateProjectionMatrix();renderer.setSize(width,height,false)
+    camera.aspect=width/height;camera.fov=config.firstPerson.fieldOfView
+    camera.updateProjectionMatrix();renderer.setSize(width,height,false)
     pose(0);view();draw()
   }
   function tick(now:number){
@@ -353,34 +381,68 @@ export function createStage(canvas:HTMLCanvasElement, mode:StageMode, initial:St
     const changed=state.exploring!==next.exploring
     state={...next}
     if(changed&&!state.exploring&&mode==='courtyard'&&seller){
-      seller.root.position.set(-1.02,0,.24);seller.root.rotation.y=.36
+      seller.root.position.set(-1.02,0,.24);centerLook()
       seller.legs.forEach(l=>l.rotation.x=0);seller.left.rotation.x=0;seller.right.rotation.x=0;moving=false
     }
-    if(state.phoneOpen||state.paused||changed)clearKeys()
+    if(state.phoneOpen||state.paused||changed)releaseLook()
     pose(reduced.matches?1:0);resize()
   }
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(canvas)
   function lost(event:Event){event.preventDefault();failed();dispose()}
-  function pointerDown(e:PointerEvent){if(state.phoneOpen)return;downX=e.clientX;downY=e.clientY;startDrag=state.exploring?yaw:drag;dragging=true;canvas.setPointerCapture(e.pointerId)}
-  function pointerMove(e:PointerEvent){if(!dragging)return;if(state.exploring)yaw=startDrag+(downX-e.clientX)*.006;else drag=T.MathUtils.clamp(startDrag+(downX-e.clientX)*.0012,-.17,.17);resize()}
+  function canLook(){return !disposed&&!state.phoneOpen&&!state.paused}
+  function look(dx:number,dy:number,sensitivity:number){
+    yaw-=dx*sensitivity
+    pitch=T.MathUtils.clamp(pitch-dy*sensitivity,-config.firstPerson.maxPitch,config.firstPerson.maxPitch)
+    view();draw()
+  }
+  function lockChanged(){
+    if(disposed)return
+    if(document.pointerLockElement===canvas&&(state.phoneOpen||state.paused||document.hidden)){releaseLook();return}
+    clearKeys();draw()
+  }
+  function lockError(){if(disposed)return;dragOnly=true;draw()}
+  function mouseLook(e:MouseEvent){
+    if(document.pointerLockElement===canvas&&canLook())look(e.movementX,e.movementY,config.firstPerson.mouseSensitivity)
+  }
+  function pointerDown(e:PointerEvent){
+    if(!canLook()||e.button!==0)return
+    canvas.focus({preventScroll:true})
+    downX=e.clientX;downY=e.clientY;startYaw=yaw;startPitch=pitch;dragging=true
+    // Mouse input is unbounded after a user click; touch/unsupported browsers drag.
+    if(e.pointerType==='mouse'&&canvas.requestPointerLock&&!dragOnly){
+      if(document.pointerLockElement===canvas)return
+      try {const pending=canvas.requestPointerLock();pending?.catch(lockError)}catch{lockError()}
+    }else if(e.pointerType==='mouse')dragOnly=true
+    if(document.pointerLockElement!==canvas)canvas.setPointerCapture(e.pointerId)
+  }
+  function pointerMove(e:PointerEvent){
+    if(!dragging||!canLook()||document.pointerLockElement===canvas)return
+    yaw=startYaw+(downX-e.clientX)*config.firstPerson.dragSensitivity
+    pitch=T.MathUtils.clamp(startPitch+(downY-e.clientY)*config.firstPerson.dragSensitivity,-config.firstPerson.maxPitch,config.firstPerson.maxPitch)
+    view();draw()
+  }
   function pointerUp(e:PointerEvent){
-    if(!dragging)return;dragging=false
     if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)
-    if(mode==='room'&&!state.phoneOpen&&Math.hypot(e.clientX-downX,e.clientY-downY)<8&&deskPhone){
+    const wasDragging=dragging;dragging=false
+    if(!wasDragging||document.pointerLockElement===canvas||!canLook())return
+    if(mode==='room'&&Math.hypot(e.clientX-downX,e.clientY-downY)<8&&deskPhone){
       const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster()
       ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera)
-      if(ray.intersectObject(deskPhone,true).length)pickPhone()
+      if(ray.intersectObject(deskPhone,true).length)interact(pickPhone)
     }
   }
+  function visibilityChanged(){if(document.hidden)releaseLook()}
   function dispose(){
-    if(disposed)return;disposed=true;cancelAnimationFrame(raf);resizeObserver.disconnect()
+    if(disposed)return;releaseLook();disposed=true;cancelAnimationFrame(raf);resizeObserver.disconnect()
     canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerUp)
     for(const resource of resources)resource.dispose()
-    window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',clearKeys)
+    window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',releaseLook)
+    document.removeEventListener('mousemove',mouseLook);document.removeEventListener('pointerlockchange',lockChanged);document.removeEventListener('pointerlockerror',lockError);document.removeEventListener('visibilitychange',visibilityChanged)
     renderer.dispose();renderer.forceContextLoss();scene.clear()
   }
   canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp)
-  window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',clearKeys)
-  pose(1);resize();raf=requestAnimationFrame(tick)
-  return {update,dispose,setDirection}
+  window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',releaseLook)
+  document.addEventListener('mousemove',mouseLook);document.addEventListener('pointerlockchange',lockChanged);document.addEventListener('pointerlockerror',lockError);document.addEventListener('visibilitychange',visibilityChanged)
+  centerLook();pose(1);resize();raf=requestAnimationFrame(tick)
+  return {update,dispose,setDirection,centerLook}
 }

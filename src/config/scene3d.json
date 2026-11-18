@@ -3,19 +3,7 @@
   "framesPerSecond": 30,
   "shadowMapSize": 1024,
   "handoverSeconds": 1.6,
-  "cameraFieldOfView": 38,
   "room": {
-    "camera": [
-      4.6,
-      3.7,
-      6.3
-    ],
-    "target": [
-      0,
-      1.0,
-      0
-    ],
-    "minDistance": 5.9,
     "walkBounds": [
       -3.05,
       3.05,
@@ -24,17 +12,6 @@
     ]
   },
   "courtyard": {
-    "camera": [
-      0.5,
-      2.5,
-      6.0
-    ],
-    "target": [
-      0,
-      1.05,
-      0
-    ],
-    "minDistance": 5.2,
     "walkBounds": [
       -3.9,
       3.9,
@@ -43,5 +20,13 @@
     ]
   },
   "walkSpeed": 1.65,
-  "cameraFollowDistance": 3.9
+  "firstPerson": {
+    "eyeHeight": 1.63,
+    "fieldOfView": 65,
+    "mouseSensitivity": 0.0025,
+    "dragSensitivity": 0.005,
+    "maxPitch": 1.25,
+    "roomPitch": -0.18,
+    "courtyardPitch": -0.17
+  }
 }
