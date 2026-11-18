@@ -1,0 +1,47 @@
+{
+  "maxPixelRatio": 1.5,
+  "framesPerSecond": 30,
+  "shadowMapSize": 1024,
+  "handoverSeconds": 1.6,
+  "cameraFieldOfView": 38,
+  "room": {
+    "camera": [
+      4.6,
+      3.7,
+      6.3
+    ],
+    "target": [
+      0,
+      1.0,
+      0
+    ],
+    "minDistance": 5.9,
+    "walkBounds": [
+      -3.05,
+      3.05,
+      -1.8,
+      3.7
+    ]
+  },
+  "courtyard": {
+    "camera": [
+      0.5,
+      2.5,
+      6.0
+    ],
+    "target": [
+      0,
+      1.05,
+      0
+    ],
+    "minDistance": 5.2,
+    "walkBounds": [
+      -3.9,
+      3.9,
+      -0.95,
+      4.4
+    ]
+  },
+  "walkSpeed": 1.65,
+  "cameraFollowDistance": 3.9
+}

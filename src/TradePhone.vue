@@ -2,12 +2,17 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { ArrowLeft, ChevronRight, ClipboardList, CreditCard, Landmark, MapPin, MessageCircle, ShoppingBag, X } from 'lucide-vue-next'
 import PhoneFrame from './PhoneFrame.vue'
+import SceneStage from './SceneStage.vue'
 import type { OpenedTool, Session } from './types'
 
 type Pane = 'home' | 'thread' | 'market' | 'bank' | 'detail'
-const props = defineProps<{session:Session; tool:OpenedTool|null; busy:boolean; error:string; field:boolean; noticeDismissed:boolean}>()
+const props = defineProps<{session:Session; paused:boolean; tool:OpenedTool|null; busy:boolean; error:string; field:boolean; noticeDismissed:boolean}>()
 const emit = defineEmits<{action:[id:string]; homeScene:[]; pause:[]; 'close-tool':[]; 'dismiss-notice':[]}>()
 const outsideReply = computed(()=>props.session.scene.chapter.startsWith('一楼'))
+const inRoom = computed(()=>!outsideReply.value && !props.field)
+const phoneOpen = ref(!inRoom.value)
+const packed = computed(()=>props.session.phase==='friend_enroute' || Boolean(bankNotice.value))
+const downstairs = computed(()=>props.session.actions.find(a=>['door','go_check','go_unpaid'].includes(a.id)))
 const pane = ref<Pane>(outsideReply.value && !props.field ? 'thread' : 'home')
 const previous = ref<Pane>('home')
 const requested = ref('')
@@ -41,12 +46,17 @@ watch([pane,()=>messages.value.length,showBankNotice],async ()=>{
 },{immediate:true})
 </script>
 <template>
-  <div class="world trade-world">
-    <div class="world-grain"></div><div class="window-light"></div><div class="desk-edge"></div>
-    <header class="world-nav"><button @click="emit('pause')"><ArrowLeft :size="17"/>暂停</button><span>{{session.scene.day}} · {{outsideReply || field?'单元门口':'家中'}}</span><button v-if="field" @click="emit('homeScene')">收起手机</button><span v-else class="simulation-label">情境演练</span></header>
-    <aside class="world-caption"><span class="scene-index">{{session.scene.clock}} · {{outsideReply || field?'单元门口':'家中'}}</span><h1>{{session.title}}</h1><p>{{outsideReply || field?'纸袋还在手里。':'把旧手机卖出去。'}}</p><span class="caption-line"></span><small>{{outsideReply || field?'取手机的人还在台阶旁等你。':'手机、原盒、充电线都在桌上。'}}</small></aside>
-    <div v-if="!outsideReply && !field" class="desk-props" aria-hidden="true"><div class="notebook"><span>{{session.scene.day}}</span><p>闲置手机 · 原盒和线</p><i></i><i></i><i></i></div></div>
-    <PhoneFrame :clock="session.scene.clock" :wallpaper="pane==='home'" :error="error" @home="go('home')">
+  <div class="world trade-world" :class="{'room-world':inRoom,'room-overview':inRoom&&!phoneOpen}">
+    <div v-if="inRoom" class="room-stage-wrap"><SceneStage mode="room" exploring :can-leave="Boolean(downstairs)" @door="downstairs && emit('action',downstairs.id)" :packed="packed" :paused="paused || busy" :phone-open="phoneOpen" @pick-phone="phoneOpen=true"/></div>
+    <template v-else><div class="world-grain"></div><div class="window-light"></div><div class="desk-edge"></div></template>
+    <header class="world-nav"><button @click="emit('pause')"><ArrowLeft :size="17"/>暂停</button><span>{{session.scene.day}} · {{outsideReply || field?'单元门口':'家中'}}</span><button v-if="field" @click="emit('homeScene')">收起手机</button><button v-else-if="inRoom&&phoneOpen" @click="phoneOpen=false">放下手机</button><span v-else class="simulation-label">情境演练</span></header>
+    <aside v-show="!inRoom || !phoneOpen" class="world-caption"><span class="scene-index">{{session.scene.clock}} · {{outsideReply || field?'单元门口':'家中'}}</span><h1>{{session.title}}</h1><p>{{outsideReply || field?'纸袋还在手里。':'把旧手机卖出去。'}}</p><span class="caption-line"></span><small>{{outsideReply || field?'取手机的人还在台阶旁等你。':'手机、原盒、充电线都在桌上。'}}</small></aside>
+    <div v-if="inRoom&&!phoneOpen" class="room-action">
+      <p>{{packed?'纸袋已经装好，看看山禾还有没有留言。':'桌上的手机亮了一下，有人发来了消息。'}}</p>
+      <button @click="phoneOpen=true"><MessageCircle :size="22"/>拿起手机<ChevronRight :size="19"/></button>
+      <button v-if="downstairs" class="leave-room" :disabled="busy" @click="emit('action',downstairs.id)"><MapPin :size="20"/>带上纸袋，下楼</button>
+    </div>
+    <PhoneFrame v-show="!inRoom || phoneOpen" :clock="session.scene.clock" :wallpaper="pane==='home'" :error="error" @home="go('home')">
       <Transition name="notice">
         <aside v-if="showBankNotice && bankNotice" class="ledger-notice" aria-label="银行通知">
           <button class="notice-open" aria-label="收款明细" :disabled="busy" @click="read('bank')">
@@ -101,6 +111,21 @@ watch([pane,()=>messages.value.length,showBankNotice],async ()=>{
   </div>
 </template>
 <style scoped>
+.room-stage-wrap{position:absolute;inset:0;z-index:0}
+.room-world{background:#d4d4bc!important}
+.room-world .world-nav{z-index:35;background:#24372fe8;box-shadow:0 1px 0 #ffffff20}
+.room-world .world-caption{top:90px;left:4%;width:min(330px,40%);z-index:2;color:#284437;background:#fff9e4e8;border:1px solid #e2d7bf;border-radius:16px;padding:18px 22px;transform:none;pointer-events:none}
+.room-world .world-caption .scene-index,.room-world .world-caption p,.room-world .world-caption small{color:#4d6656}
+.trade-world.room-world .world-caption h1{color:#294738;font-size:clamp(24px,2.3vw,32px);letter-spacing:1px;margin:12px 0}
+.room-world .world-caption p{margin-bottom:10px}.room-world .caption-line{display:none}
+.room-action{position:absolute;z-index:3;bottom:28px;right:24px;left:auto;transform:none;width:min(330px,calc(100% - 190px));text-align:center;padding:16px 20px;border-radius:18px;background:#fff9e9ed;box-shadow:0 10px 40px #24372f25;color:#284437}
+.room-action p{margin:0 0 12px;font-size:16px;line-height:1.5}
+.room-action button{display:flex;gap:12px;align-items:center;justify-content:center;background:#345d4d;color:#fff8e9;border:1px solid #345d4d;border-radius:12px;min-height:52px;width:100%;font:inherit;font-size:19px}
+.room-action .leave-room{margin-top:8px;background:#e7d6b6;color:#284437;border-color:#d8c29c}.room-world :deep(.phone-stage){z-index:5;position:relative}
+.room-world:has(.phone-stage:not([style*="display: none"])) .room-stage-wrap{filter:brightness(.65)}
+@media(max-width:790px){.room-overview .world-caption{display:block;top:65px;left:16px;width:calc(100% - 32px);max-width:340px;padding:12px 16px}.room-overview .world-caption h1{font-size:25px;margin:5px 0}.room-overview .world-caption p{display:none}.room-overview .world-caption small{font-size:15px}.room-action{bottom:20px;right:12px;padding:12px;width:min(280px,calc(100% - 160px))}.room-action p{font-size:14px}.room-action button{font-size:16px;gap:5px}}
+@media(max-width:480px){.room-world .world-nav>button{font-size:14px;min-height:32px}.room-world{min-height:100dvh}}
+
 .ledger-notice {
   flex:none; display:flex; align-items:center; margin:2px 9px 6px; border:1px solid #cad9d3;
   border-radius:17px; background:#f0f5f2; color:#233d32; box-shadow:0 3px 10px #162c271b;

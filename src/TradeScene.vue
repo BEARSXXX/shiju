@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { ArrowUpRight, ChevronRight, Hand, List, MapPin, Pause, Smartphone } from 'lucide-vue-next'
 import TradePhone from './TradePhone.vue'
-import CourtyardArt from './CourtyardArt.vue'
+import SceneStage from './SceneStage.vue'
 import type { Session, OpenedTool } from './types'
 
 const props = defineProps<{session:Session; busy:boolean; tool:OpenedTool|null; error:string}>()
@@ -14,6 +14,9 @@ watch(paused, async open=>{
   if(open && !sheet.value?.open) sheet.value?.showModal()
 })
 const pocketOpen = ref(false)
+const roaming = ref(false)
+const canRoam = ref(false)
+function sceneAvailability(enabled:boolean){canRoam.value=enabled;if(!enabled)roaming.value=false}
 const bankNoticeDismissed = ref(false)
 function putAway() {
   pocketOpen.value=false
@@ -33,9 +36,9 @@ const stop = computed(()=>props.session.actions.find(a=>a.id === 'stop'))
 watch(outside, putAway)
 </script>
 <template>
-<TradePhone v-if="!outside || pocketOpen" :session="session" :notice-dismissed="bankNoticeDismissed" @dismiss-notice="bankNoticeDismissed=true" :tool="tool" :field="outside" :busy="busy" :error="error" @pause="paused=true" @action="emit('action',$event)" @home-scene="putAway" @close-tool="emit('close-tool')"/>
-<section v-else class="trade outside">
-  <header class="bar"><span><MapPin :size="18"/> {{session.scene.chapter}}</span><time>{{session.scene.day}} {{session.scene.clock}}</time><button @click="paused=true"><Pause :size="16"/>暂停</button></header>
+<TradePhone v-if="!outside || pocketOpen" :session="session" :paused="paused" :notice-dismissed="bankNoticeDismissed" @dismiss-notice="bankNoticeDismissed=true" :tool="tool" :field="outside" :busy="busy" :error="error" @pause="paused=true" @action="emit('action',$event)" @home-scene="putAway" @close-tool="emit('close-tool')"/>
+<section v-else class="trade outside" :class="{roaming}">
+  <header class="bar"><span><MapPin :size="18"/> {{session.scene.chapter}}</span><time>{{session.scene.day}} {{session.scene.clock}}</time><button v-if="canRoam" class="explore-button" @click="roaming=!roaming">{{roaming?'回到交谈':'四处走走'}}</button><button @click="paused=true"><Pause :size="16"/>暂停</button></header>
   <div class="set">
     <div class="landscape">
       <div class="exchange" aria-live="polite">
@@ -47,8 +50,7 @@ watch(outside, putAway)
       </div>
       <div class="meeting-picture">
         <div class="picture-art">
-          <CourtyardArt :speaker="speech.actor ?? ''" :received="handed" :show-handset="session.scene.show_handset"/>
-          <div class="cast-labels" aria-hidden="true"><span>你 · 卖家</span><span>{{session.actors.light.name}}</span></div>
+          <SceneStage mode="courtyard" @availability="sceneAvailability" :exploring="roaming" @return-talk="roaming=false" :speaker="speech.actor ?? ''" :received="handed" :show-handset="session.scene.show_handset" :paused="paused || busy"/>
         </div>
         <span v-if="handed" class="handset-status" role="status">对方已接过纸袋</span>
       </div>
@@ -78,6 +80,7 @@ watch(outside, putAway)
 </dialog>
 </template>
 <style scoped>
+.roaming .exchange,.roaming .panel{display:none}.roaming .landscape{width:100%;max-width:none}.roaming .handset-status{display:none}.bar .explore-button{margin-left:auto}.bar .explore-button+button{margin-left:0}
 .shown-chat{background:#edf2ed;border:1px solid #c3d1c7;border-radius:14px;padding:14px 16px;max-width:34rem}
 .shown-chat small,.shown-chat dt{color:#4b6357;font-size:1rem}
 .shown-chat h2{font-size:1.2rem;margin:2px 0 10px}
@@ -188,5 +191,12 @@ watch(outside, putAway)
   .handset-status {position:static;transform:none;margin:5px auto 8px}
   .outside .bar{gap:8px;padding:8px 10px;font-size:15px;white-space:nowrap}
   .outside .bar button{width:auto;flex:none;gap:4px;padding:6px 10px}
+}
+@media(max-width:520px){
+  .outside .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:8px 12px}
+  .outside .bar span{min-width:0}.outside .bar time{text-align:right}
+  .outside .bar .explore-button{grid-row:2;grid-column:1;margin:0;justify-self:start}
+  .outside .bar button:last-child{grid-row:2;grid-column:2;margin:0;justify-self:end}
+  .roaming :deep(.courtyard.exploring){height:calc(100dvh - 94px)}
 }
 </style>
