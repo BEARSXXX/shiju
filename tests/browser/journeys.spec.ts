@@ -1,10 +1,24 @@
 import { expect, test, type Page } from '@playwright/test'
 
+const offlineEntry = process.env.SHIJU_OFFLINE_URL
+const entry = offlineEntry || '/'
+const networkAttempts = new WeakMap<Page, string[]>()
+test.beforeEach(async ({ page, context }) => {
+  if (!offlineEntry) return
+  await context.setOffline(true)
+  const attempts: string[] = []
+  networkAttempts.set(page, attempts)
+  page.on('request', request => { if (/^https?:/.test(request.url())) attempts.push(request.url()) })
+})
+test.afterEach(async ({ page }) => {
+  if (offlineEntry) expect(networkAttempts.get(page), 'Standalone file must never request a server').toEqual([])
+})
+
 async function choose(page: Page, ...labels: string[]) {
   for (const name of labels) await page.getByRole('button', {name, exact:true}).click()
 }
 async function start(page: Page) {
-  await page.goto('/')
+  await page.goto(entry)
   await expect(page.getByText('取消之后', {exact:true})).toHaveCount(0)
   await choose(page,'进入这段经历','我已了解，进入情境','打开买家留言')
 }
@@ -222,9 +236,10 @@ test('交接前仍能从口袋里的手机问买家，暂停后已入账的款�
 
 for (const loseSession of [false, true]) {
 test('认机后回平台核对订单 · '+(loseSession?'服务端会话丢失':'正常会话'),async ({page})=>{
-  const creation=page.waitForResponse(r=>r.url().endsWith('/api/sessions') && r.request().method()==='POST')
+  test.skip(Boolean(offlineEntry && loseSession), 'Offline mode has no server session to lose')
+  const creation=!offlineEntry ? page.waitForResponse(r=>r.url().endsWith('/api/sessions') && r.request().method()==='POST') : null
   await start(page)
-  const initial=await (await creation).json()
+  const initial=creation ? await (await creation).json() : null
   await expect(page.getByRole('log')).toContainText('是反光还是划痕')
   await expect(page.getByRole('button',{name:'今天没时间，明天吧。',exact:true})).toHaveCount(0)
   await page.locator('.item-strip').click()
@@ -250,6 +265,7 @@ test('改约本人面交，自提前结束',async ({page})=>{
 })
 
 test('新版本不再匹配时，离开失效现场并可重新开始',async ({page})=>{
+  test.skip(Boolean(offlineEntry), 'Requires a server version change')
   const creation=page.waitForResponse(r=>r.url().endsWith('/api/sessions') && r.request().method()==='POST')
   await downstairs(page)
   const initial=await (await creation).json()
@@ -357,7 +373,7 @@ test('没展示手机也能核对付款，改约会收到不同答复',async ({p
 })
 
 test('总分取案例最高分，不因重玩或未评分叠加，刷新后清空',async ({page})=>{
-  await page.goto('/')
+  await page.goto(entry)
   await expect(page.locator('.total-score-value')).toHaveText('0 分')
   await expect(page.locator('.earned-title strong')).toHaveText('等待点亮')
   await start(page)
@@ -405,6 +421,7 @@ test('未付款便交机的失败页只列对应疑点，手机尺寸可阅读',
 })
 
 test('多个案例分别计最高分，称号按平均分而非总分（隔离接口样例）',async ({page})=>{
+  test.skip(Boolean(offlineEntry), 'Synthetic HTTP fixture is covered by server tests')
   // Only the browser sees a second case and controlled results; no new case is published.
   const attemptedCases = new Map<string,string>()
   let awarded = 60
@@ -423,7 +440,7 @@ test('多个案例分别计最高分，称号按平均分而非总分（隔离�
     const response=await route.fetch(), data=await response.json()
     await route.fulfill({response,json:{...data,result:{...data.result,case_id:attemptedCases.get(data.id),score:awarded,verdict:'success'}}})
   })
-  await page.goto('/')
+  await page.goto(entry)
   for (const [title,score,total,count,rank] of [
     ['五点，楼下见',60,60,1,'冷静行家'],
     ['第二段测试经历',100,160,2,'识局高手'],

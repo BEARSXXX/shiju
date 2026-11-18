@@ -24,3 +24,7 @@ qa/*.json
 qa/*.sqlite3*
 qa/browser-results/
 *.log
+
+dist-offline/
+qa/offline-browser-results/
+qa/standalone-isolation/

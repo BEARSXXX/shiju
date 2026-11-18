@@ -5,6 +5,7 @@ import HomeScreen from './HomeScreen.vue'
 import ScoreSummary from './ScoreSummary.vue'
 import TradeScene from './TradeScene.vue'
 import ImmersiveScene from './ImmersiveScene.vue'
+import { api, HttpError, discardSession } from '@runtime'
 import type { CaseInfo, OpenedTool, Session, TrainingResult } from './types'
 type View = 'home' | 'play' | 'result'
 const view = ref<View>('home'), cases = ref<CaseInfo[]>([]), current = ref<Session|null>(null)
@@ -17,25 +18,10 @@ let previousFocus: HTMLElement|null = null
 let attemptId = ''
 type Step = {action_id:string; text:string}
 const steps: Step[] = []
-class HttpError extends Error {
-  constructor(readonly status:number, message:string) { super(message) }
-}
 function missingSession(e:unknown) { return e instanceof HttpError && e.status===404 }
-async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const controller = new AbortController(), timer = window.setTimeout(() => controller.abort(), 20000)
-  try {
-    const response = await fetch('/api' + path, {method, headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined, signal: controller.signal})
-    const data = await response.json()
-    if (!response.ok) throw new HttpError(response.status, typeof data.detail === 'string' ? data.detail : '请求未能完成，请重试。')
-    return data as T
-  } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') throw new Error('请求超时，请再试一次。')
-    throw e
-  } finally { clearTimeout(timer) }
-}
 
 function discard() {
-  if (attemptId) void fetch('/api/sessions/' + attemptId, {method:'DELETE',keepalive:true}).catch(() => {})
+  if (attemptId) void discardSession(attemptId)
   attemptId = ''
   steps.length = 0
   current.value = null
@@ -104,7 +90,7 @@ async function recover(previous:Session):Promise<Session|null> {
     adopted=true
     return restored
   } finally {
-    if (!adopted) void fetch('/api/sessions/'+restored.id,{method:'DELETE'}).catch(()=>{})
+    if (!adopted) void discardSession(restored.id)
   }
 }
 async function submit(actionId: string, text = '') {
