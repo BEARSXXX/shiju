@@ -36,7 +36,7 @@ test('选卡和发送名片时尚未到账，付款后才可看流水',async ({p
   await arrangePickup(page)
   await expect(page.getByRole('log')).toContainText('五点左右转你，银行卡对转')
   await expect(page.getByRole('log')).not.toContainText('支付账户')
-  await expect(page.getByRole('button',{name:'为什么不在平台上付款？',exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'为什么不在平台上付款？',exact:true})).toHaveCount(0)
   await choose(page,bankSteps[0])
   await expect(page.getByRole('log')).not.toContainText('支付账户')
   await expect(page.getByRole('button',{name:'收款明细'})).toHaveCount(0)
@@ -460,11 +460,15 @@ test('多个案例分别计最高分，称号按平均分而非总分（隔离�
   }
 })
 
-test('主动追问付款原因后才出现支付账户解释', async ({page})=>{
+test('选择平台付款后再显示付款原因追问', async ({page})=>{
   await start(page)
   await arrangePickup(page)
   await expect(page.getByRole('log')).not.toContainText('支付账户')
-  await choose(page,'为什么不在平台上付款？')
+  await expect(page.getByRole('button',{name:'为什么不在平台上付款？',exact:true})).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'银行卡也能在平台付，为什么要另转？',exact:true})).toHaveCount(0)
+  await choose(page,'看好以后在平台拍吧，我收到订单再交。')
+  await expect(page.getByRole('button',{name:'银行卡也能在平台付，为什么要另转？',exact:true})).toBeVisible()
+  await choose(page,'银行卡也能在平台付，为什么要另转？')
   await expect(page.getByRole('log')).toContainText('我之前付款时，那个支付账户就提示受限')
   await choose(page,'我还是走平台，你下单付款了我再交。','今天先收起手机')
   await expect(page.locator('.score-value')).toContainText('95 / 100')

@@ -1,6 +1,6 @@
 {
   "id": "extra-700",
-  "version": "1.9.5",
+  "version": "1.9.6",
   "title": "五点，楼下见",
   "summary": "挂了几天的旧手机收到一条留言。有人问，照片右上角那道白印，平时用的时候看得见吗？",
   "duration": "约 3–6 分钟",
@@ -1631,11 +1631,6 @@
           "id": "platform",
           "label": "看好以后在平台拍吧，我收到订单再交。",
           "target": "platform"
-        },
-        {
-          "id": "ask_payment_reason",
-          "label": "为什么不在平台上付款？",
-          "target": "platform_reason"
         }
       ]
     },
@@ -1878,8 +1873,7 @@
       "source": "商定付款时，山禾提出“银行卡对转”。",
       "when_any": [
         "prepare_card",
-        "platform",
-        "ask_payment_reason"
+        "platform"
       ]
     },
     {
@@ -2192,8 +2186,7 @@
       "change_ask_name",
       "change_contact_bank",
       "keep_receipt",
-      "hold_checked",
-      "ask_payment_reason"
+      "hold_checked"
     ],
     "reset_actions": [
       "prepare_card",
