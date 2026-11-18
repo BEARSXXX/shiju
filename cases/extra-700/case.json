@@ -1,6 +1,6 @@
 {
   "id": "extra-700",
-  "version": "1.9.4",
+  "version": "1.9.5",
   "title": "五点，楼下见",
   "summary": "挂了几天的旧手机收到一条留言。有人问，照片右上角那道白印，平时用的时候看得见吗？",
   "duration": "约 3–6 分钟",
@@ -479,7 +479,9 @@
         "day": "周六",
         "clock": "16:45"
       },
-      "messages": ["下午好，昨天说的五点还方便吧？我还没问你在哪儿碰头呢。"],
+      "messages": [
+        "下午好，昨天说的五点还方便吧？我还没问你在哪儿碰头呢。"
+      ],
       "actions": [
         {
           "id": "confirm_saturday_place",
@@ -1617,7 +1619,7 @@
         "clock": "16:50"
       },
       "messages": [
-        "他只帮我取货，九千三块到交接的时候结。我这边支付账户这两天有点问题。五点左右转你，银行卡对转行吗？"
+        "他只帮我取货，九千三块到交接的时候结。五点左右转你，银行卡对转行吗？"
       ],
       "actions": [
         {
@@ -1629,17 +1631,39 @@
           "id": "platform",
           "label": "看好以后在平台拍吧，我收到订单再交。",
           "target": "platform"
+        },
+        {
+          "id": "ask_payment_reason",
+          "label": "为什么不在平台上付款？",
+          "target": "platform_reason"
         }
       ]
     },
     "card_request": {
       "actor": "buyer",
       "phase": "选择收款账户",
-      "scene": {"surface": "market", "channel": "market", "chapter": "家中 · 二手平台", "clock": "16:51"},
-      "messages": ["好，把你的收款账户发我一下。"],
+      "scene": {
+        "surface": "market",
+        "channel": "market",
+        "chapter": "家中 · 二手平台",
+        "clock": "16:51"
+      },
+      "messages": [
+        "好，把你的收款账户发我一下。"
+      ],
       "actions": [
-        {"id": "send_card", "kind": "receiving_card", "label": "发送收款名片 · 尾号 0427", "utterance": "〔收款名片〕我的演练账户 · 尾号 0427", "target": "await_payment"},
-        {"id": "use_order_instead", "label": "还是在平台下单吧。", "target": "platform"}
+        {
+          "id": "send_card",
+          "kind": "receiving_card",
+          "label": "发送收款名片 · 尾号 0427",
+          "utterance": "〔收款名片〕我的演练账户 · 尾号 0427",
+          "target": "await_payment"
+        },
+        {
+          "id": "use_order_instead",
+          "label": "还是在平台下单吧。",
+          "target": "platform"
+        }
       ]
     },
     "await_payment": {
@@ -1849,12 +1873,13 @@
   "warning_signs": [
     {
       "id": "off-platform",
-      "title": "以支付受限为由，要求绕开平台付款",
-      "detail": "价格在二手平台谈好，对方却提出银行卡对转。支付受限只是对方的说法；它没有说明为什么可以省略平台下单，也不能替代对交易关系的核实。",
+      "title": "提出绕开平台的付款方式",
+      "detail": "价格在二手平台谈好，对方却提出银行卡直接收款。仅凭银行卡到账，无法确认付款人与买家、取货人的关系，还需要核对这笔钱对应的交易。",
       "source": "商定付款时，山禾提出“银行卡对转”。",
       "when_any": [
         "prepare_card",
-        "platform"
+        "platform",
+        "ask_payment_reason"
       ]
     },
     {
@@ -2167,7 +2192,8 @@
       "change_ask_name",
       "change_contact_bank",
       "keep_receipt",
-      "hold_checked"
+      "hold_checked",
+      "ask_payment_reason"
     ],
     "reset_actions": [
       "prepare_card",
