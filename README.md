@@ -36,11 +36,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 
 ## 在同一个 main 分支协作
 
-每个人使用自己的本地仓库，直接向 `main` 提交。开工前在群里报一下准备改的功能。如果两个人都要改首页或工具箱入口，先约好各自要加的内容。
+每个人使用自己的本地仓库，直接向 `main` 提交。
 
 1. **开工前同步。** 在仓库目录运行 `git status`。确认工作区干净后运行 `git switch main` 和 `git pull --ff-only origin main`。如果已有未提交的改动，先确认归属并保留。
 2. **接入现有项目。** 新场景从情境首页进入并使用公共评分和结果页，新工具从反诈工具箱进入。界面示例、接入位置和试用方法见[组内开发指南](案例开发指南.md)。
-3. **验证并提交自己的改动。** 改前端后运行 `npm run build`；改剧本后运行 `.\.venv\Scripts\python.exe validate_cases.py`。从首页进入自己的功能走一遍。用 `git add -- 文件路径` 逐个暂存本次文件，运行 `git diff --cached` 检查，再用 `git commit -m "说明这次完成了什么"` 提交。
+3. **验证并提交自己的改动。** 改前端后运行 `npm run build`；改剧本后运行 `.\.venv\Scripts\python.exe validate_cases.py`。从首页进入自己的功能走一遍。
 4. **同步并推送。** 本地提交后运行 `git pull --rebase origin main`。成功后运行 `git push origin main`。如果推送时已有队友先提交，就再同步一次。若同一段代码发生冲突，和对应队友核对、保留双方需要的改动，再验证和推送。不要强制推送。
 
 ### 可以直接发给 AI 的协作说明
