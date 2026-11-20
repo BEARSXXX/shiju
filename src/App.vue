@@ -2,12 +2,13 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ArrowRight, Check, ChevronRight, Fingerprint, Info, Layers3, Menu, X } from 'lucide-vue-next'
 import HomeScreen from './HomeScreen.vue'
+import ToolboxView from './toolbox/ToolboxView.vue'
 import ScoreSummary from './ScoreSummary.vue'
 import TradeScene from './TradeScene.vue'
 import ImmersiveScene from './ImmersiveScene.vue'
 import { api, HttpError, discardSession } from '@runtime'
 import type { CaseInfo, OpenedTool, Session, TrainingResult } from './types'
-type View = 'home' | 'play' | 'result'
+type View = 'home' | 'play' | 'result' | 'toolbox'
 const view = ref<View>('home'), cases = ref<CaseInfo[]>([]), current = ref<Session|null>(null)
 const consentCase = ref<CaseInfo|null>(null)
 const openedTool = ref<OpenedTool|null>(null), result = ref<TrainingResult|null>(null)
@@ -162,11 +163,12 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
       <div class="team"><span class="team-avatar">16</span><div>反诈宣传队<small>软件结构设计 · 课程项目</small></div></div>
     </aside>
     <main class="main">
-      <header class="topbar"><button class="mobile-toggle icon-btn" aria-label="展开导航" @click="mobileMenu=!mobileMenu"><Menu :size="22"/></button><div class="breadcrumb">识局实验室 <ChevronRight :size="14"/> <span>{{view==='home'?'情境演练':view==='play'?'正在演练':'本次成绩'}}</span></div><span class="top-status"><i></i>安全模拟环境</span></header>
+      <header class="topbar"><button class="mobile-toggle icon-btn" aria-label="展开导航" @click="mobileMenu=!mobileMenu"><Menu :size="22"/></button><div class="breadcrumb">识局实验室 <ChevronRight :size="14"/> <span>{{view==='home'?'情境演练':view==='play'?'正在演练':view==='toolbox'?'反诈工具箱':'本次成绩'}}</span></div><span class="top-status"><i></i>{{view==='toolbox'?'本机工具':'安全模拟环境'}}</span></header>
       <div class="error-banner" v-if="error" role="alert"><Info :size="18"/><span>{{error}}</span><button @click="error=''" aria-label="关闭提示"><X :size="18"/></button></div>
       <div v-if="loading" class="loading-page"><span class="spinner"></span><p>正在准备情境…</p></div>
 
-      <HomeScreen v-else-if="view==='home'" :cases="cases" :busy="busy" :scores="bestScores" @start="consentCase=$event" />
+      <HomeScreen v-else-if="view==='home'" :cases="cases" :busy="busy" :scores="bestScores" @start="consentCase=$event" @tools="navigate('toolbox')" />
+      <ToolboxView v-else-if="view==='toolbox'" @home="navigate('home')" />
       <TradeScene v-else-if="view==='play' && current && ['market','courtyard'].includes(current.scene.surface)" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
       <ImmersiveScene v-else-if="view==='play' && current" :key="current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
 

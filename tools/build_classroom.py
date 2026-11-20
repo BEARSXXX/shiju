@@ -85,7 +85,7 @@ def pack(dest):
                 for file in ROOT.glob(pattern):
                     if file.is_file():
                         add(file, file.relative_to(ROOT))
-            for dependency in ['vue', 'lucide-vue-next', *[p.relative_to(ROOT/'node_modules').as_posix() for p in (ROOT/'node_modules/@vue').iterdir()]]:
+            for dependency in ['vue', 'lucide-vue-next', 'jsqr', 'fflate', *[p.relative_to(ROOT/'node_modules').as_posix() for p in (ROOT/'node_modules/@vue').iterdir()]]:
                 for file in (ROOT/'node_modules'/dependency).glob('LICENSE*'):
                     add(file, Path('licenses')/dependency/file.name)
             add(ROOT/'tools/classroom_server.py', 'classroom_server.py')
