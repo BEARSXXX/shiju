@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowUpRight, Clock3, Fingerprint, Plus, Wrench } from 'lucide-vue-next'
+import { ArrowUpRight, Clock3, Fingerprint, Plus } from 'lucide-vue-next'
 import CourtyardArt from './CourtyardArt.vue'
 import ScoreSummary from './ScoreSummary.vue'
 import type { CaseInfo } from './types'
 const props = defineProps<{ cases: CaseInfo[]; busy: boolean; scores: Record<string, number> }>()
 // Four shared case slots; each published case replaces a placeholder.
 const pendingCount = computed(() => Math.max(0, 4 - props.cases.length))
-defineEmits<{start:[item: CaseInfo]; tools:[]}>()
+defineEmits<{start:[item: CaseInfo]}>()
 </script>
 <template>
   <div class="new-home">
     <div class="home-intro"><div><span class="home-kicker"><i></i> 识局 · 情境体验计划</span><h1>如果是你，<br>故事会怎么继续<span>？</span></h1><p>这里会有暗藏骗局的经历，也会有不涉及诈骗、只需办好一件事的日常。<br>按你的判断推进事情、保护自己，看看最后能得多少分。</p></div><div class="home-index"><Fingerprint :size="66" :stroke-width=".7"/><span>亲历 · 判断 · 回看</span><small>INTERACTIVE STORIES</small></div></div>
-    <button class="tool-home" @click="$emit('tools')"><Wrench :size="19"/>打开反诈工具箱</button>
     <ScoreSummary :scores="scores" :available="cases.length" dark />
     <div class="story-section-title"><span>选择一段经历</span><small>{{cases.length}} 段可体验<span v-if="pendingCount"> · {{pendingCount}} 段待添加</span></small></div>
     <article v-for="(item,i) in cases" :key="item.id" class="featured-story" :class="{'text-story':item.id !== 'extra-700'}">

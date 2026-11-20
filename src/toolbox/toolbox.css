@@ -1,8 +1,7 @@
 .toolbox { max-width:1260px; margin:auto; padding:clamp(20px,5vw,64px); color:#213b46; font-size:18px; line-height:1.55; }
-.toolbox button,.tool-home { cursor:pointer; }
-.toolbox .tool-back,.tool-home { display:inline-flex; align-items:center; gap:9px; }
+.toolbox button { cursor:pointer; }
+.toolbox .tool-back { display:inline-flex; align-items:center; gap:9px; }
 .toolbox .tool-back { background:transparent; border:0; padding:8px 0; color:#355969; }
-.tool-home { margin:0 0 24px; border:1px solid #7696a3; border-radius:8px; background:#223b49; color:#f4f7f9; padding:11px 18px; font:inherit; font-size:var(--type-label); }
 .tool-title { padding:18px 0 24px; }
 .tool-title h1 { margin:0 0 10px; font-size:clamp(32px,5vw,48px); line-height:1.2; }
 .tool-title p { color:#4e6672; margin:0; display:flex; align-items:baseline; gap:8px; }
@@ -47,7 +46,7 @@
 .record { border-top:1px solid #c6d4d6; padding-top:16px; margin:0 0 18px; }
 .record-head { justify-content:space-between; }
 .record-head h4 { margin:0; }
-.tool-panel :focus-visible,.tool-nav :focus-visible,.tool-home:focus-visible { outline:3px solid #bd8835; outline-offset:2px; }
+.tool-panel :focus-visible,.tool-nav :focus-visible { outline:3px solid #bd8835; outline-offset:2px; }
 @media(max-width:760px) {
   .tool-layout { grid-template-columns:1fr; gap:14px; }
   .tool-nav { grid-template-columns:repeat(2,minmax(0,1fr)); }

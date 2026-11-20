@@ -11,7 +11,7 @@ async function openTool(page:Page, tool:string) {
 test.beforeEach(async ({page,context})=>{
   if (process.env.SHIJU_OFFLINE_URL) await context.setOffline(true)
   await page.goto(entry)
-  await page.getByRole('button',{name:'打开反诈工具箱'}).click()
+  await page.getByRole('navigation',{name:'主导航'}).getByRole('button',{name:'反诈工具箱',exact:true}).click()
 })
 test('消息按原句给出依据；离开后清空',async ({page})=>{
   const input=page.getByLabel('消息原文')
@@ -25,7 +25,7 @@ test('消息按原句给出依据；离开后清空',async ({page})=>{
   await openTool(page,'消息疑点检查')
   await expect(input).toHaveValue(/快递到了/)
   await page.getByRole('button',{name:'返回情境首页'}).click()
-  await page.getByRole('button',{name:'打开反诈工具箱'}).click()
+  await page.getByRole('navigation',{name:'主导航'}).getByRole('button',{name:'反诈工具箱',exact:true}).click()
   await expect(input).toHaveValue('')
 })
 test('二维码本机读出取件码，链接只显示真实主机名',async ({page})=>{

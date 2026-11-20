@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { ArrowRight, Check, ChevronRight, Fingerprint, Info, Layers3, Menu, X } from 'lucide-vue-next'
+import { ArrowRight, Check, ChevronRight, Fingerprint, Info, Layers3, Menu, Wrench, X } from 'lucide-vue-next'
 import HomeScreen from './HomeScreen.vue'
 import ToolboxView from './toolbox/ToolboxView.vue'
 import ScoreSummary from './ScoreSummary.vue'
@@ -157,7 +157,8 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
       <button class="brand" @click="navigate('home')" aria-label="识局首页"><span class="brand-mark"><Fingerprint :size="29" /></span><span>识局<small>SHIJU</small></span></button>
       <div class="workspace-label">反诈情境实验室 <span>β</span></div>
       <nav aria-label="主导航">
-        <button :class="{active:view==='home'||view==='play'}" @click="navigate('home')"><Layers3 :size="19"/><span>情境演练</span><span class="nav-dot" v-if="view==='home'||view==='play'"></span></button>
+        <button :aria-current="view==='home' ? 'page' : undefined" :class="{active:view==='home'||view==='play'}" @click="navigate('home')"><Layers3 :size="19"/><span>情境演练</span><span class="nav-dot" v-if="view==='home'||view==='play'"></span></button>
+        <button :class="{active:view==='toolbox'}" :aria-current="view==='toolbox' ? 'page' : undefined" @click="navigate('toolbox')"><Wrench :size="19"/><span>反诈工具箱</span><span v-if="view==='toolbox'" class="nav-dot"></span></button>
       </nav>
       <div class="side-note"><span class="little-line"></span><p>先停一下，<br>再看清一点。</p><span>每一次查证，都是主动权。</span></div>
       <div class="team"><span class="team-avatar">16</span><div>反诈宣传队<small>软件结构设计 · 课程项目</small></div></div>
@@ -167,7 +168,7 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
       <div class="error-banner" v-if="error" role="alert"><Info :size="18"/><span>{{error}}</span><button @click="error=''" aria-label="关闭提示"><X :size="18"/></button></div>
       <div v-if="loading" class="loading-page"><span class="spinner"></span><p>正在准备情境…</p></div>
 
-      <HomeScreen v-else-if="view==='home'" :cases="cases" :busy="busy" :scores="bestScores" @start="consentCase=$event" @tools="navigate('toolbox')" />
+      <HomeScreen v-else-if="view==='home'" :cases="cases" :busy="busy" :scores="bestScores" @start="consentCase=$event" />
       <ToolboxView v-else-if="view==='toolbox'" @home="navigate('home')" />
       <TradeScene v-else-if="view==='play' && current && ['market','courtyard'].includes(current.scene.surface)" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
       <ImmersiveScene v-else-if="view==='play' && current" :key="current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
