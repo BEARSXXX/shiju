@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { ref, nextTick } from 'vue'
-import { ArrowLeft, ChevronRight, MessageSquareText, ScanLine, Image as Picture, LifeBuoy, LockKeyhole, Phone } from 'lucide-vue-next'
+import { ArrowLeft, ChevronRight, MessageSquareText, ScanLine, Image as Picture, LifeBuoy, LockKeyhole, Phone, Smartphone } from 'lucide-vue-next'
 import MessageCheck from './MessageCheck.vue'
 import QrPreview from './QrPreview.vue'
 import RedactImage from './RedactImage.vue'
 import IncidentHelp from './IncidentHelp.vue'
 import PhoneCheck from './PhoneCheck.vue'
+import AppCheck from './AppCheck.vue'
 import './toolbox.css'
 defineEmits<{home:[]}>()
 const tools=[
   {id:'message', title:'消息疑点检查', detail:'查看短信和聊天里的风险请求',icon:MessageSquareText, component:MessageCheck},
   {id:'phone', title:'客服电话核对', detail:'对照银行、平台的官方号码',icon:Phone, component:PhoneCheck},
+  {id:'app', title:'这个 App 该不该装', detail:'查对方让你下载的软件',icon:Smartphone, component:AppCheck},
   {id:'qr', title:'二维码与链接预览', detail:'读取码中内容与网址主机名',icon:ScanLine, component:QrPreview},
   {id:'mask', title:'截图隐私处理', detail:'框选敏感信息，导出分享副本',icon:Picture, component:RedactImage},
   {id:'help', title:'受骗应急与材料整理', detail:'查看处置步骤，整理事件凭证',icon:LifeBuoy, component:IncidentHelp}

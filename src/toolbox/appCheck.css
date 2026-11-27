@@ -1,0 +1,27 @@
+/* App 查询：和客服电话核对用同一套配色，橙色是风险，绿色是官方 */
+.app-check .app-intro { color:#4e6672; }
+
+.app-examples { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:14px; font-size:15px; color:#526775; }
+.app-check .app-examples button { padding:3px 11px; border-radius:999px; font-size:14px; background:#f3f6f5; border-color:#c5d2d6; }
+.app-check .app-examples button:hover { background:#e6eeec; }
+
+.app-result { margin-top:18px; padding:18px 22px; border-radius:12px; border:1px solid; animation:app-in .18s ease-out; }
+.app-result:first-child { margin-top:24px; }
+.app-result h3 { display:flex; align-items:center; flex-wrap:wrap; gap:9px; font-size:20px; }
+.app-result h3 svg { flex:none; }
+.app-result .app-tip { font-weight:600; margin-bottom:0; }
+.app-tag { font-size:14px; font-weight:600; padding:2px 10px; border-radius:999px; background:rgba(255,255,255,.7); border:1px solid currentColor; }
+
+.app-result.high { background:#fcf2e8; border-color:#e0b493; color:#57382b; }
+.app-result.high h3 { color:#7a3b1e; }
+.app-result.safe { background:#eef5ef; border-color:#a9c7ae; color:#1f4a2c; }
+.app-result.safe h3 { color:#1f4a2c; }
+.app-result.unknown { background:#eef3f6; border-color:#bccbd3; color:#2b4553; }
+
+.app-book { margin-top:26px; }
+.app-book summary { cursor:pointer; color:#355969; font-weight:600; }
+.app-group { display:grid; grid-template-columns:5.5em 1fr; gap:12px; padding:8px 0; border-bottom:1px solid #e1e8ea; font-size:16px; }
+.app-group b { color:#214453; }
+
+@keyframes app-in { from { opacity:0; transform:translateY(4px); } }
+@media (prefers-reduced-motion:reduce) { .app-result { animation:none; } }
