@@ -1,0 +1,29 @@
+/* 客服电话核对：沿用 toolbox.css 的配色，只补这个工具独有的样式 */
+.phone-check .phone-intro { color:#4e6672; }
+.phone-check input { font-size:1.15em; letter-spacing:.04em; }
+
+.phone-examples { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:14px; font-size:15px; color:#526775; }
+.phone-check .phone-examples button { padding:3px 11px; border-radius:999px; font-size:14px; background:#f3f6f5; border-color:#c5d2d6; font-variant-numeric:tabular-nums; }
+.phone-check .phone-examples button:hover { background:#e6eeec; }
+
+.phone-result { margin-top:24px; padding:20px 22px; border-radius:12px; border:1px solid; animation:phone-in .18s ease-out; }
+.phone-result h3 { display:flex; align-items:center; gap:9px; font-size:20px; }
+.phone-result h3 svg { flex:none; }
+.phone-result .phone-number { margin:4px 0 12px; font-size:clamp(26px,4vw,34px); font-weight:700; letter-spacing:.08em; font-variant-numeric:tabular-nums; }
+.phone-result .phone-tip { font-weight:600; }
+.phone-result .phone-rule { margin:16px 0 0; padding-top:12px; border-top:1px dashed currentColor; font-size:15px; opacity:.85; }
+
+.phone-result.exact { background:#eef5ef; border-color:#a9c7ae; color:#1f4a2c; }
+.phone-result.exact h3 { color:#1f4a2c; }
+.phone-result.lookalike,.phone-result.mobile { background:#fcf2e8; border-color:#e0b493; color:#57382b; }
+.phone-result.lookalike h3,.phone-result.mobile h3 { color:#7a3b1e; }
+.phone-result.unknown { background:#eef3f6; border-color:#bccbd3; color:#2b4553; }
+
+.phone-book { margin-top:26px; }
+.phone-book summary { cursor:pointer; color:#355969; font-weight:600; }
+.phone-book ul { list-style:none; padding:0; margin:12px 0 4px; display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:6px 18px; }
+.phone-book li { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid #e1e8ea; font-size:16px; }
+.phone-book li b { font-variant-numeric:tabular-nums; color:#214453; }
+
+@keyframes phone-in { from { opacity:0; transform:translateY(4px); } }
+@media (prefers-reduced-motion:reduce) { .phone-result { animation:none; } }
