@@ -29,9 +29,14 @@ const negation = /(?:切勿|谨防|警惕|不会|无需|不需要|不要|禁止|
 export interface Evidence { text: string, start: number, end: number }
 export interface Match { title: string, advice: string, severe: boolean, evidence: Evidence[] }
 
+// 反诈宣传会原样复述骗子的话。一整句里如果在"说某事是诈骗"或"描述别人冒充"，这句就当作提醒，不算数。
+// 故意不收"警方提醒""反诈提醒"这类抬头：骗子也会这样开头。
+const warningSentence = /(?:都是诈骗|均为诈骗|就是诈骗|属于诈骗|不法分子|犯罪分子|诈骗分子|骗子|冒充)/
+
 export function checkMessage(input: string): Match[] {
   // Keep the quoted evidence tied to the original wording.
-  const clauses = [...new Set(input.split(/[。！？；，,;!?\n]+/u).map(value => value.trim()).filter(Boolean))]
+  const sentences = input.split(/[。！？!?\n]+/u).filter(s => !warningSentence.test(s))
+  const clauses = [...new Set(sentences.flatMap(s => s.split(/[；，,;]+/u)).map(value => value.trim()).filter(Boolean))]
   return checks.flatMap(check => {
     const evidence: Evidence[] = []
     for (const clause of clauses) {
