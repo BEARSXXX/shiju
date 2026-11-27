@@ -60,6 +60,15 @@ function clean(text: string) {
   return text.toLowerCase().replace(/\s/g, '')
 }
 
+// 在一整段消息里找提到了哪些软件（给消息疑点检查用）
+// 英文名要求前后不是字母，免得 online 里的 line 被当成 LINE
+export function mentionedApps(text: string): AppInfo[] {
+  const q = clean(text)
+  return apps.filter(app => app.aliases.some(a =>
+    /^[a-z]+$/.test(a) ? new RegExp(`(?<![a-z])${a}(?![a-z])`).test(q) : q.includes(a)
+  ))
+}
+
 // 返回所有匹配到的软件；输入"会议"这种宽泛的词时可能匹配多个
 export function checkApp(input: string): AppInfo[] {
   const q = clean(input)

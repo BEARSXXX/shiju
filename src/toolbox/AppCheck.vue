@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onActivated } from 'vue'
 import { ShieldCheck, TriangleAlert, CircleHelp } from 'lucide-vue-next'
 import { apps, kindNotes, checkApp } from './appBook'
+import { takeHandoff } from './handoff'
 import './appCheck.css'
 
 const name = ref('')
@@ -14,6 +15,12 @@ function tryExample(value: string) {
   name.value = value
   checked.value = true
 }
+
+// 从消息疑点检查跳过来时，自动填入软件名并查一次
+onActivated(() => {
+  const value = takeHandoff('app')
+  if (value) tryExample(value)
+})
 </script>
 
 <template>

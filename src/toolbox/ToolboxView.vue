@@ -24,11 +24,16 @@ async function switchTo(index:number) {
   await nextTick()
   panel.value?.focus({preventScroll:true})
 }
+// 某个工具请求跳到另一个工具（比如消息里发现了电话号码）
+function openTool(id:string) {
+  const index=tools.findIndex(t=>t.id===id)
+  if (index>=0) switchTo(index)
+}
 </script>
 <template><div class="toolbox">
   <button class="tool-back" @click="$emit('home')"><ArrowLeft :size="18"/>返回情境首页</button>
   <header class="tool-title"><h1>反诈工具箱</h1><p><LockKeyhole :size="17"/>内容在本机处理。返回首页或刷新后清空，所需材料请先导出。</p></header>
   <div class="tool-layout"><nav class="tool-nav" aria-label="实用工具"><button v-for="(tool,i) in tools" :key="tool.id" :aria-current="i===active?'page':undefined" @click="switchTo(i)">
     <component :is="tool.icon" :size="22" aria-hidden="true"/><span><b>{{tool.title}}</b><small>{{tool.detail}}</small></span><ChevronRight :size="16"/></button></nav>
-    <div ref="panel" tabindex="-1" class="panel-wrap"><KeepAlive><component :is="tools[active].component"/></KeepAlive></div>
+    <div ref="panel" tabindex="-1" class="panel-wrap"><KeepAlive><component :is="tools[active].component" @open="openTool"/></KeepAlive></div>
   </div></div></template>

@@ -1,0 +1,19 @@
+/* 消息疑点检查：总体判断、命中字标亮、跳转到其他工具 */
+.msg-examples { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:14px; font-size:15px; color:#526775; }
+.message-check .msg-examples button { padding:3px 11px; border-radius:999px; font-size:14px; background:#f3f6f5; border-color:#c5d2d6; }
+.message-check .msg-examples button:hover { background:#e6eeec; }
+
+.msg-verdict { display:flex; gap:12px; align-items:flex-start; padding:14px 16px; margin:-2px 0 18px; border-radius:10px; border:1px solid; }
+.msg-verdict svg { flex:none; margin-top:2px; }
+.msg-verdict b { display:block; font-size:20px; margin-bottom:2px; }
+.msg-verdict span { font-size:16px; }
+.msg-verdict.high { background:#fbe9e1; border-color:#dba08a; color:#6e2c17; }
+.msg-verdict.caution { background:#fcf4e6; border-color:#e3c38f; color:#5d4318; }
+
+.message-check .tool-result article.severe h4 { color:#8a3a1d; }
+.message-check .tool-result mark { background:#f6d9a9; color:inherit; padding:0 2px; border-radius:3px; }
+
+.msg-next { margin-top:20px; padding-top:16px; border-top:1px solid #c1d1d2; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.msg-next h4 { width:100%; margin:0 0 4px; }
+.message-check .msg-next button { display:inline-flex; align-items:center; gap:6px; background:#fff; border-color:#7f9aa4; font-size:15px; }
+.message-check .msg-next button:hover { background:#f3f7f6; }

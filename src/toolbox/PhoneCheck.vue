@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onActivated } from 'vue'
 import { ShieldCheck, TriangleAlert, CircleHelp } from 'lucide-vue-next'
 import { contacts, checkPhone } from './phoneBook'
+import { takeHandoff } from './handoff'
 import './phoneCheck.css'
 
 const phone = ref('')
@@ -13,6 +14,12 @@ function tryExample(value: string) {
   phone.value = value
   checked.value = true
 }
+
+// 从消息疑点检查跳过来时，自动填入号码并查一次
+onActivated(() => {
+  const value = takeHandoff('phone')
+  if (value) tryExample(value)
+})
 </script>
 
 <template>
