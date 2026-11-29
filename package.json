@@ -8,6 +8,7 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test:browser": "playwright test",
+    "test:file-rules": "playwright test --config playwright.file-rules.config.ts",
     "build:offline": "vue-tsc --noEmit && node tools/build_offline.mjs",
     "test:offline": "playwright test --config playwright.offline.config.ts"
   },
