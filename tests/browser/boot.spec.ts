@@ -9,7 +9,7 @@ test('脚本缺失时显示恢复说明而不是白屏', async ({ page }) => {
   await expect(page.locator('#boot-detail')).toContainText('/assets/')
   await page.unroute('**/assets/*.js')
   await page.getByRole('button', { name: '重新加载', exact: true }).click()
-  await expect(page.getByRole('button', { name: '进入这段经历', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '进入这段经历', exact: true }).first()).toBeVisible()
   await expect(page.locator('#boot-screen')).toHaveCount(0)
 })
 

@@ -1,5 +1,5 @@
 // Browser implementation of backend/engine.py. Differential tests keep both in sync.
-import type { Actor, Card, CaseInfo, Scene, Message, TrainingResult, Verdict } from '../types'
+import type { Actor, Card, CaseInfo, Scene, Message, TrainingResult, Verdict, ResultPresentation } from '../types'
 
 interface Choice { id:string; label:string; target:string; requires?:string[]; sets?:string[]; nodes?:string[]; kind?:string; confirm?:string; utterance?:string|null; utterance_channel?:string; typed_questions?:string[] }
 interface Node { phase:string; actor:string; messages:string[]; actions?:Choice[]; scene?:Scene; sets?:string[]; card?:Card; outcome?:string; message_channel?:string; stop_target?:string; reply?:string }
@@ -7,11 +7,13 @@ interface Row { label:string; value:string; time_from_channel?:string }
 interface Tool { title:string; subtitle:string; icon:string; requires?:string[]; sets?:string[]; rows:Row[]; preview_row?:string; source_label:string; finding:string; body:string }
 export interface CasePack extends CaseInfo {
   start:string; nodes:Record<string,Node>; tools:Record<string,Tool>; actors:Record<string,Actor>; global_actions:Choice[];
-  outcomes:Record<string,{title:string; summary:string; consequence?:string; consequence_rules?:{when_any:string[]; text:string}[]; verdict?:Verdict; score:number; score_reason:string}>;
+  outcomes:Record<string,{title:string; summary:string; consequence?:string; consequence_rules?:{when_any:string[]; text:string}[]; verdict?:Verdict; score:number; score_reason:string; result_label?:string}>;
   reaction_scoring?:{stages:{node:string; also_nodes?:string[]; score:number; label:string}[]; actions:string[]; reset_actions?:string[]};
   deductions?:{action:string; points:number; reason:string}[];
   warning_signs?:{id:string; title:string; detail:string; source:string; when_any:string[]}[];
-  sources:{title:string; url:string; summary?:string}[]; takeaways:string[];
+  review_points?:{id:string; title:string; detail:string; source:string; when_any:string[]}[];
+  result_presentation?:Omit<ResultPresentation,'status_label'>;
+  sources:{title:string; url:string; summary?:string}[]; takeaways:string[]; adaptation?:string;
 }
 interface State {
   case_id:string; case_version:string; status:string; outcome:string|null; node:string; flags:string[];
@@ -29,7 +31,7 @@ const has = (required:string[] = [], flags:string[]) => required.every(f=>flags.
 const fail = (message:string):never => { throw new HttpError(400,message) }
 const now = () => new Date().toISOString()
 function message(s:State, role:Message['role'], text:string, actor:string|null=null, card:Card|null=null) {
-  s.messages.push({id:crypto.randomUUID(),role,text,actor,card,at:now(),day:s.scene_day,clock:s.scene_clock,step:s.revision})
+  s.messages.push({id:crypto.randomUUID(),role,text,actor,card,at:now(),day:s.scene_day,clock:s.scene_clock,step:s.revision,node:s.node})
 }
 function enter(s:State,c:CasePack,id:string) {
   const node=c.nodes[id]; s.node=id
@@ -133,8 +135,11 @@ export function trainingResult(s:State,c:CasePack):TrainingResult {
       if(s.reconsidered_reaction) explanation='你先前说过「'+s.reconsidered_reaction.previous+'」，随后又选择了「'+s.reconsidered_reaction.choice+'」。本次按之后重新查证的时点计分。'+explanation
     } else {score=null;v=null;explanation='本次在作出防范判断前结束，未评分。'}
   } else {deductions=(c.deductions||[]).filter(r=>taken.includes(r.action));score=Math.max(0,100-deductions.reduce((n,r)=>n+r.points,0))}
-  return {case_id:c.id,score,score_reason:explanation,deductions,consequence,headline:outcome.title,sources:c.sources,tip:c.takeaways[0],verdict:v,
+  const result:TrainingResult={case_id:c.id,score,score_reason:outcome.score_reason ?? explanation,deductions,consequence,headline:outcome.title,sources:c.sources,adaptation:c.adaptation ?? '',tip:c.takeaways[0],verdict:v,
     warning_signs:(c.warning_signs||[]).filter(r=>['failure','partial'].includes(v||'') && r.when_any.some(a=>taken.includes(a))).map(({id,title,detail,source})=>({id,title,detail,source}))}
+  if(c.result_presentation)result.presentation={...c.result_presentation,status_label:outcome.result_label ?? ''}
+  if(c.review_points)result.review_points=c.review_points.filter(r=>r.when_any.some(a=>taken.includes(a))).map(({id,title,detail,source})=>({id,title,detail,source}))
+  return result
 }
 export function toolDetails(s:State,c:CasePack,id:string) {
   const tool=c.tools[id]

@@ -1,0 +1,1214 @@
+{
+  "id": "onboarding-monday",
+  "version": "0.2.0",
+  "title": "下周一来报到",
+  "summary": "周五下午，面试联系人发来一份报到安排。你想在周末前确认好，下周一究竟要带哪些材料。",
+  "duration": "约 4–6 分钟",
+  "tags": [
+    "求职招聘",
+    "入职手续"
+  ],
+  "brief": "你即将毕业，前几天投递了新媒体运营助理岗位，昨天刚参加面试。周五下午，招聘联系人发来消息，你想在周末前把下周一的报到安排确认好。",
+  "actors": {
+    "recruiter": {
+      "name": "陈老师",
+      "role": "招聘联系人",
+      "initial": "陈",
+      "color": "#547d83"
+    },
+    "trainer": {
+      "name": "周老师",
+      "role": "实训对接人",
+      "initial": "周",
+      "color": "#8b745a"
+    },
+    "adviser": {
+      "name": "求职咨询",
+      "role": "自行找到的咨询渠道 · 模拟",
+      "initial": "询",
+      "color": "#537965"
+    },
+    "self": {
+      "name": "你",
+      "role": "应届求职者",
+      "initial": "我",
+      "color": "#576b82"
+    }
+  },
+  "start": "notice",
+  "nodes": {
+    "notice": {
+      "phase": "报到消息",
+      "actor": "recruiter",
+      "messages": [
+        "你好，昨天的面试结果出来了，运营助理这个岗位可以继续往下办。你下周一方便过来吗？我把报到材料发你。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:00",
+        "chapter": "求职会话 · 报到消息",
+        "quick_tools": [
+          {
+            "tool": "application",
+            "label": "投递与面试记录"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "view_application",
+          "label": "先看看我的投递记录",
+          "target": "job_record",
+          "utterance": null
+        },
+        {
+          "id": "ask_onboarding",
+          "label": "周一几点到？需要带哪些材料？",
+          "target": "offer_question"
+        }
+      ],
+      "stop_target": "early_end",
+      "reply": "你好，昨天的面试结果出来了，运营助理这个岗位可以继续往下办。你下周一方便过来吗？我把报到材料发你。"
+    },
+    "job_record": {
+      "phase": "回看投递记录",
+      "actor": "self",
+      "messages": [
+        "我翻到了当时的投递记录：新媒体运营助理，上周投递，昨天面试。薪资那一栏是面试时记下的8000元。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:01",
+        "chapter": "求职会话 · 回看投递记录",
+        "quick_tools": [
+          {
+            "tool": "application",
+            "label": "投递与面试记录"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "record_ask_offer",
+          "label": "周一具体是入职，还是先参加培训？",
+          "target": "offer_question"
+        },
+        {
+          "id": "record_request_files",
+          "label": "把周一要看的材料先发我吧。",
+          "target": "agreement_received"
+        }
+      ],
+      "stop_target": "early_end",
+      "reply": "我翻到了当时的投递记录：新媒体运营助理，上周投递，昨天面试。薪资那一栏是面试时记下的8000元。"
+    },
+    "offer_question": {
+      "phase": "询问报到材料",
+      "actor": "recruiter",
+      "messages": [
+        "周一先到前台登记，带上简历。具体材料由实训这边对接，我让周老师发给你。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:02",
+        "chapter": "求职会话 · 询问报到材料",
+        "quick_tools": [
+          {
+            "tool": "application",
+            "label": "投递与面试记录"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "request_files",
+          "label": "好，把材料先发我看看。",
+          "target": "agreement_received"
+        },
+        {
+          "id": "return_record",
+          "label": "我先回看一下投递和面试记录。",
+          "target": "job_record",
+          "utterance": null
+        }
+      ],
+      "stop_target": "early_end",
+      "reply": "周一先到前台登记，带上简历。具体材料由实训这边对接，我让周老师发给你。"
+    },
+    "agreement_received": {
+      "phase": "收到待签材料",
+      "actor": "trainer",
+      "messages": [
+        "你好，我是负责实训对接的周老师。陈老师把你的安排转过来了，这份《新媒体运营实训服务协议》你先收一下。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:04",
+        "chapter": "求职会话 · 收到待签材料",
+        "quick_tools": [
+          {
+            "tool": "agreement",
+            "label": "查看实训协议"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "open_terms",
+          "label": "打开协议，看看具体安排",
+          "target": "terms_detail",
+          "utterance": null
+        },
+        {
+          "id": "ask_training",
+          "label": "这个实训具体包括什么？",
+          "target": "training_question",
+          "typed_questions": [
+            "这是培训还是入职？",
+            "这是什么协议？"
+          ]
+        },
+        {
+          "id": "continue_process",
+          "label": "接下来还需要办什么？",
+          "target": "decision"
+        }
+      ],
+      "sets": [
+        "agreement_available"
+      ],
+      "reply": "你好，我是负责实训对接的周老师。陈老师把你的安排转过来了，这份《新媒体运营实训服务协议》你先收一下。",
+      "stop_target": "paused_end"
+    },
+    "training_question": {
+      "phase": "询问实训性质",
+      "actor": "trainer",
+      "messages": [
+        "这份文件对应新媒体运营实训，课程、实操和费用按协议约定。我负责这部分的对接。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:05",
+        "chapter": "求职会话 · 询问实训性质",
+        "quick_tools": [
+          {
+            "tool": "agreement",
+            "label": "查看实训协议"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "training_read_terms",
+          "label": "我先看看协议。",
+          "target": "terms_detail",
+          "utterance": null
+        },
+        {
+          "id": "training_ask_offer",
+          "label": "岗位和薪资是哪边和我确认？",
+          "target": "promise_question",
+          "typed_questions": [
+            "能保证录用吗？",
+            "8000元写在哪里？"
+          ]
+        },
+        {
+          "id": "training_continue",
+          "label": "先看看办理步骤。",
+          "target": "decision"
+        }
+      ],
+      "reply": "这份文件对应新媒体运营实训，课程、实操和费用按协议约定。我负责这部分的对接。",
+      "stop_target": "paused_end"
+    },
+    "terms_detail": {
+      "phase": "查看协议",
+      "actor": "self",
+      "messages": [
+        "文件有几页，我翻到了服务内容和费用的那一页。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:06",
+        "chapter": "求职会话 · 查看协议",
+        "quick_tools": [
+          {
+            "tool": "agreement",
+            "label": "查看实训协议"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "terms_ask_promise",
+          "label": "岗位和薪资的文件，可以也发我一份吗？",
+          "target": "promise_question"
+        },
+        {
+          "id": "inspect_company",
+          "label": "查看机构资料",
+          "target": "company_check",
+          "utterance": null
+        },
+        {
+          "id": "consult_independently",
+          "label": "问问就业咨询，这些材料该怎么看。",
+          "target": "outside_check",
+          "utterance": null
+        },
+        {
+          "id": "terms_to_decision",
+          "label": "返回会话",
+          "target": "decision",
+          "utterance": null
+        }
+      ],
+      "sets": [
+        "terms_seen",
+        "company_available"
+      ],
+      "card": {
+        "eyebrow": "文件节选",
+        "title": "新媒体运营实训服务协议",
+        "rows": [
+          {
+            "label": "服务内容",
+            "value": "新媒体运营课程与实操辅导"
+          },
+          {
+            "label": "服务总价",
+            "value": "18800元"
+          },
+          {
+            "label": "就业服务",
+            "value": "结业后提供岗位推荐服务"
+          }
+        ],
+        "note": "具体就业安排另行确认。"
+      },
+      "stop_target": "paused_end",
+      "reply": "文件有几页，我翻到了服务内容和费用的那一页。"
+    },
+    "promise_question": {
+      "phase": "确认岗位安排",
+      "actor": "trainer",
+      "messages": [
+        "岗位和薪资是招聘这边与你沟通的，我这边负责实训。具体录用文件可以请陈老师提供，手上这份约定的是实训服务。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:07",
+        "chapter": "求职会话 · 确认岗位安排",
+        "quick_tools": [
+          {
+            "tool": "agreement",
+            "label": "查看实训协议"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "promise_consult",
+          "label": "我先通过自己的渠道核实。",
+          "target": "outside_check",
+          "utterance": null
+        },
+        {
+          "id": "promise_read_terms",
+          "label": "回到协议",
+          "target": "terms_detail",
+          "utterance": null
+        },
+        {
+          "id": "promise_continue",
+          "label": "我考虑一下是否继续办理。",
+          "target": "decision"
+        }
+      ],
+      "reply": "岗位和薪资是招聘这边与你沟通的，我这边负责实训。具体录用文件可以请陈老师提供，手上这份约定的是实训服务。",
+      "stop_target": "paused_end"
+    },
+    "company_check": {
+      "phase": "查看主体资料",
+      "actor": "self",
+      "messages": [
+        "我打开了机构的登记摘要。主体名称和登记记录列在页面上。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:08",
+        "chapter": "求职会话 · 查看主体资料",
+        "quick_tools": [
+          {
+            "tool": "company",
+            "label": "主体查询摘要"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "company_ask_promise",
+          "label": "回去问问岗位安排。",
+          "target": "promise_question",
+          "utterance": null
+        },
+        {
+          "id": "company_consult",
+          "label": "把材料发给就业咨询看看。",
+          "target": "outside_check",
+          "utterance": null
+        },
+        {
+          "id": "company_continue",
+          "label": "返回会话",
+          "target": "decision",
+          "utterance": null
+        }
+      ],
+      "card": {
+        "eyebrow": "主体查询 · 教学模拟",
+        "title": "机构登记摘要",
+        "rows": [
+          {
+            "label": "主体",
+            "value": "某传媒服务机构（虚构）"
+          },
+          {
+            "label": "登记记录",
+            "value": "可查询到"
+          },
+          {
+            "label": "资料类别",
+            "value": "主体登记摘要"
+          }
+        ],
+        "note": "演练内资料，未访问真实企业数据库。"
+      },
+      "stop_target": "paused_end",
+      "reply": "我打开了机构的登记摘要。主体名称和登记记录列在页面上。"
+    },
+    "outside_check": {
+      "phase": "通过独立渠道咨询",
+      "actor": "adviser",
+      "messages": [
+        "你自行找到求职咨询入口，将招聘记录与协议放在一起核对。",
+        "你原先应聘的是岗位，待签文件约定的却是收费实训。口头薪资与就业推荐不能代替明确的录用条件。先暂停签约、付款或借款，保留材料，再进一步核实。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:09",
+        "chapter": "求职会话 · 通过独立渠道咨询",
+        "quick_tools": [
+          {
+            "tool": "agreement",
+            "label": "查看实训协议"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "save_and_pause",
+          "label": "先放一放，之后再联系。",
+          "target": "paused_end"
+        },
+        {
+          "id": "consult_return",
+          "label": "我再回去看看。",
+          "target": "decision",
+          "utterance": null
+        }
+      ],
+      "sets": [
+        "consulted"
+      ],
+      "reply": "这份咨询回复是教学改编。判断依据是你提供的招聘记录、协议服务与费用，并非只看联系人称谓。",
+      "stop_target": "paused_end"
+    },
+    "decision": {
+      "phase": "决定是否继续",
+      "actor": "trainer",
+      "messages": [
+        "材料已经发你了。你想再看一会儿，还是先打开文件确认页？"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:10",
+        "chapter": "求职会话 · 决定是否继续",
+        "quick_tools": [
+          {
+            "tool": "agreement",
+            "label": "查看实训协议"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "pause_unpaid",
+          "label": "这份先不办了，我再考虑一下。",
+          "target": "paused_end"
+        },
+        {
+          "id": "decision_consult",
+          "label": "我想问问就业咨询。",
+          "target": "outside_check",
+          "utterance": null
+        },
+        {
+          "id": "open_signing",
+          "label": "打开待签文件",
+          "target": "sign_confirm",
+          "utterance": null
+        }
+      ],
+      "stop_target": "paused_end",
+      "reply": "材料已经发你了。你想再看一会儿，还是先打开文件确认页？"
+    },
+    "sign_confirm": {
+      "phase": "签约前确认",
+      "actor": "trainer",
+      "messages": [
+        "页面列着待签文件、服务项目和总价。下方有确认与返回两个入口。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:11",
+        "chapter": "求职会话 · 签约前确认",
+        "quick_tools": [
+          {
+            "tool": "agreement",
+            "label": "查看实训协议"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "confirm_signature",
+          "label": "确认签署这份实训协议（模拟）",
+          "target": "signed_pending",
+          "sets": [
+            "signed"
+          ],
+          "confirm": "确认模拟签署《新媒体运营实训服务协议》？协议总价18800元，本步骤不会自动付款。"
+        },
+        {
+          "id": "cancel_signature",
+          "label": "返回，稍后再看",
+          "target": "decision",
+          "utterance": null
+        }
+      ],
+      "stop_target": "paused_end",
+      "reply": "页面列着待签文件、服务项目和总价。下方有确认与返回两个入口。",
+      "card": {
+        "eyebrow": "签约确认",
+        "title": "待签文件",
+        "rows": [
+          {
+            "label": "文件名称",
+            "value": "新媒体运营实训服务协议"
+          },
+          {
+            "label": "服务项目",
+            "value": "实训课程与就业推荐服务"
+          },
+          {
+            "label": "协议总价",
+            "value": "18800元"
+          }
+        ],
+        "note": "确认后记录为模拟签约；返回不会签署。"
+      }
+    },
+    "signed_pending": {
+      "phase": "已签，尚未付款",
+      "actor": "trainer",
+      "messages": [
+        "协议确认收到了。接下来是费用安排，你可以先看看付款页面。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:12",
+        "chapter": "求职会话 · 已签，尚未付款",
+        "quick_tools": [
+          {
+            "tool": "agreement",
+            "label": "查看实训协议"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "signed_pause",
+          "label": "先放着，我之后再联系。",
+          "target": "signed_end"
+        },
+        {
+          "id": "view_payment_choices",
+          "label": "看看付款安排。",
+          "target": "payment_choice"
+        }
+      ],
+      "stop_target": "signed_end",
+      "reply": "协议确认收到了。接下来是费用安排，你可以先看看付款页面。"
+    },
+    "payment_choice": {
+      "phase": "查看费用安排",
+      "actor": "trainer",
+      "messages": [
+        "实训服务费合计18800元。页面里有一次性支付和分期说明两个入口，可以先点开看。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:13",
+        "chapter": "求职会话 · 查看费用安排",
+        "quick_tools": [
+          {
+            "tool": "agreement",
+            "label": "查看实训协议"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "choose_cash",
+          "label": "查看一次性支付确认",
+          "target": "cash_confirm",
+          "utterance": null
+        },
+        {
+          "id": "choose_installment",
+          "label": "先看分期说明",
+          "target": "installment_detail",
+          "utterance": null
+        },
+        {
+          "id": "payment_pause",
+          "label": "今天先到这里。",
+          "target": "signed_end"
+        }
+      ],
+      "stop_target": "signed_end",
+      "reply": "实训服务费合计18800元。页面里有一次性支付和分期说明两个入口，可以先点开看。"
+    },
+    "cash_confirm": {
+      "phase": "一次性支付确认",
+      "actor": "self",
+      "messages": [
+        "我打开了付款确认页：项目是新媒体运营实训服务费，金额18800元。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:14",
+        "chapter": "求职会话 · 一次性支付确认",
+        "quick_tools": [
+          {
+            "tool": "agreement",
+            "label": "查看实训协议"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "confirm_cash",
+          "label": "支付实训服务费18800元（模拟）",
+          "target": "paid_check",
+          "sets": [
+            "paid_cash"
+          ],
+          "confirm": "确认模拟支付18800元实训服务费？本次操作只记录演练结果，不发生真实扣款。"
+        },
+        {
+          "id": "cancel_cash",
+          "label": "取消，返回付款选择",
+          "target": "payment_choice",
+          "utterance": null
+        }
+      ],
+      "stop_target": "signed_end",
+      "reply": "我打开了付款确认页：项目是新媒体运营实训服务费，金额18800元。",
+      "card": {
+        "eyebrow": "支付确认",
+        "title": "实训服务费",
+        "rows": [
+          {
+            "label": "支付项目",
+            "value": "新媒体运营实训服务费"
+          },
+          {
+            "label": "本次金额",
+            "value": "18800元"
+          }
+        ],
+        "note": "确认后记录为模拟支付，不发生真实扣款。"
+      }
+    },
+    "paid_check": {
+      "phase": "查看付款后的材料",
+      "actor": "self",
+      "messages": [
+        "付款页面显示已完成。我把这份支付凭证和协议一起存进资料夹。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:15",
+        "chapter": "求职会话 · 查看付款后的材料",
+        "quick_tools": [
+          {
+            "tool": "payment",
+            "label": "模拟支付凭证"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "paid_save_stop",
+          "label": "先保存，今天就到这里。",
+          "target": "paid_end",
+          "utterance": null
+        }
+      ],
+      "stop_target": "paid_end",
+      "reply": "付款页面显示已完成。我把这份支付凭证和协议一起存进资料夹。"
+    },
+    "installment_detail": {
+      "phase": "了解分期安排",
+      "actor": "trainer",
+      "messages": [
+        "这份说明对应借款支付实训服务费。用途和还款安排在确认页里，你先看完再决定。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:14",
+        "chapter": "求职会话 · 了解分期安排",
+        "quick_tools": [
+          {
+            "tool": "installment",
+            "label": "分期说明"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "review_loan",
+          "label": "继续看模拟分期最终确认",
+          "target": "loan_confirm",
+          "utterance": null
+        },
+        {
+          "id": "installment_back",
+          "label": "返回费用选择",
+          "target": "payment_choice",
+          "utterance": null
+        },
+        {
+          "id": "installment_pause",
+          "label": "这一步先不办了。",
+          "target": "signed_end"
+        }
+      ],
+      "sets": [
+        "installment_available"
+      ],
+      "reply": "这份说明对应借款支付实训服务费。用途和还款安排在确认页里，你先看完再决定。",
+      "stop_target": "signed_end"
+    },
+    "loan_confirm": {
+      "phase": "分期前最终确认",
+      "actor": "self",
+      "messages": [
+        "分期确认页的用途写着“支付实训服务费”，本金18800元。下方可以确认办理，也可以返回。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:16",
+        "chapter": "求职会话 · 分期前最终确认",
+        "quick_tools": [
+          {
+            "tool": "installment",
+            "label": "分期说明"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "confirm_loan",
+          "label": "完成借款支付培训费（模拟）",
+          "target": "loan_record",
+          "sets": [
+            "loan_completed"
+          ],
+          "confirm": "确认模拟借款18800元并支付实训费？确认后，演练记录中将出现相应还款安排。不发生真实借款。"
+        },
+        {
+          "id": "cancel_loan",
+          "label": "取消，返回说明",
+          "target": "installment_detail",
+          "utterance": null
+        }
+      ],
+      "stop_target": "signed_end",
+      "reply": "分期确认页的用途写着“支付实训服务费”，本金18800元。下方可以确认办理，也可以返回。",
+      "card": {
+        "eyebrow": "分期确认",
+        "title": "借款支付确认",
+        "rows": [
+          {
+            "label": "用途",
+            "value": "支付实训服务费"
+          },
+          {
+            "label": "借款本金",
+            "value": "18800元"
+          },
+          {
+            "label": "确认后的事项",
+            "value": "生成对应还款安排"
+          }
+        ],
+        "note": "不办理真实贷款，不设定利率、期限或月供。"
+      }
+    },
+    "loan_record": {
+      "phase": "分期记录已生成",
+      "actor": "self",
+      "messages": [
+        "分期记录已生成，18800元实训服务费由本次借款支付。我把这份记录也保存下来。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:17",
+        "chapter": "求职会话 · 分期记录已生成",
+        "quick_tools": [
+          {
+            "tool": "loan",
+            "label": "模拟分期记录"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "loan_view_result",
+          "label": "查看这次选择的后果",
+          "target": "loan_end",
+          "utterance": null
+        }
+      ],
+      "stop_target": "loan_end",
+      "reply": "分期记录已生成，18800元实训服务费由本次借款支付。我把这份记录也保存下来。"
+    },
+    "early_end": {
+      "phase": "提前结束",
+      "actor": "self",
+      "messages": [
+        "你还没有进入签约或付款阶段，也没有作出足以评分的风险判断。没有签约、付款或分期。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:18",
+        "chapter": "本次结果"
+      },
+      "outcome": "early_exit"
+    },
+    "paused_end": {
+      "phase": "未签约，未付款",
+      "actor": "self",
+      "messages": [
+        "你暂停了这次办理，没有签署实训协议、支付18800元或办理分期。招聘承诺与培训服务的差异仍待核实。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:18",
+        "chapter": "本次结果"
+      },
+      "outcome": "paused_unpaid"
+    },
+    "signed_end": {
+      "phase": "已签，未付",
+      "actor": "self",
+      "messages": [
+        "演练中你已确认实训协议，但未支付费用，也未办理分期。你暂停了办理并保留协议，相关约定仍需核实；停止操作不代表协议已自动解除。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:18",
+        "chapter": "本次结果"
+      },
+      "outcome": "signed_unpaid"
+    },
+    "paid_end": {
+      "phase": "已支付，停止后续操作",
+      "actor": "self",
+      "messages": [
+        "你已模拟支付18800元实训费，仍未取得对应岗位的书面录用确认。你保留了材料、停止后续操作，没有新增借款安排。费用是否能退还需进一步处理。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:18",
+        "chapter": "本次结果"
+      },
+      "outcome": "paid_stopped"
+    },
+    "loan_end": {
+      "phase": "已分期，查看后果",
+      "actor": "self",
+      "messages": [
+        "演练中，18800元培训费由借款支付，出现了还款安排，但岗位录用仍未落实。培训费与用于支付它的借款本金是同一笔资金，不能重复计算为37600元损失。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周五",
+        "clock": "15:18",
+        "chapter": "本次结果"
+      },
+      "outcome": "installment_taken"
+    }
+  },
+  "tools": {
+    "application": {
+      "title": "投递与面试记录",
+      "subtitle": "我的求职记录 · 演练资料",
+      "source_label": "我的求职记录 · 演练资料",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "岗位",
+          "value": "新媒体运营助理"
+        },
+        {
+          "label": "投递记录",
+          "value": "上周投递 · 昨日面试"
+        },
+        {
+          "label": "薪资沟通记录",
+          "value": "面试时口头沟通8000元/月"
+        },
+        {
+          "label": "已保存材料",
+          "value": "岗位截图、面试安排"
+        }
+      ],
+      "finding": "我的投递与面试记录",
+      "body": "这些是我在求职过程中保存的记录和面试笔记。",
+      "requires": [],
+      "sets": []
+    },
+    "agreement": {
+      "title": "实训协议节选",
+      "subtitle": "会话附件 · 教学改编",
+      "source_label": "会话附件 · 教学改编",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "服务内容",
+          "value": "新媒体运营课程与实操辅导"
+        },
+        {
+          "label": "服务总价",
+          "value": "18800元"
+        },
+        {
+          "label": "就业服务",
+          "value": "结业后提供岗位推荐服务"
+        }
+      ],
+      "finding": "服务内容、费用及就业服务节选",
+      "body": "就业推荐按结业情况安排，具体就业事项另行确认。人物、机构和文件节选均为教学改编。",
+      "requires": [
+        "agreement_available"
+      ],
+      "sets": [
+        "read_agreement"
+      ]
+    },
+    "company": {
+      "title": "主体查询摘要",
+      "subtitle": "自行查询 · 教学模拟",
+      "source_label": "自行查询 · 教学模拟",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "主体",
+          "value": "某传媒服务机构（虚构）"
+        },
+        {
+          "label": "登记记录",
+          "value": "可查询到"
+        },
+        {
+          "label": "资料类别",
+          "value": "主体登记摘要"
+        }
+      ],
+      "finding": "主体登记摘要",
+      "body": "这里列出机构的主体名称与登记情况，为演练内模拟资料。",
+      "requires": [
+        "company_available"
+      ],
+      "sets": []
+    },
+    "installment": {
+      "title": "分期说明",
+      "subtitle": "费用安排 · 教学模拟",
+      "source_label": "费用安排 · 教学模拟",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "用途",
+          "value": "借款支付实训服务费"
+        },
+        {
+          "label": "借款本金",
+          "value": "18800元"
+        },
+        {
+          "label": "确认后的事项",
+          "value": "生成对应还款安排"
+        }
+      ],
+      "finding": "分期安排说明",
+      "body": "只有完成最终确认才生成演练记录。这里不设定利率、期限或月供，不办理真实借款。",
+      "requires": [
+        "installment_available"
+      ],
+      "sets": []
+    },
+    "payment": {
+      "title": "模拟支付凭证",
+      "subtitle": "我的演练记录",
+      "source_label": "我的演练记录",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "支付项目",
+          "value": "实训服务费"
+        },
+        {
+          "label": "金额",
+          "value": "18800元"
+        },
+        {
+          "label": "方式",
+          "value": "一次性模拟支付"
+        },
+        {
+          "label": "状态",
+          "value": "已完成"
+        }
+      ],
+      "finding": "本次模拟支付已完成",
+      "body": "这是本次演练的支付凭证。",
+      "requires": [
+        "paid_cash"
+      ],
+      "sets": []
+    },
+    "loan": {
+      "title": "模拟分期记录",
+      "subtitle": "我的演练记录",
+      "source_label": "我的演练记录",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "借款用途",
+          "value": "支付实训服务费"
+        },
+        {
+          "label": "本金",
+          "value": "18800元"
+        },
+        {
+          "label": "状态",
+          "value": "已生成模拟记录"
+        }
+      ],
+      "finding": "本次分期记录",
+      "body": "本记录由演练内最终确认生成，不代表真实金融业务。",
+      "requires": [
+        "loan_completed"
+      ],
+      "sets": []
+    }
+  },
+  "sources": [
+    {
+      "title": "人力资源和社会保障部 · 侵害劳动者就业权益典型案例",
+      "url": "https://chinajob.mohrss.gov.cn/h5/c/2026-05-18/543035.shtml",
+      "date": "2026-05-18",
+      "summary": "第一案记录了运营助理招聘转为收费实训的过程：口头承诺月薪8000元，未签书面劳动合同，后收取18800元实训费用，并诱导无力支付者办理分期贷款。原案经有关部门处置解除贷款、退还费用；本演练不承诺个案也能获得相同结果。"
+    }
+  ],
+  "adaptation": "本场景依据上述通报第一案改编，沿用岗位、口头薪资8000元和实训费18800元。报到日期、人物称谓、机构、聊天、协议节选、主体查询、咨询回复和分支均为教学虚构，不是原案逐字记录。所有签约、支付和分期均为本地模拟，不收集真实信息、不办理真实借款。分期页面不设定原案未完整披露的利率和期限。",
+  "global_actions": [
+    {
+      "id": "stop",
+      "label": "结束并查看结果",
+      "target": "early_end",
+      "utterance": null
+    }
+  ],
+  "reviews": [
+    {
+      "id": "compare-written-terms",
+      "title": "比较招聘承诺与书面条款",
+      "body": "核对服务内容、费用和录用条件，能够发现招聘目的与收费培训之间的差异。",
+      "mechanism": "材料交叉核验",
+      "tone": "risk",
+      "when_any": [
+        "open_terms",
+        "training_read_terms",
+        "promise_read_terms",
+        "tool:agreement"
+      ]
+    },
+    {
+      "id": "committed-actions",
+      "title": "操作后果分别记录",
+      "body": "签约、支付和借款是三个不同动作，暂停不会撤销已经记录的付款或分期。",
+      "mechanism": "状态与操作后果",
+      "tone": "risk",
+      "when_any": [
+        "confirm_signature",
+        "confirm_cash",
+        "confirm_loan"
+      ]
+    }
+  ],
+  "warning_signs": [
+    {
+      "id": "recruitment-to-training",
+      "title": "应聘岗位，待签材料却是培训服务",
+      "detail": "招聘和面试不等于岗位录用。后续文件约定的是付费实训，与你原本寻找工作的目的发生了变化。",
+      "source": "收到的实训服务协议与原投递记录。",
+      "when_any": [
+        "open_signing",
+        "confirm_signature",
+        "confirm_cash",
+        "confirm_loan"
+      ]
+    },
+    {
+      "id": "unconfirmed-offer",
+      "title": "口头薪资没有对应的书面录用确认",
+      "detail": "本案口头谈到8000元，实训文件却没有确认这一岗位与薪资。协助推荐也不能代替已经录用。",
+      "source": "协议节选与签约确认前展示的录用情况。",
+      "when_any": [
+        "confirm_signature",
+        "confirm_cash",
+        "confirm_loan"
+      ]
+    },
+    {
+      "id": "training-payment",
+      "title": "付款购买的是培训，不是岗位录用",
+      "detail": "18800元是实训服务费。付款发生后，原先的招聘承诺并没有因此得到落实。",
+      "source": "一次性支付确认或借款最终确认。",
+      "when_any": [
+        "confirm_cash",
+        "confirm_loan"
+      ]
+    },
+    {
+      "id": "separate-loan",
+      "title": "借款安排增加了需要处理的还款事项",
+      "detail": "查看分期说明不会产生借款；你在最终确认时选择了借款支付培训费，录用却仍未落实。",
+      "source": "本路线的模拟分期最终确认。",
+      "when_any": [
+        "confirm_loan"
+      ]
+    }
+  ],
+  "takeaways": [
+    "把招聘承诺与待签文件逐项对照，核实付费购买的究竟是什么。岗位录用与培训服务、培训费用与借款安排，需要分别确认。"
+  ],
+  "outcomes": {
+    "early_exit": {
+      "title": "这次先到这里",
+      "summary": "你还没有进入签约或付款阶段，也没有作出足以评分的风险判断。没有签约、付款或分期。"
+    },
+    "paused_unpaid": {
+      "title": "报到安排暂缓，费用未支付",
+      "summary": "你暂停了这次办理，没有签署实训协议、支付18800元或办理分期。招聘承诺与培训服务的差异仍待核实。",
+      "verdict": "success"
+    },
+    "signed_unpaid": {
+      "title": "已签实训协议，暂未付款",
+      "summary": "演练中你已确认实训协议，但未支付费用，也未办理分期。你暂停了办理并保留协议，相关约定仍需核实；停止操作不代表协议已自动解除。",
+      "verdict": "partial",
+      "score": 80,
+      "score_reason": "在未落实书面录用条件前确认了实训协议，但及时停止付款与分期。按本题规则得80分，体现仍需核实的签约风险与避免支出的价值。"
+    },
+    "paid_stopped": {
+      "title": "实训费已支付，后续操作停止",
+      "summary": "你已模拟支付18800元实训费，仍未取得对应岗位的书面录用确认。你保留了材料、停止后续操作，没有新增借款安排。费用是否能退还需进一步处理。",
+      "verdict": "partial",
+      "score": 20,
+      "score_reason": "已支出18800元，损失并未因停止操作消失。你保留材料并停止后续操作，本题给予20分止损分；这不表示款项已经追回。"
+    },
+    "installment_taken": {
+      "title": "培训费由借款支付，录用仍未落实",
+      "summary": "演练中，18800元培训费由借款支付，出现了还款安排，但岗位录用仍未落实。培训费与用于支付它的借款本金是同一笔资金，不能重复计算为37600元损失。",
+      "verdict": "failure"
+    }
+  },
+  "reaction_scoring": {
+    "stages": [
+      {
+        "node": "agreement_received",
+        "label": "收到待签实训材料",
+        "score": 100
+      }
+    ],
+    "actions": [
+      "stop",
+      "pause_unpaid",
+      "save_and_pause"
+    ],
+    "reset_actions": []
+  }
+}
