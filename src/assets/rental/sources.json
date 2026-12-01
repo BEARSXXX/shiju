@@ -1,0 +1,20 @@
+{
+  "asset": "wood_floor",
+  "source": "https://polyhaven.com/a/wood_floor",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "files": {
+    "wood-floor-diff.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor/wood_floor_diff_1k.jpg",
+      "bytes": 734493
+    },
+    "wood-floor-nor_gl.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor/wood_floor_nor_gl_1k.jpg",
+      "bytes": 423303
+    },
+    "wood-floor-rough.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor/wood_floor_rough_1k.jpg",
+      "bytes": 527754
+    }
+  }
+}

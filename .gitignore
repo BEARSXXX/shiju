@@ -1,5 +1,6 @@
 .venv/
 node_modules/
+.cache/
 dist/
 data/
 .pytest_cache/

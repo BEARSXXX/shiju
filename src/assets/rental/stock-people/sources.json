@@ -1,0 +1,50 @@
+{
+  "original": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "original_license": "https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md",
+  "web_conversion_provider": "https://models.codelove.in",
+  "files": [
+    {
+      "file": "business-male-01.glb",
+      "url": "https://models.codelove.in/models/business-male-01.glb",
+      "sha256": "d90af3eb53b1c948b1daf66a5f45a0e8d330508a6d240dd1883aa280e843be9a",
+      "copyright": "Copyright (c) 2020 Microsoft. MIT License.",
+      "license": "MIT"
+    },
+    {
+      "file": "business-male-02.glb",
+      "url": "https://models.codelove.in/models/business-male-02.glb",
+      "sha256": "16e8fa368681842855dc31becc084c36cfb08e4c303f303d0dc0b44eb1ad8aa8",
+      "copyright": "Copyright (c) 2020 Microsoft. MIT License.",
+      "license": "MIT"
+    },
+    {
+      "file": "business-male-04.glb",
+      "url": "https://models.codelove.in/models/business-male-04.glb",
+      "sha256": "3a8d9ce12948e262a04a31084a5c0c9d88b301c45ea4d51330be1105ad27fe50",
+      "copyright": "Copyright (c) 2020 Microsoft. MIT License.",
+      "license": "MIT"
+    },
+    {
+      "file": "m_idle_neutral_01.glb",
+      "url": "https://models.codelove.in/animations/m_idle_neutral_01.glb",
+      "sha256": "3ecbdace7b6c1b904a793f09b422286c70c357a49991ad0b09d76d0b92156a36",
+      "copyright": "Copyright (c) 2020 Microsoft. MIT License.",
+      "license": "MIT"
+    },
+    {
+      "file": "m_gestic_talk_neutral_01.glb",
+      "url": "https://models.codelove.in/animations/m_gestic_talk_neutral_01.glb",
+      "sha256": "5313519611c37bef812d9f035a483363a19824cfb576ed3a097a40d29eae942d",
+      "copyright": "Copyright (c) 2020 Microsoft. MIT License.",
+      "license": "MIT"
+    },
+    {
+      "file": "m_walk_neutral_01.glb",
+      "url": "https://models.codelove.in/animations/m_walk_neutral_01.glb",
+      "sha256": "5e000da6df7e9c6dfa9300b1224b93ef4d7b03800fedccd4d83e5efab2597344",
+      "copyright": "Copyright (c) 2020 Microsoft. MIT License.",
+      "license": "MIT"
+    }
+  ],
+  "runtime_changes": "Normalise height and floor placement; play the provided idle/talk/walk animations; use existing facial bones for eye contact and subtle expressions. The original meshes, UVs and appearance are preserved."
+}
