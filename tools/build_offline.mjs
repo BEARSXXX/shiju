@@ -35,7 +35,7 @@ html=html.replace('请先刷新一次。如果仍无法打开，关闭旧的演�
 const licenses=['vue','lucide-vue-next','jsqr','fflate','three',...readdirSync(resolve(root,'node_modules/@vue')).map(p=>'@vue/'+p)]
 const notices=licenses.flatMap(name=>readdirSync(resolve(root,'node_modules',name)).filter(f=>f.startsWith('LICENSE')).map(f=>name+'\n'+readFileSync(resolve(root,'node_modules',name,f),'utf8'))).join('\n\n')
 html+='\n<!-- Bundled dependency licenses\n'+notices.replace(/-->/g,'-- >')+'\n-->\n'
-const artNotices=['src/assets/rental/stock-people/LICENSE.txt','src/assets/rental/stock-people/LICENSE-MESHOPT.txt','src/assets/rental/stock-people/sources.json','src/assets/rental/interior/sources.json']
+const artNotices=['src/assets/rental/stock-people/LICENSE.txt','src/assets/rental/stock-people/LICENSE-MESHOPT.txt','src/assets/rental/stock-people/sources.json','src/assets/rental/interior/sources.json','src/assets/rental/outdoor/sources.json']
   .map(path=>path+'\n'+readFileSync(resolve(root,path),'utf8')).join('\n\n')
 html+='\n<!-- Local graphical asset notices (MIT / CC0)\n'+artNotices.replace(/-->/g,'-- >')+'\n-->\n'
 const target=resolve(root,process.env.SHIJU_OFFLINE_OUTPUT || '../../03_课堂演示/识局-单文件离线版.html')

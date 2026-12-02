@@ -7,7 +7,7 @@ interface Row { label:string; value:string; time_from_channel?:string }
 interface Tool { title:string; subtitle:string; icon:string; requires?:string[]; sets?:string[]; rows:Row[]; preview_row?:string; source_label:string; finding:string; body:string }
 export interface CasePack extends CaseInfo {
   start:string; nodes:Record<string,Node>; tools:Record<string,Tool>; actors:Record<string,Actor>; global_actions:Choice[];
-  outcomes:Record<string,{title:string; summary:string; consequence?:string; consequence_rules?:{when_any:string[]; text:string}[]; verdict?:Verdict; score:number; score_reason:string; result_label?:string}>;
+  outcomes:Record<string,{title:string; summary:string; consequence?:string; consequence_rules?:{when_any:string[]; text:string}[]; score_rules?:{when_any:string[]; score:number; reason:string}[]; verdict?:Verdict; score:number; score_reason:string; result_label?:string}>;
   reaction_scoring?:{stages:{node:string; also_nodes?:string[]; score:number; label:string}[]; actions:string[]; reset_actions?:string[]};
   deductions?:{action:string; points:number; reason:string}[];
   warning_signs?:{id:string; title:string; detail:string; source:string; when_any:string[]}[];
@@ -127,7 +127,10 @@ export function trainingResult(s:State,c:CasePack):TrainingResult {
   let v=verdict(c,s.outcome),score:number|null,explanation:string|null=null
   let deductions:NonNullable<CasePack['deductions']>=[]
   if(v==='failure'){score=0;explanation='本次已触发受骗结局，得 0 分。'}
-  else if(v==='partial'){score=outcome.score;explanation=outcome.score_reason}
+  else if(v==='partial'){
+    const matched=outcome.score_rules?.find(r=>r.when_any.some(a=>taken.includes(a)))
+    score=matched?.score ?? outcome.score;explanation=matched?.reason ?? outcome.score_reason
+  }
   else if(c.reaction_scoring) {
     if(s.first_reaction) {
       const [index,reply]=s.first_reaction,stage=c.reaction_scoring.stages[index];score=stage.score
@@ -135,7 +138,7 @@ export function trainingResult(s:State,c:CasePack):TrainingResult {
       if(s.reconsidered_reaction) explanation='你先前说过「'+s.reconsidered_reaction.previous+'」，随后又选择了「'+s.reconsidered_reaction.choice+'」。本次按之后重新查证的时点计分。'+explanation
     } else {score=null;v=null;explanation='本次在作出防范判断前结束，未评分。'}
   } else {deductions=(c.deductions||[]).filter(r=>taken.includes(r.action));score=Math.max(0,100-deductions.reduce((n,r)=>n+r.points,0))}
-  const result:TrainingResult={case_id:c.id,score,score_reason:outcome.score_reason ?? explanation,deductions,consequence,headline:outcome.title,sources:c.sources,adaptation:c.adaptation ?? '',tip:c.takeaways[0],verdict:v,
+  const result:TrainingResult={case_id:c.id,score,score_reason:v==='partial'?explanation:outcome.score_reason ?? explanation,deductions,consequence,headline:outcome.title,sources:c.sources,adaptation:c.adaptation ?? '',tip:c.takeaways[0],verdict:v,
     warning_signs:(c.warning_signs||[]).filter(r=>['failure','partial'].includes(v||'') && r.when_any.some(a=>taken.includes(a))).map(({id,title,detail,source})=>({id,title,detail,source}))}
   if(c.result_presentation)result.presentation={...c.result_presentation,status_label:outcome.result_label ?? ''}
   if(c.review_points)result.review_points=c.review_points.filter(r=>r.when_any.some(a=>taken.includes(a))).map(({id,title,detail,source})=>({id,title,detail,source}))
