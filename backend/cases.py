@@ -234,6 +234,18 @@ def validate_case(case: dict) -> None:
             raise CaseError('扣分项必须关联唯一有效动作、1 至 100 分和理由')
         scored.add(action)
     for outcome in case['outcomes'].values():
+        score_rules = outcome.get('score_rules', [])
+        if not isinstance(score_rules, list):
+            raise CaseError('选择评分规则必须为数组')
+        previous_score = 100
+        for rule in score_rules:
+            need(rule, ['when_any', 'score', 'reason'], '选择评分')
+            if (outcome.get('verdict') != 'partial' or type(rule['score']) is not int
+                    or not outcome['score'] < rule['score'] < previous_score
+                    or not isinstance(rule['when_any'], list) or not set(rule['when_any']) <= valid_events
+                    or not isinstance(rule['reason'], str) or not rule['reason'].strip()):
+                raise CaseError('选择评分需要有效动作、递减的1至99分以及对应理由')
+            previous_score = rule['score']
         for rule in outcome.get('consequence_rules', []):
             need(rule, ['when_any', 'text'], '后果规则')
             if not isinstance(rule['when_any'], list) or not set(rule['when_any']) <= valid_events:

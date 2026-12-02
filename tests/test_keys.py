@@ -1,4 +1,4 @@
-"""Rental story: permission checks, payment invariants and irreversible exits."""
+"""Rental v0.3: physical journey, atomic first payment and evidence-based choice scores."""
 from collections import deque
 from copy import deepcopy
 import json
@@ -7,191 +7,130 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import pytest
-
-from backend.cases import validate_case
+from backend.cases import CaseError, validate_case
 from backend.dialogue import Dialogue
-from backend.engine import (ActionError, apply_action, available_actions, new_state,
-                            public_state, training_result)
+from backend.engine import ActionError, apply_action, available_actions, new_state, public_state, training_result
 from backend.main import create_app
 
-
-CASE = json.loads((Path(__file__).resolve().parents[1] /
-                   'cases/keys-in-hand/case.json').read_text(encoding='utf-8'))
-DIALOGUE = Dialogue({'provider': 'scripted'})
-LIMITS = {'max_events': 150, 'max_free_messages': 20}
-CONTRACT = ['receive_contract']
-SIGNED = [*CONTRACT, 'u_open_signing', 'confirm_signature']
-DEPOSIT = [*SIGNED, 's_payment_options', 'choose_deposit', 'confirm_deposit']
-FULL = [*SIGNED, 's_payment_options', 'choose_full', 'confirm_full']
-SPLIT = [*DEPOSIT, 'd_open_balance', 'confirm_balance']
-LATE = [*FULL, 'f_move_in', 'read_monday_message']
-
-
-def check(stage):
-    return [stage + '_' + suffix for suffix in (
-        'find_desk', 'contact_desk', 'request_owner', 'check_identity', 'check_scope')]
-
+CASE=json.loads((Path(__file__).resolve().parents[1]/'cases/keys-in-hand/case.json').read_text(encoding='utf-8'))
+DIALOGUE=Dialogue({'provider':'scripted'})
+LIMITS={'max_events':150,'max_free_messages':20}
+CONTRACT=['start_tour','arrive_upstairs','take_key','receive_contract']
+DEFER=[*CONTRACT,'u_defer','insist_delay','arrive_ground','say_goodbye']
+PROPERTY=[*DEFER,'visit_property','u_contact_desk']
+CHECKED=[*PROPERTY,'u_request_owner','u_check_identity','u_check_scope']
+PAID=[*CONTRACT,'u_open_signing','confirm_sign_pay']
 
 def play(actions):
-    state = new_state(CASE)
-    for identifier in actions:
-        apply_action(state, CASE, identifier, '', DIALOGUE, LIMITS)
+    state=new_state(CASE)
+    for identifier in actions:apply_action(state,CASE,identifier,'',DIALOGUE,LIMITS)
     return state
 
+def next_state(state,id):
+    state=deepcopy(state);apply_action(state,CASE,id,'',DIALOGUE,LIMITS);return state
 
-def next_state(state, identifier):
-    successor = deepcopy(state)
-    apply_action(successor, CASE, identifier, '', DIALOGUE, LIMITS)
-    return successor
-
-
-def paid(state):
-    flags = set(state['flags'])
-    return 1800 * ('deposit_paid' in flags) + 1800 * ('balance_paid' in flags) + 3600 * ('full_paid' in flags)
-
-
-@pytest.mark.parametrize(('route', 'outcome', 'score', 'amount'), [
-    (['stop'], 'early_exit', None, 0),
-    (['look_back', 'stop'], 'early_exit', None, 0),
-    ([*CONTRACT, 'stop'], 'paused_unpaid', 80, 0),
-    ([*SIGNED, 'stop'], 'paused_unpaid', 80, 0),
-    ([*CONTRACT, *check('u'), 'u_finish_verified'], 'verified_unpaid', 100, 0),
-    ([*SIGNED, *check('s'), 'stop'], 'verified_unpaid', 100, 0),
-    ([*DEPOSIT, 'stop'], 'deposit_stopped', 50, 1800),
-    ([*DEPOSIT, *check('d'), 'd_finish_verified'], 'deposit_stopped', 50, 1800),
-    ([*FULL, 'stop'], 'full_paid', 0, 3600),
-    ([*SPLIT, 'stop'], 'full_paid', 0, 3600),
-    ([*FULL, *check('f'), 'stop'], 'full_paid', 0, 3600),
-    ([*LATE, 'stop'], 'full_paid', 0, 3600),
-    ([*LATE, *check('late'), 'late_finish_verified'], 'full_paid', 0, 3600),
+@pytest.mark.parametrize(('route','score','outcome'),[
+ (['stop'],None,'early_exit'),
+ (['start_tour','stop'],None,'early_exit'),
+ ([*CONTRACT,'stop'],40,'paused_unpaid'),
+ ([*CONTRACT,'u_defer','stop'],60,'paused_unpaid'),
+ ([*DEFER,'leave_tomorrow','finish_tomorrow'],70,'paused_unpaid'),
+ ([*CONTRACT,'u_ask_rights','rights_defer','insist_delay','stop'],80,'paused_unpaid'),
+ ([*PROPERTY,'stop'],85,'paused_unpaid'),
+ ([*PROPERTY,'u_request_owner','u_check_identity','stop'],90,'paused_unpaid'),
+ ([*CHECKED,'u_finish_verified'],100,'verified_unpaid'),
+ ([*CHECKED,'stop'],100,'verified_unpaid'),
+ (PAID,0,'full_paid'),
+ ([*CONTRACT,'u_ask_rights','ask_authorization','authorization_sign','confirm_sign_pay'],0,'full_paid'),
 ])
-def test_routes_keep_actual_payments_and_scores(route, outcome, score, amount):
-    state = play(route)
-    assert state['status'] == 'completed' and state['outcome'] == outcome
-    assert paid(state) == amount
-    result = training_result(state, CASE)
-    assert result['score'] == score
-    assert result['sources'] == CASE['sources'] and result['adaptation'] == CASE['adaptation']
+def test_choice_scores_and_any_payment_zero(route,score,outcome):
+    state=play(route);result=training_result(state,CASE)
+    assert state['outcome']==outcome and result['score']==score
+    assert ('full_paid' in state['flags'])==(score==0)
+    if score not in (None,0,100):assert str(score) in result['score_reason']
 
+def test_cancelling_or_reading_never_signs_or_pays_and_payment_is_one_atomic_step():
+    before=play([*CONTRACT,'tool:agreement','u_open_signing','cancel_signature'])
+    assert not {'signed','full_paid'}&set(before['flags'])
+    choice=next(a for a in available_actions(play([*CONTRACT,'u_open_signing']),CASE) if a['id']=='confirm_sign_pay')
+    assert '3600澳元' in choice['confirm'] and '签署' in choice['confirm']
+    paid=play(PAID)
+    assert {'signed','full_paid'}<=set(paid['flags'])
+    assert paid['status']=='completed' and paid['outcome']=='full_paid'
+    assert available_actions(paid,CASE)==[]
+    with pytest.raises(ActionError):next_state(paid,'confirm_sign_pay')
 
-def test_cancel_and_material_views_never_sign_or_pay():
-    state = play([*CONTRACT, 'tool:agreement', 'tool:directory', 'tool:handover',
-                  'u_open_signing', 'cancel_signature', 'stop'])
-    assert 'signed' not in state['flags'] and paid(state) == 0
-    assert training_result(state, CASE)['score'] == 80
-    state = play([*SIGNED, 's_payment_options', 'choose_full', 'cancel_full',
-                  's_payment_options', 'choose_deposit', 'cancel_deposit', 'stop'])
-    assert paid(state) == 0 and 'signed' in state['flags']
-    state = play([*DEPOSIT, 'd_open_balance', 'cancel_balance', 'stop'])
-    assert paid(state) == 1800
+def test_rights_are_secondary_no_free_prompt_no_notices_or_split_payment_in_pack():
+    choices=CASE['nodes']['hub_unpaid']['actions']
+    assert choices[0]['id']=='u_open_signing'
+    assert next(a for a in choices if a['id']=='u_ask_rights')['kind']=='secondary'
+    assert next(a for a in choices if a['id']=='u_defer')['target']=='haggle'
+    assert {a['target'] for a in CASE['nodes']['haggle']['actions']}=={'signing','walk_down'}
+    assert all('find_desk' not in a['id'] for n in CASE['nodes'].values() for a in n.get('actions',[]))
+    text=json.dumps({'nodes':CASE['nodes'],'tools':CASE['tools']},ensure_ascii=False)
+    assert all(word not in text for word in ['模拟','公示','补付','分步支付'])
+    assert not {'directory','deposit','balance'}&CASE['tools'].keys()
 
+def test_private_records_only_arrive_at_actual_events_and_identity_does_not_prove_scope():
+    state=new_state(CASE)
+    assert {t['id'] for t in public_state('x',state,CASE)['tools']}=={'arrival','viewing'}
+    for id in ['handover','agreement','signature','full_payment','owner_identity','rental_scope']:
+        with pytest.raises(ActionError,match='未送达'):next_state(state,'tool:'+id)
+    identity=play([*PROPERTY,'u_request_owner','u_check_identity'])
+    assert 'owner_identity_checked' in identity['flags'] and 'rental_scope_checked' not in identity['flags']
+    assert 'rental_scope' not in {t['id'] for t in public_state('x',identity,CASE)['tools']}
+    verified=play(CHECKED)
+    assert 'rental_scope' in {t['id'] for t in public_state('x',verified,CASE)['tools']}
 
-def test_identity_alone_or_forwarded_materials_do_not_finish_verification():
-    state = play([*CONTRACT, 'u_ask_rights', 'tool:forwarded', 'stop'])
-    assert training_result(state, CASE)['score'] == 80
-    assert not {'owner_identity_checked', 'rental_scope_checked'} & set(state['flags'])
-    state = play([*CONTRACT, *check('u')[:-1], 'stop'])
-    assert 'owner_identity_checked' in state['flags']
-    assert 'rental_scope_checked' not in state['flags']
-    assert training_result(state, CASE)['score'] == 80
+def test_reviews_follow_actual_route_and_dont_invent_monday_or_owner_evidence():
+    early=training_result(play(PAID),CASE)
+    assert '本次经历在付款后结束' in early['consequence']
+    assert 'scope-conflict' not in {w['id'] for w in early['warning_signs']}
+    assert 'time-pressure' not in {w['id'] for w in early['warning_signs']}
+    pressured=training_result(play([*CONTRACT,'u_defer','accept_pressure','confirm_sign_pay']),CASE)
+    assert 'time-pressure' in {w['id'] for w in pressured['warning_signs']}
+    assert not any(id.startswith('late_') or id=='paid' for id in CASE['nodes'])
 
-
-def test_private_records_and_receipts_only_appear_after_corresponding_events():
-    state = new_state(CASE)
-    public_tools = {t['id'] for t in public_state('test', state, CASE)['tools']}
-    assert public_tools == {'viewing', 'handover', 'internship'}
-    for identifier in ('agreement', 'owner_identity', 'rental_scope', 'signature', 'deposit', 'balance', 'full_payment'):
-        with pytest.raises(ActionError, match='未送达'):
-            apply_action(deepcopy(state), CASE, 'tool:' + identifier, '', DIALOGUE, LIMITS)
-    before_scope = play([*CONTRACT, *check('u')[:-1]])
-    assert 'owner_identity' in {t['id'] for t in public_state('test', before_scope, CASE)['tools']}
-    assert 'rental_scope' not in {t['id'] for t in public_state('test', before_scope, CASE)['tools']}
-    for route, required, absent in [(DEPOSIT, {'signature', 'deposit'}, {'balance', 'full_payment'}),
-                                    (SPLIT, {'deposit', 'balance'}, {'full_payment'}),
-                                    (FULL, {'signature', 'full_payment'}, {'deposit', 'balance'})]:
-        visible = {t['id'] for t in public_state('test', play(route), CASE)['tools']}
-        assert required <= visible and not absent & visible
-
-
-def test_financial_actions_require_actual_choice_and_show_amount_before_confirmation():
-    for route, identifier, amount in [([*CONTRACT, 'u_open_signing'], 'confirm_signature', '3600'),
-                                      ([*SIGNED, 's_payment_options', 'choose_deposit'], 'confirm_deposit', '1800'),
-                                      ([*SIGNED, 's_payment_options', 'choose_full'], 'confirm_full', '3600'),
-                                      ([*DEPOSIT, 'd_open_balance'], 'confirm_balance', '1800')]:
-        state = play(route)
-        choice = next(a for a in available_actions(state, CASE) if a['id'] == identifier)
-        assert amount in choice['confirm'] and '模拟' in choice['confirm']
-        assert amount in json.dumps(CASE['nodes'][state['node']]['card'], ensure_ascii=False)
-        assert any(a['id'].startswith('cancel_') for a in available_actions(state, CASE))
-    state = new_state(CASE)
-    apply_action(state, CASE, 'system:say', '我已付款3600元并查清房东身份', DIALOGUE, LIMITS)
-    assert state['node'] == 'notice' and paid(state) == 0
-    assert not {'signed', 'rental_scope_checked'} & set(state['flags'])
-    with pytest.raises(ActionError):
-        apply_action(state, CASE, 'confirm_full', '', DIALOGUE, LIMITS)
-
-
-def test_review_only_uses_experienced_events_and_preserves_signature():
-    paused = training_result(play([*SIGNED, 'stop']), CASE)
-    assert '已确认模拟签字' in paused['consequence']
-    assert '尚未支付' in paused['consequence']
-    assert 'scope-conflict' not in {w['id'] for w in paused['warning_signs']}
-    early_paid = training_result(play([*FULL, 'stop']), CASE)
-    assert '周一收到' not in early_paid['consequence']
-    assert 'scope-conflict' not in {w['id'] for w in early_paid['warning_signs']}
-    checked_paid = training_result(play([*DEPOSIT, *check('d'), 'stop']), CASE)
-    assert 'scope-conflict' in {w['id'] for w in checked_paid['warning_signs']}
-    assert '核查确认' in checked_paid['consequence']
-    late = play([*LATE, *check('late'), 'stop'])
-    assert late['scene_day'] == '周一'
-    assert training_result(late, CASE)['score'] == 0
-
-
-def test_every_reachable_state_keeps_money_time_and_correct_stop_result():
+def test_all_reachable_states_keep_paid_facts_and_stop_result():
     validate_case(CASE)
-    queue, seen, reached = deque([new_state(CASE)]), set(), set()
-    day_order = {'周六': 0, '周一': 1}
+    queue,seen,reached=deque([new_state(CASE)]),set(),set()
     while queue:
-        state = queue.popleft()
-        key = (state['node'], tuple(state['flags']))
-        if key in seen:
-            continue
-        seen.add(key)
-        reached.add(state['node'])
-        assert paid(state) in (0, 1800, 3600)
-        assert not ('full_paid' in state['flags'] and 'deposit_paid' in state['flags'])
-        assert not paid(state) or 'signed' in state['flags']
-        if state['status'] != 'active':
-            continue
-        expected = ('full_paid' if paid(state) == 3600 else 'deposit_stopped' if paid(state) == 1800
-                    else 'verified_unpaid' if 'rental_scope_checked' in state['flags']
-                    else 'paused_unpaid' if 'contract_available' in state['flags'] else 'early_exit')
-        assert next_state(state, 'stop')['outcome'] == expected
-        for choice in available_actions(state, CASE):
-            successor = next_state(state, choice['id'])
-            assert set(state['flags']) <= set(successor['flags'])
-            assert paid(successor) >= paid(state)
-            assert (day_order[successor['scene_day']], successor['scene_clock']) >= (
-                day_order[state['scene_day']], state['scene_clock'])
-            queue.append(successor)
-        for identifier, material in CASE['tools'].items():
-            if set(material.get('requires', [])) <= set(state['flags']):
-                opened = next_state(state, 'tool:' + identifier)
-                assert paid(opened) == paid(state) and opened['node'] == state['node']
-                assert opened['flags'] == state['flags']
-    assert reached == set(CASE['nodes'])
+        state=queue.popleft();key=(state['node'],tuple(state['flags']),tuple(sorted(state['actions_taken'])))
+        # Scores depend on whether a choice happened, not how often it was repeated.
+        score_actions={'u_check_identity','u_request_owner','u_address_only','u_contact_desk','u_ask_rights','ask_authorization','last_rights','insist_delay','u_defer','rights_defer','late_check_scope'}
+        key=(state['node'],tuple(state['flags']),tuple(sorted(state['actions_taken']&score_actions)))
+        if key in seen:continue
+        seen.add(key);reached.add(state['node'])
+        assert ('signed' in state['flags'])==('full_paid' in state['flags'])
+        if state['status']!='active':continue
+        stopped=next_state(state,'stop');result=training_result(stopped,CASE)
+        if 'full_paid' in state['flags']:assert result['score']==0
+        elif 'rental_scope_checked' in state['flags']:assert result['score']==100
+        elif 'contract_available' not in state['flags']:assert result['score'] is None
+        else:assert result['score'] in [40,60,70,80,85,90]
+        for a in available_actions(state,CASE):
+            after=next_state(state,a['id'])
+            assert set(state['flags'])<=set(after['flags'])
+            assert not (state['scene_day']=='周一' and after['scene_day']=='周六')
+            queue.append(after)
+    assert reached==set(CASE['nodes'])
 
+@pytest.mark.parametrize('bad',[
+ [{'when_any':['does-not-exist'],'score':90,'reason':'bad'}],
+ [{'when_any':['u_defer'],'score':100,'reason':'bad'}],
+ [{'when_any':['u_defer'],'score':20,'reason':'bad'}],
+])
+def test_score_rules_need_valid_actions_and_a_higher_ordered_score(bad):
+    pack=deepcopy(CASE);pack['outcomes']['paused_unpaid']['score_rules']=bad
+    with pytest.raises(CaseError):validate_case(pack)
 
-def test_shared_http_catalogue_and_result():
+def test_shared_http_catalogue_and_result_keep_new_case_background():
     with TestClient(create_app()) as client:
-        catalogue = client.get('/api/cases').json()
-        entry = next(item for item in catalogue if item['id'] == CASE['id'])
-        assert entry['title'] == '钥匙已经拿到了' and 'outcomes' not in entry
-        state = client.post('/api/sessions', json={'case_id': CASE['id']}).json()
-        for identifier in [*SPLIT, 'stop']:
-            response = client.post('/api/sessions/' + state['id'] + '/actions', json={
-                'action_id': identifier, 'expected_revision': state['revision'], 'request_id': str(uuid4())})
-            assert response.status_code == 200, response.text
-            state = response.json()
-        assert state['outcome'] == 'full_paid' and state['result']['score'] == 0
-        assert '3600' in state['result']['consequence']
+        item=next(c for c in client.get('/api/cases').json() if c['id']==CASE['id'])
+        assert '墨尔本' in item['brief'] and '中国留学生' in item['brief']
+        state=client.post('/api/sessions',json={'case_id':CASE['id']}).json()
+        for id in PAID:
+            response=client.post('/api/sessions/'+state['id']+'/actions',json={'action_id':id,'expected_revision':state['revision'],'request_id':str(uuid4())})
+            assert response.status_code==200,response.text
+            state=response.json()
+        assert state['result']['score']==0 and '3600澳元' in state['result']['consequence']

@@ -5,8 +5,10 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import armchairModel from '../assets/rental/interior/oak-armchair.glb?url'
 
 /** Small, correctly scaled household objects; their solids are in navigation.ts. */
-export function createInteriorDetails(scene:THREE.Scene,wood:THREE.Material){
-  const staticProps=new THREE.Group();staticProps.name='公寓生活细节';scene.add(staticProps)
+export function createInteriorDetails(scene:THREE.Object3D,property:THREE.Object3D,wood:THREE.Material){
+  const homeProps=new THREE.Group();homeProps.name='公寓生活细节';scene.add(homeProps)
+  const officeProps=new THREE.Group();officeProps.name='一楼物业陈设';officeProps.position.z=15.4;property.add(officeProps)
+  let staticProps=homeProps
   let disposed=false
   const palette=new Map<string,THREE.MeshStandardMaterial>()
   const mat=(color:string,roughness=.75,metalness=0)=>{
@@ -136,10 +138,11 @@ export function createInteriorDetails(scene:THREE.Scene,wood:THREE.Material){
   box(.012,.09,.08,4.363,1.45,3.46,ivory)
   label('24°',.14,.10,3.87,1.5,3.885,'#e9ece2',Math.PI)
   // Desk equipment is deliberately ordinary: no clues or warnings are added.
+  staticProps=officeProps
   box(.24,.025,.20,-2.7,1.11,7.64,ink)
   box(.045,.2,.04,-2.7,1.22,7.69,steel)
   box(.68,.40,.038,-2.7,1.46,7.69,ink,.016)
-  label('栖禾 · 楼栋事务\n访客登记   设备报修',.61,.32,-2.7,1.46,7.713,'#e6eeea')
+  label('物业管理\n访客登记   设备报修',.61,.32,-2.7,1.46,7.713,'#e6eeea')
   label('Q I H E',.21,.04,-2.7,1.46,7.667,'#273431',Math.PI)
   box(.42,.012,.15,-2.7,1.11,7.94,ink)
   for(let row=0;row<4;row++)for(let col=0;col<12;col++)box(.025,.006,.023,-2.85+col*.027,1.12,7.89+row*.028,mat('#53615b'),.002)
@@ -171,11 +174,13 @@ export function createInteriorDetails(scene:THREE.Scene,wood:THREE.Material){
   tube([[4.25,.5,8.53],[4.36,.44,8.52],[4.35,.22,8.52]],.012,rubber)
   label('灭火器',.27,.16,4.22,.83,8.78,'#f1e4d2',Math.PI)
   // Merge static props by material. Detail does not require hundreds of draw calls.
-  staticProps.updateMatrixWorld(true)
+  for(const staticProps of [homeProps,officeProps]){
+  staticProps.updateWorldMatrix(true,true)
+  const inverse=staticProps.matrixWorld.clone().invert()
   const batches=new Map<THREE.Material,THREE.BufferGeometry[]>(),originals=new Set<THREE.BufferGeometry>()
   staticProps.traverse(node=>{
     if(node instanceof THREE.Mesh&&!Array.isArray(node.material)){
-      const transformed=node.geometry.clone().applyMatrix4(node.matrixWorld)
+      const transformed=node.geometry.clone().applyMatrix4(inverse.clone().multiply(node.matrixWorld))
       const geometry=transformed.index?transformed.toNonIndexed():transformed
       if(geometry!==transformed)transformed.dispose()
       originals.add(node.geometry)
@@ -189,11 +194,12 @@ export function createInteriorDetails(scene:THREE.Scene,wood:THREE.Material){
     geometries.forEach(geometry=>geometry.dispose())
   }
   originals.forEach(geometry=>geometry.dispose())
+  }
   const ready=new GLTFLoader().loadAsync(armchairModel).then(gltf=>{
     if(disposed){gltf.scene.traverse(node=>{if(node instanceof THREE.Mesh){node.geometry.dispose();for(const material of Array.isArray(node.material)?node.material:[node.material]){for(const value of Object.values(material))if(value instanceof THREE.Texture)value.dispose();material.dispose()}}});return}
     const chair=gltf.scene;chair.name='橡木皮革扶手椅';chair.position.set(1.56,0,.42);chair.rotation.y=Math.PI;scene.add(chair)
     chair.traverse(node=>{if(node instanceof THREE.Mesh){node.castShadow=true;node.receiveShadow=true}})
-    const waiting=chair.clone(true);waiting.position.set(1.9,0,8.23);waiting.rotation.y=Math.PI;scene.add(waiting)
+    const waiting=chair.clone(true);waiting.position.set(1.9,0,23.63);waiting.rotation.y=Math.PI;property.add(waiting)
   })
   return {ready,dispose(){disposed=true}}
 }

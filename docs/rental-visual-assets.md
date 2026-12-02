@@ -18,7 +18,13 @@ MeshoptDecoder是Three.js附带的meshoptimizer解码器，其MIT许可另存LIC
 
 房间布局、窗帘/被褥曲面和生活物件由本地代码构建；橡木皮革椅采用Poly Haven的modern_arm_chair_01原始网格和1k材质。织物和墙面使用法线及粗糙度贴图，以统一的浅色/木色搭配。来源在src/assets/rental/interior/sources.json。
 
-details.ts按材质合并静物。新增家具占地同步维护在navigation.ts，自动路线和WASD共用碰撞。模型与动作加载完成后才启用开始按钮。
+details.ts按材质合并静物。exterior.ts构建独立一楼物业、院区、周边建筑和实体楼梯，并对室外静物合批。台阶几何、脚下高度和护栏共用navigation.ts中的尺寸，摄像机平滑跟随脚下高度；人物上台阶时以双骨骼IK调整足部，同行路线按肩宽增加护栏余量。玩家没有自动行走或传送。资源加载完成后才启用开始按钮。
+
+## 室外材质与环境
+
+0.3.1加入Poly Haven的brick_wall_001、concrete_floor_02、pavement_03三组1K色彩、法线与粗糙度贴图，共9张，约5.2MB。按照[Poly Haven CC0许可](https://polyhaven.com/license)使用，原始地址、文件大小和SHA256记录在src/assets/rental/outdoor/sources.json，单文件离线版一并保留来源记录。正常启动不需要联网下载。
+
+外墙按实际米制坐标铺设UV，院区增加有凹陷的窗框、窗帘、窗台、屋檐、排水管、门廊、院门、围墙、自行车、排水沟和生活设施。天空与树叶纹理由本地canvas生成；绿化使用裁切叶片实例，避免整棵树由不透明球体组成。许明告别后穿过真实院门，并在围墙遮挡后退出视野，旁白不会冻结离场动作。
 
 ## 需要重新取得原始文件时
 
@@ -27,6 +33,7 @@ details.ts按材质合并静物。新增家具占地同步维护在navigation.ts
 ```cmd
 python tools\fetch_stock_people.py --download
 python tools\prepare_room_assets.py
+python tools\fetch_outdoor_assets.py
 npm run build
 ```
 

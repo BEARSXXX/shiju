@@ -10,7 +10,7 @@ import walkModel from '../assets/rental/stock-people/m_walk_neutral_01.glb?url'
 export interface Person {
   group:THREE.Group
   ready:Promise<void>
-  animate(time:number,talking:boolean,lookAt:THREE.Vector3,walking?:boolean):void
+  animate(time:number,talking:boolean,lookAt:THREE.Vector3,walking?:boolean,ground?:(x:number,z:number)=>number):void
   dispose():void
 }
 const loader=()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -27,12 +27,13 @@ const facial=(name:string)=>/eye|mouth|lip|jaw|tongue|masseter|cheek|eyebrow/i.t
 /** Original Microsoft Rocketbox artwork and motions, MIT; no generated head mesh. */
 export function createPerson(kind:'agent'|'clerk'):Person {
   const group=new THREE.Group(),mature=kind==='clerk'
-  group.name=mature?'陈师傅 · 楼栋服务台':'许明 · 租房对接人'
+  group.name=mature?'陈师傅 · 物业办公室':'许明 · 租房对接人'
   group.userData.characterModel=mature?'rocketbox-m015':'rocketbox-m005'
   const bones=new Map<string,THREE.Object3D>(),rest=new Map<THREE.Object3D,{p:THREE.Vector3;q:THREE.Quaternion}>()
   let disposed=false,model:THREE.Object3D|undefined,mixer:THREE.AnimationMixer|undefined,active:THREE.AnimationAction|undefined
   let previousTime=0,expression=0,headYaw=0,headPitch=0
   let actions:THREE.AnimationAction[]=[]
+  const legs:{thigh:THREE.Object3D;calf:THREE.Object3D;foot:THREE.Object3D;toe:THREE.Object3D;soleFoot:number;soleToe:number}[]=[]
   const groupRotation=new THREE.Quaternion(),faceFrame=new THREE.Quaternion(),bindHeadInverse=new THREE.Quaternion()
   const point=new THREE.Vector3(),parentRotation=new THREE.Quaternion(),deltaRotation=new THREE.Quaternion(),rotation=new THREE.Quaternion()
   function bone(suffix:string){return bones.get(canonical('Bip01 '+suffix))}
@@ -84,13 +85,20 @@ export function createPerson(kind:'agent'|'clerk'):Person {
       return mixer!.clipAction(new THREE.AnimationClip(clip.name,clip.duration,tracks))
     })
     active=actions[0]!.play();mixer.update(0);model.updateWorldMatrix(true,true)
+    const soleY=new THREE.Box3().setFromObject(model).min.y
+    for(const side of ['L','R']){
+      const thigh=bone(side+' Thigh'),calf=bone(side+' Calf'),foot=bone(side+' Foot'),toe=bone(side+' Toe0')
+      if(thigh&&calf&&foot&&toe)legs.push({thigh,calf,foot,toe,
+        soleFoot:foot.getWorldPosition(new THREE.Vector3()).y-soleY,
+        soleToe:toe.getWorldPosition(new THREE.Vector3()).y-soleY})
+    }
     const head=bone('Head')!
     const modelInverse=model.getWorldQuaternion(new THREE.Quaternion()).invert()
     bindHeadInverse.copy(modelInverse.multiply(head.getWorldQuaternion(new THREE.Quaternion()))).invert()
     if(mature){
       const canvas=document.createElement('canvas');canvas.width=384;canvas.height=224
       const ctx=canvas.getContext('2d')!;ctx.fillStyle='#f1f0e5';ctx.fillRect(0,0,384,224);ctx.fillStyle='#3d6459';ctx.fillRect(0,0,384,25)
-      ctx.font='32px Microsoft YaHei,sans-serif';ctx.fillText('楼栋服务',26,91);ctx.font='25px Microsoft YaHei,sans-serif';ctx.fillText('陈师傅',26,150)
+      ctx.font='32px Microsoft YaHei,sans-serif';ctx.fillText('物业管理',26,91);ctx.font='25px Microsoft YaHei,sans-serif';ctx.fillText('陈师傅',26,150)
       const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace
       const badge=new THREE.Mesh(new THREE.PlaneGeometry(.079,.046),new THREE.MeshStandardMaterial({map,roughness:.8,side:THREE.DoubleSide}))
       const chest=bone('Spine2')!
@@ -115,7 +123,7 @@ export function createPerson(kind:'agent'|'clerk'):Person {
   }
   return {
     group,ready,
-    animate(time,talking,lookAt,walking=false){
+    animate(time,talking,lookAt,walking=false,ground){
       if(!model||!mixer||disposed)return
       const dt=Math.min(.1,Math.max(.001,time-previousTime||1/60));previousTime=time
       expression=THREE.MathUtils.damp(expression,talking?1:0,7,dt)
@@ -123,6 +131,34 @@ export function createPerson(kind:'agent'|'clerk'):Person {
       if(next!==active){active?.fadeOut(.25);next.reset().setEffectiveTimeScale(walking?1.25:1).setEffectiveWeight(1).fadeIn(.25).play();active=next}
       for(const [joint,base] of rest)if(facial(joint.name)||joint===bone('Head')){joint.position.copy(base.p);joint.quaternion.copy(base.q)}
       mixer.update(dt);group.updateWorldMatrix(true,true)
+      // Two-bone leg IK raises each shoe to the actual tread under heel/toe.
+      // Preserve the animation's knee-bend plane and foot orientation.
+      group.userData.footClearance=null
+      if(ground&&legs.length===2){
+        let clearance=Infinity
+        for(const leg of legs){
+          const hip=leg.thigh.getWorldPosition(new THREE.Vector3()),knee=leg.calf.getWorldPosition(new THREE.Vector3()),ankle=leg.foot.getWorldPosition(new THREE.Vector3()),toe=leg.toe.getWorldPosition(new THREE.Vector3())
+          const lift=Math.max(0,ground(ankle.x,ankle.z)+.012-(ankle.y-leg.soleFoot),ground(toe.x,toe.z)+.012-(toe.y-leg.soleToe))
+          if(lift>.001){
+            const footRotation=leg.foot.getWorldQuaternion(new THREE.Quaternion())
+            const target=ankle.clone().add(new THREE.Vector3(0,Math.min(lift,.48),0)),direction=target.clone().sub(hip)
+            const upper=hip.distanceTo(knee),lower=knee.distanceTo(ankle),length=THREE.MathUtils.clamp(direction.length(),Math.abs(upper-lower)+.001,upper+lower-.001)
+            direction.normalize();target.copy(hip).addScaledVector(direction,length)
+            const bend=knee.clone().sub(hip);bend.addScaledVector(direction,-bend.dot(direction))
+            if(bend.lengthSq()<.00001)bend.set(0,0,1).applyQuaternion(group.quaternion)
+            bend.normalize()
+            const cosine=THREE.MathUtils.clamp((upper*upper+length*length-lower*lower)/(2*upper*length),-1,1)
+            const desiredKnee=hip.clone().addScaledVector(direction,upper*cosine).addScaledVector(bend,upper*Math.sqrt(1-cosine*cosine))
+            rotateWorld(leg.thigh,new THREE.Quaternion().setFromUnitVectors(knee.clone().sub(hip).normalize(),desiredKnee.sub(hip).normalize()))
+            const nextKnee=leg.calf.getWorldPosition(new THREE.Vector3()),nextAnkle=leg.foot.getWorldPosition(new THREE.Vector3())
+            rotateWorld(leg.calf,new THREE.Quaternion().setFromUnitVectors(nextAnkle.sub(nextKnee).normalize(),target.sub(nextKnee).normalize()))
+            leg.foot.parent!.getWorldQuaternion(parentRotation).invert();leg.foot.quaternion.copy(parentRotation.multiply(footRotation));leg.foot.updateWorldMatrix(false,true)
+          }
+          const supportedFoot=leg.foot.getWorldPosition(new THREE.Vector3()),supportedToe=leg.toe.getWorldPosition(new THREE.Vector3())
+          clearance=Math.min(clearance,supportedFoot.y-leg.soleFoot-ground(supportedFoot.x,supportedFoot.z),supportedToe.y-leg.soleToe-ground(supportedToe.x,supportedToe.z))
+        }
+        group.userData.footClearance=clearance
+      }
       const head=bone('Head')!
       head.getWorldPosition(point);const gaze=group.worldToLocal(lookAt.clone()).sub(group.worldToLocal(point.clone()))
       headYaw=THREE.MathUtils.damp(headYaw,THREE.MathUtils.clamp(Math.atan2(gaze.x,gaze.z),-.27,.27),5,dt)

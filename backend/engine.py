@@ -176,8 +176,10 @@ def training_result(state: dict, case: dict) -> dict:
         score = 0
         explanation = '本次已触发受骗结局，得 0 分。'
     elif verdict == 'partial':
-        score = outcome['score']
-        explanation = outcome['score_reason']
+        matched = next((rule for rule in outcome.get('score_rules', [])
+                        if taken.intersection(rule['when_any'])), None)
+        score = matched['score'] if matched else outcome['score']
+        explanation = matched['reason'] if matched else outcome['score_reason']
     elif 'reaction_scoring' in case:
         reaction = state.get('first_reaction')
         if reaction:
@@ -200,7 +202,8 @@ def training_result(state: dict, case: dict) -> dict:
         for rule in case.get('warning_signs', [])
         if verdict in ('failure', 'partial') and taken.intersection(rule['when_any'])
     ]
-    result = {'case_id': case['id'], 'score': score, 'score_reason': outcome.get('score_reason', explanation),
+    result = {'case_id': case['id'], 'score': score,
+            'score_reason': explanation if verdict == 'partial' else outcome.get('score_reason', explanation),
             'deductions': deductions, 'consequence': consequence, 'headline': outcome['title'],
             'sources': case['sources'], 'adaptation': case.get('adaptation', ''),
             'tip': case['takeaways'][0], 'verdict': verdict,
