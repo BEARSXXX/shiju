@@ -1,6 +1,6 @@
 {
   "id": "keys-in-hand",
-  "version": "0.3.1",
+  "version": "0.3.3",
   "title": "钥匙已经拿到了",
   "summary": "刚到墨尔本，你约好了去看一间公寓。许明已经在楼下等你。",
   "duration": "约8—12分钟",
@@ -195,7 +195,7 @@
         },
         {
           "id": "u_ask_rights",
-          "label": "我再确认一下，和我签合同的是你本人吗？",
+          "label": "我有点不放心：钥匙能开门，但你有权把房子租给我吗？",
           "target": "rights",
           "sets": [
             "questioned_identity"
@@ -234,10 +234,11 @@
       ]
     },
     "rights": {
-      "phase": "现场交谈",
+      "phase": "你的顾虑与他的解释",
       "actor": "xu",
       "messages": [
-        "是，我和你签，款项也是我这边对接。房子的入住和钥匙一直由我安排，房东那边我来沟通，你之后有事找我就行。"
+        "你刚到这边，谨慎一点我能理解。我和房东一直合作，入住、钥匙和之后的报修都是我在安排。房东平时不来这里，房东那边我来沟通，你不用两头联系。",
+        "房子你亲自看过了，钥匙也试过，合同里的房号、租期和费用都写得清楚。今天办好就能搬行李，以后有什么事直接找我，这样不是更省心吗？"
       ],
       "scene": {
         "surface": "courtyard",
@@ -251,31 +252,27 @@
       "actions": [
         {
           "id": "rights_sign",
-          "label": "明白，那现在签吧。",
+          "label": "行，我相信你的解释，继续签约吧。",
           "target": "signing"
         },
         {
-          "id": "rights_defer",
-          "label": "我还是想再想一想，今天先不签。",
-          "target": "haggle",
-          "kind": "secondary"
-        },
-        {
           "id": "ask_authorization",
-          "label": "房东委托你出租三个月，这个安排能再确认一下吗？",
+          "label": "我想先看房屋权属证明，以及房东的出租委托。",
           "target": "authorization",
+          "kind": "secondary",
           "sets": [
-            "questioned_scope"
-          ],
-          "kind": "secondary"
+            "questioned_scope",
+            "documents_requested"
+          ]
         }
       ]
     },
     "authorization": {
-      "phase": "现场交谈",
+      "phase": "要求核对材料",
       "actor": "xu",
       "messages": [
-        "这间一直是我在安排，房东平时不来这里。你刚才也看到了，门能开，屋里也收拾好了。入住以后需要什么，直接联系我，省得你来回找人。"
+        "房屋的材料都在房东那边，我今天身上没带。平时这些都是房东收着，我只负责现场对接。你现在要看，我得等他把资料发过来。",
+        "要不先把合同办好，材料之后再补给你？房间、钥匙都在这儿，合同也是我本人签，你今晚就可以住，没必要为这点材料再耽误一天。"
       ],
       "scene": {
         "surface": "courtyard",
@@ -289,15 +286,51 @@
       "actions": [
         {
           "id": "authorization_sign",
-          "label": "行，那就按合同办。",
+          "label": "材料之后补也行，我相信你，先签约吧。",
           "target": "signing"
         },
         {
-          "id": "authorization_defer",
-          "label": "我今天还是先缓一缓。",
-          "target": "haggle",
+          "id": "insist_documents",
+          "label": "我还是需要现在核对，能联系房东把这两项材料提供一下吗？",
+          "target": "documents_unavailable",
           "kind": "secondary"
         }
+      ]
+    },
+    "documents_unavailable": {
+      "phase": "材料仍未提供",
+      "actor": "xu",
+      "messages": [
+        "我刚才看了，房东还没回消息，今天确实没法马上给你。你放心，之后补给你的材料肯定和这间房对得上。",
+        "这个位置问的人不少，晚些还有人约看，我也不好一直留着。你要喜欢，今天签下来就踏实了；要是非得等材料，我只能等房东回复以后再说。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "documents_unavailable",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "contract",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "missing_documents_sign",
+          "label": "那就按你说的办，我相信你，继续签约。",
+          "target": "signing"
+        },
+        {
+          "id": "defer_missing_documents",
+          "label": "那今天先不办了，等材料齐了再联系。我们先下楼吧。",
+          "target": "walk_down",
+          "sets": [
+            "deferred"
+          ],
+          "kind": "secondary"
+        }
+      ],
+      "sets": [
+        "documents_unavailable"
       ]
     },
     "haggle": {
@@ -1030,7 +1063,9 @@
           "when_any": [
             "u_ask_rights",
             "ask_authorization",
-            "last_rights"
+            "last_rights",
+            "insist_documents",
+            "defer_missing_documents"
           ],
           "score": 80,
           "reason": "你主动追问了签约身份或出租授权，且尚未付款；目前仍只有对接人的说法，得80分。"
@@ -1044,8 +1079,7 @@
         },
         {
           "when_any": [
-            "u_defer",
-            "rights_defer"
+            "u_defer"
           ],
           "score": 60,
           "reason": "你提出再考虑，没有直接签约付款；但本次还未完成独立核实，得60分。"
@@ -1110,8 +1144,6 @@
       "source": "暂缓后的现场交谈",
       "when_any": [
         "u_defer",
-        "rights_defer",
-        "authorization_defer",
         "accept_pressure",
         "insist_delay"
       ]
@@ -1132,6 +1164,15 @@
       "source": "物业协助核对与权利人答复",
       "when_any": [
         "u_check_scope"
+      ]
+    },
+    {
+      "id": "documents-delayed",
+      "title": "关键材料延后提供，签约却要现在办",
+      "detail": "你要求核对房屋权属与房东的出租委托，许明没有提供现场可核对的材料，却建议先签合同、之后再补。真实房间、可用钥匙和事后补材料的承诺，都不能单独证明这次出租授权。",
+      "source": "要求材料后的现场答复",
+      "when_any": [
+        "ask_authorization"
       ]
     }
   ],
@@ -1172,8 +1213,6 @@
       "source": "暂缓后的现场交谈",
       "when_any": [
         "u_defer",
-        "rights_defer",
-        "authorization_defer",
         "accept_pressure",
         "insist_delay"
       ]
@@ -1202,7 +1241,8 @@
       "detail": "面对催促仍选择下楼，保留了核实空间；暂缓本身还不等于查清事实。",
       "source": "一起下楼",
       "when_any": [
-        "insist_delay"
+        "insist_delay",
+        "defer_missing_documents"
       ]
     },
     {
@@ -1212,6 +1252,15 @@
       "source": "一楼物业",
       "when_any": [
         "u_contact_desk"
+      ]
+    },
+    {
+      "id": "documents-delayed",
+      "title": "关键材料延后提供，签约却要现在办",
+      "detail": "你要求核对房屋权属与房东的出租委托，许明没有提供现场可核对的材料，却建议先签合同、之后再补。真实房间、可用钥匙和事后补材料的承诺，都不能单独证明这次出租授权。",
+      "source": "要求材料后的现场答复",
+      "when_any": [
+        "ask_authorization"
       ]
     }
   ],
@@ -1256,8 +1305,6 @@
       "tone": "neutral",
       "when_any": [
         "u_defer",
-        "rights_defer",
-        "authorization_defer",
         "accept_pressure",
         "insist_delay"
       ]
@@ -1289,7 +1336,8 @@
       "mechanism": "回看选择与信息来源",
       "tone": "neutral",
       "when_any": [
-        "insist_delay"
+        "insist_delay",
+        "defer_missing_documents"
       ]
     },
     {
@@ -1300,6 +1348,16 @@
       "tone": "neutral",
       "when_any": [
         "u_contact_desk"
+      ]
+    },
+    {
+      "id": "documents-delayed",
+      "title": "关键材料延后提供，签约却要现在办",
+      "body": "你要求核对房屋权属与房东的出租委托，许明没有提供现场可核对的材料，却建议先签合同、之后再补。真实房间、可用钥匙和事后补材料的承诺，都不能单独证明这次出租授权。",
+      "mechanism": "将关键材料核对延后，以现成的房间和钥匙推进签约",
+      "tone": "neutral",
+      "when_any": [
+        "ask_authorization"
       ]
     }
   ]
