@@ -20,6 +20,9 @@ DEFER=[*CONTRACT,'u_defer','insist_delay','arrive_ground','say_goodbye']
 PROPERTY=[*DEFER,'visit_property','u_contact_desk']
 CHECKED=[*PROPERTY,'u_request_owner','u_check_identity','u_check_scope']
 PAID=[*CONTRACT,'u_open_signing','confirm_sign_pay']
+DOUBT=[*CONTRACT,'u_ask_rights']
+DOCUMENTS=[*DOUBT,'ask_authorization','insist_documents']
+MISSING_DEFER=[*DOCUMENTS,'defer_missing_documents']
 
 def play(actions):
     state=new_state(CASE)
@@ -35,13 +38,18 @@ def next_state(state,id):
  ([*CONTRACT,'stop'],40,'paused_unpaid'),
  ([*CONTRACT,'u_defer','stop'],60,'paused_unpaid'),
  ([*DEFER,'leave_tomorrow','finish_tomorrow'],70,'paused_unpaid'),
- ([*CONTRACT,'u_ask_rights','rights_defer','insist_delay','stop'],80,'paused_unpaid'),
+ ([*DOUBT,'stop'],80,'paused_unpaid'),
+ ([*DOCUMENTS,'stop'],80,'paused_unpaid'),
+ ([*MISSING_DEFER,'stop'],80,'paused_unpaid'),
  ([*PROPERTY,'stop'],85,'paused_unpaid'),
  ([*PROPERTY,'u_request_owner','u_check_identity','stop'],90,'paused_unpaid'),
  ([*CHECKED,'u_finish_verified'],100,'verified_unpaid'),
  ([*CHECKED,'stop'],100,'verified_unpaid'),
  (PAID,0,'full_paid'),
- ([*CONTRACT,'u_ask_rights','ask_authorization','authorization_sign','confirm_sign_pay'],0,'full_paid'),
+ ([*DOUBT,'rights_sign','confirm_sign_pay'],0,'full_paid'),
+ ([*DOUBT,'ask_authorization','authorization_sign','confirm_sign_pay'],0,'full_paid'),
+ ([*DOCUMENTS,'missing_documents_sign','confirm_sign_pay'],0,'full_paid'),
+ ([*MISSING_DEFER,'arrive_ground','say_goodbye','visit_property','u_contact_desk','u_request_owner','u_check_identity','u_check_scope','u_finish_verified'],100,'verified_unpaid'),
 ])
 def test_choice_scores_and_any_payment_zero(route,score,outcome):
     state=play(route);result=training_result(state,CASE)
@@ -71,6 +79,37 @@ def test_rights_are_secondary_no_free_prompt_no_notices_or_split_payment_in_pack
     assert all(word not in text for word in ['模拟','公示','补付','分步支付'])
     assert not {'directory','deposit','balance'}&CASE['tools'].keys()
 
+def test_doubt_offers_trust_as_primary_and_documents_as_secondary_then_joins_downstairs():
+    state=play(DOUBT)
+    choices=[a for a in available_actions(state,CASE) if a['id']!='stop']
+    assert [a['id'] for a in choices]==['rights_sign','ask_authorization']
+    assert choices[0].get('kind')!='secondary' and choices[0]['target']=='signing'
+    assert choices[1]['kind']=='secondary' and choices[1]['target']=='authorization'
+    assert '权属证明' in choices[1]['label'] and '出租委托' in choices[1]['label']
+    asked=next_state(state,'ask_authorization')
+    assert 'documents_requested' in asked['flags']
+    asked_choices=[a for a in available_actions(asked,CASE) if a['id']!='stop']
+    assert [a['id'] for a in asked_choices]==['authorization_sign','insist_documents']
+    assert asked_choices[0].get('kind')!='secondary' and asked_choices[0]['target']=='signing'
+    assert asked_choices[1]['kind']=='secondary'
+    refused=next_state(asked,'insist_documents')
+    assert 'documents_unavailable' in refused['flags']
+    assert not {'owner_identity_checked','rental_scope_checked','signed','full_paid'}&set(refused['flags'])
+    refused_choices=[a for a in available_actions(refused,CASE) if a['id']!='stop']
+    assert [a['id'] for a in refused_choices]==['missing_documents_sign','defer_missing_documents']
+    assert refused_choices[0].get('kind')!='secondary' and refused_choices[0]['target']=='signing'
+    assert refused_choices[1]['kind']=='secondary'
+    for stage,choice in [(state,'rights_sign'),(asked,'authorization_sign'),(refused,'missing_documents_sign')]:
+        signing=next_state(stage,choice)
+        assert signing['node']=='signing' and signing['status']=='active'
+        assert not {'signed','full_paid'}&set(signing['flags'])
+        paid=next_state(signing,'confirm_sign_pay')
+        assert paid['status']=='completed' and training_result(paid,CASE)['score']==0
+    downstairs=next_state(refused,'defer_missing_documents')
+    assert downstairs['node']=='walk_down' and 'deferred' in downstairs['flags']
+    assert not {'signed','full_paid'}&set(downstairs['flags'])
+    assert next_state(downstairs,'arrive_ground')['node']=='farewell'
+
 def test_private_records_only_arrive_at_actual_events_and_identity_does_not_prove_scope():
     state=new_state(CASE)
     assert {t['id'] for t in public_state('x',state,CASE)['tools']}=={'arrival','viewing'}
@@ -90,6 +129,12 @@ def test_reviews_follow_actual_route_and_dont_invent_monday_or_owner_evidence():
     pressured=training_result(play([*CONTRACT,'u_defer','accept_pressure','confirm_sign_pay']),CASE)
     assert 'time-pressure' in {w['id'] for w in pressured['warning_signs']}
     assert not any(id.startswith('late_') or id=='paid' for id in CASE['nodes'])
+    persuaded=training_result(play([*DOUBT,'rights_sign','confirm_sign_pay']),CASE)
+    assert 'documents-delayed' not in {w['id'] for w in persuaded['review_points']}
+    refused=training_result(play([*MISSING_DEFER,'stop']),CASE)
+    assert refused['score']==80
+    assert 'documents-delayed' in {w['id'] for w in refused['review_points']}
+    assert 'scope-conflict' not in {w['id'] for w in refused['warning_signs']}
 
 def test_all_reachable_states_keep_paid_facts_and_stop_result():
     validate_case(CASE)
@@ -97,7 +142,7 @@ def test_all_reachable_states_keep_paid_facts_and_stop_result():
     while queue:
         state=queue.popleft();key=(state['node'],tuple(state['flags']),tuple(sorted(state['actions_taken'])))
         # Scores depend on whether a choice happened, not how often it was repeated.
-        score_actions={'u_check_identity','u_request_owner','u_address_only','u_contact_desk','u_ask_rights','ask_authorization','last_rights','insist_delay','u_defer','rights_defer','late_check_scope'}
+        score_actions={'u_check_identity','u_request_owner','u_address_only','u_contact_desk','u_ask_rights','ask_authorization','last_rights','insist_delay','u_defer','insist_documents','defer_missing_documents'}
         key=(state['node'],tuple(state['flags']),tuple(sorted(state['actions_taken']&score_actions)))
         if key in seen:continue
         seen.add(key);reached.add(state['node'])

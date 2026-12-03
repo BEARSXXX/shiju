@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test'
-import {scene,dialog,enter,contract,defer,verify,click,secondary,finish,position} from './rental-helpers'
+import {scene,dialog,enter,contract,defer,verify,click,secondary,finish,position,downstairs} from './rental-helpers'
+import {distance} from '../../src/rental/navigation'
 const offline=process.env.SHIJU_OFFLINE_URL
 const errors=new WeakMap<Page,string[]>(),requests=new WeakMap<Page,string[]>()
 test.beforeEach(({page})=>{errors.set(page,[]);requests.set(page,[]);page.on('pageerror',e=>errors.get(page)!.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))requests.get(page)!.push(r.url())})})
@@ -60,11 +61,64 @@ test('相信并签约会一次支付3600澳元，取消确认不签约，付款�
 
 test('主动追问身份比直接停止得分高，但只听许明解释不算核实完成',async({page})=>{
   await enter(page);await contract(page)
-  await secondary(page,'我再确认一下，和我签合同的是你本人吗？')
+  await secondary(page,'我有点不放心：钥匙能开门，但你有权把房子租给我吗？')
   await expect(dialog(page)).toContainText('房东那边我来沟通')
   await finish(page)
   await expect(page.locator('.score-value')).toHaveText('80 / 100 分')
   await expect(page.locator('.score-details').first()).toContainText('仍只有对接人的说法')
+})
+
+for(const stage of [
+  {name:'第一次解释',rounds:0,label:'行，我相信你的解释，继续签约吧。'},
+  {name:'材料稍后补的解释',rounds:1,label:'材料之后补也行，我相信你，先签约吧。'},
+  {name:'再次推托和催促',rounds:2,label:'那就按你说的办，我相信你，继续签约。'},
+])test(`产生怀疑后听完${stage.name}，主选项仍能相信并签约付款得0分`,async({page})=>{
+  await enter(page);await contract(page)
+  await secondary(page,'我有点不放心：钥匙能开门，但你有权把房子租给我吗？')
+  if(stage.rounds>=1)await secondary(page,'我想先看房屋权属证明，以及房东的出租委托。')
+  if(stage.rounds>=2)await secondary(page,'我还是需要现在核对，能联系房东把这两项材料提供一下吗？')
+  await expect(dialog(page).locator('.conversation-choices button')).toHaveText([stage.label])
+  await expect(dialog(page).locator('.secondary-choices>summary')).toBeVisible()
+  await page.screenshot({path:'qa/rental-doubt-decision.png'})
+  await click(page,stage.label)
+  await expect(scene(page)).toHaveAttribute('data-node','signing')
+  await expect(page.locator('.rental-status')).toContainText('尚未签署')
+  await expect(page.locator('.rental-status')).toContainText('0 澳元')
+  await click(page,'签署合同并支付3600澳元','确认签约并付款')
+  await expect(scene(page)).toHaveCount(0)
+  await expect(page.locator('.score-value')).toHaveText('0 / 100 分')
+  await expect(page.locator('.warning-signs')).toContainText('签约身份只听到对接人的解释')
+  if(stage.rounds===0)await expect(page.locator('.warning-signs')).not.toContainText('关键材料延后提供')
+  else await expect(page.locator('.warning-signs')).toContainText('关键材料延后提供')
+})
+
+test('坚持看权属与出租委托，材料仍拿不出便直接暂缓下楼，后续物业核实100分',async({page})=>{
+  await enter(page);await contract(page)
+  await secondary(page,'我有点不放心：钥匙能开门，但你有权把房子租给我吗？')
+  await secondary(page,'我想先看房屋权属证明，以及房东的出租委托。')
+  await expect(scene(page)).toHaveAttribute('data-node','authorization')
+  await expect(dialog(page)).toContainText('我今天身上没带')
+  await expect(dialog(page)).toContainText('材料之后再补给你')
+  await expect(dialog(page).locator('.conversation-choices button')).toHaveText(['材料之后补也行，我相信你，先签约吧。'])
+  await secondary(page,'我还是需要现在核对，能联系房东把这两项材料提供一下吗？')
+  await expect(scene(page)).toHaveAttribute('data-node','documents_unavailable')
+  await expect(dialog(page)).toContainText('今天确实没法马上给你')
+  await expect(dialog(page)).toContainText('晚些还有人约看')
+  await expect(page.locator('.rental-status')).toContainText('尚未签署')
+  await expect(page.locator('.rental-status')).toContainText('0 澳元')
+  await expect(dialog(page).locator('.conversation-choices button')).toHaveText(['那就按你说的办，我相信你，继续签约。'])
+  await page.screenshot({path:'qa/rental-missing-documents.png'})
+  await secondary(page,'那今天先不办了，等材料齐了再联系。我们先下楼吧。')
+  await expect(scene(page)).toHaveAttribute('data-node','walk_down')
+  await expect(dialog(page)).toHaveCount(0)
+  const before=await position(page);await page.waitForTimeout(450)
+  expect(distance(before,await position(page))).toBeLessThan(.02)
+  await downstairs(page)
+  await expect(scene(page)).toHaveAttribute('data-node','courtyard')
+  await verify(page);await click(page,'保留核对记录，结束这次办理。')
+  await expect(page.locator('.score-value')).toHaveText('100 / 100 分')
+  await expect(page.locator('.warning-signs')).toContainText('关键材料延后提供')
+  await expect(page.locator('.review-hero')).toContainText('没有签字或支付')
 })
 
 test('开场提前结束未评分，没有提前取得钥匙合同或核实材料',async({page})=>{

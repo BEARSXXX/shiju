@@ -18,6 +18,6 @@ export function agentStage(node:string):AgentStage{
   if(['notice','price_ground'].includes(node))return 'meet'
   if(['walk_up','door_chat'].includes(node))return 'tour'
   if(['walk_down','farewell','farewell_rights'].includes(node))return 'downstairs'
-  if(['inspect_room','hub_unpaid','rights','authorization','terms','haggle','signing'].includes(node))return 'room'
+  if(['inspect_room','hub_unpaid','rights','authorization','documents_unavailable','terms','haggle','signing'].includes(node))return 'room'
   return 'gone'
 }

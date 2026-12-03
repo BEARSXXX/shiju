@@ -80,6 +80,9 @@ export async function contract(page:Page){
 export async function defer(page:Page){
   await secondary(page,'我还得算算预算，想再考虑一下。')
   await click(page,'我得先和家里商量预算，今天就先看到这里吧。')
+  await downstairs(page)
+}
+export async function downstairs(page:Page){
   await expect(scene(page)).toHaveAttribute('data-node','walk_down')
   await walkTo(page,{x:3.65,z:15})
   await click(page,'在楼下与许明交谈','好，今天谢谢你，回头再联系。')
