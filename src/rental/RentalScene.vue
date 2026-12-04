@@ -28,14 +28,14 @@ const place=computed(()=>locationName(position.value))
 const hasKey=computed(()=>props.session.tools.some(t=>t.id==='handover'))
 const signed=computed(()=>props.session.tools.some(t=>t.id==='signature'))
 const paid=computed(()=>props.session.tools.some(t=>t.id==='full_payment')?3600:0)
-const objective=computed(()=>({notice:'与楼下的许明碰面',price_ground:'与许明确认看房安排',walk_up:'从右侧楼梯上二楼，到203门口',door_chat:'在203门口接过钥匙',inspect_room:'试钥匙开门，走进房间看一看，再到交接桌前',walk_down:'和许明一起，沿原路下楼',farewell:'在一楼与许明告别',farewell_rights:'与许明道别',courtyard:'决定接下来的安排',tomorrow:'离开前，决定是否再办一件事',walk_property:'穿过院区，走进对面的物业办公室'} as Record<string,string>)[node.value]||'按自己的判断，继续这次办理')
+const objective=computed(()=>({notice:'与楼下的许明碰面',price_ground:'与许明确认看房安排',walk_up:'从右侧楼梯上二楼，到203门口',door_chat:'在203门口接过钥匙',inspect_room:'试钥匙开门，走进房间看一看，再到交接桌前按 F 查看合同',walk_down:'和许明一起，沿原路下楼',farewell:'在一楼与许明告别',farewell_rights:'与许明道别',courtyard:'决定接下来的安排',tomorrow:'离开前，决定是否再办一件事',walk_property:'穿过院区，走进对面的物业办公室'} as Record<string,string>)[node.value]||'按自己的判断，继续这次办理')
 const modal=computed(()=>intro.value||paused.value||conversation.value||bag.value||file.value||history.value||Boolean(consent.value))
 useDialogFocus(()=>intro.value||paused.value||bag.value||file.value||history.value||Boolean(consent.value),'.rental-scene')
-const labels=computed<Record<Hotspot,string>>(()=>({door:node.value==='walk_up'?'在203门口与许明碰面':'用钥匙打开 / 关好203房门',contract:'查看交接桌上的材料',agent:node.value==='walk_down'&&position.value.z>13.3?'在楼下与许明交谈':'与许明交谈',service:'与物业工作人员交谈'}))
+const labels=computed<Record<Hotspot,string>>(()=>({door:node.value==='walk_up'?'在203门口与许明碰面':'用钥匙打开 / 关好203房门',contract:'查看桌上的合同',agent:node.value==='walk_down'&&position.value.z>13.3?'在楼下与许明交谈':'与许明交谈',service:'与物业工作人员交谈'}))
 let world:RentalWorld|null=null,observer:ResizeObserver|undefined,raf=0,last=0,published=0,disposed=false
 let player:Point={...START},yaw=-.45,pitch=-.025,keys=new Set<string>()
 let doorReady=0,doorTimer:ReturnType<typeof setTimeout>|undefined,lockExpected=false,unlockedMouse:{x:number;y:number}|null=null
-let escapePauseAt=-1000,waitingSpeaker=false
+let escapePauseAt=-1000,waitingSpeaker=false,pendingContract=false
 function clearInput(){keys.clear();unlockedMouse=null;last=performance.now()}
 function unlock(){lockExpected=false;if(document.pointerLockElement===canvas.value)document.exitPointerLock();locked.value=false;clearInput()}
 async function takeControl(){
@@ -72,7 +72,13 @@ function onKeyDown(event:KeyboardEvent){
   }
   if(event.target instanceof HTMLElement&&(event.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)))return
   if(modal.value||props.busy)return
-  if(key==='e'&&!event.repeat){event.preventDefault();const target=centerTarget()||getNearby()[0];if(target)interact(target);return}
+  if((key==='e'||key==='f')&&!event.repeat){
+    event.preventDefault()
+    const candidates=getNearby().filter(id=>key==='f'?id==='contract':id!=='contract')
+    const aimed=centerTarget(),target=aimed&&candidates.includes(aimed)?aimed:candidates[0]
+    if(target)interact(target)
+    return
+  }
   if(['w','a','s','d'].includes(key)){event.preventDefault();keys.add(key)}
 }
 function onKeyUp(event:KeyboardEvent){keys.delete(physicalKey(event))}
@@ -98,12 +104,12 @@ function interact(id:Hotspot){
   if(modal.value||props.busy)return
   // A moving companion can cross the HUD's 90ms sampling boundary between
   // display and click. Preserve line-of-sight, with a small reach tolerance.
-  if(!getNearby(id==='agent'?3.1:2.8).includes(id)){status.value='再走近一点，面对人物或物件按E。';return}
+  if(!getNearby(id==='agent'?3.1:2.8).includes(id)){status.value=id==='contract'?'再走近交接桌一点，按 F 查看合同。':'再走近一点，按 E 交谈或开门。';return}
   if(id==='door'){
     const arrive=movementAction('entrance');if(arrive&&atPlace(player,'entrance'))send(arrive);else toggleDoor();return
   }
   if(id==='contract'){
-    const receive=movementAction('contract');if(receive){send(receive);return}
+    const receive=movementAction('contract');if(receive){pendingContract=true;file.value=true;emit('close-tool');send(receive);return}
     if(props.session.tools.some(t=>t.id==='agreement'))openTool('agreement');return
   }
   if(id==='service'){
@@ -143,7 +149,7 @@ function choose(action:Action){
 function send(action:Action){waitingSpeaker=false;conversation.value=false;unlock();emit('action',action.id)}
 function confirm(){const action=consent.value;if(!action||props.busy)return;consent.value=null;send(action)}
 function openTool(id:string){if(!props.busy){unlock();file.value=true;bag.value=false;conversation.value=false;emit('close-tool');emit('action','tool:'+id)}}
-function closeFile(){file.value=false;emit('close-tool')}
+function closeFile(){pendingContract=false;file.value=false;emit('close-tool')}
 function showBag(){unlock();conversation.value=false;bag.value=true}
 function pause(){unlock();paused.value=true}
 function publish(){
@@ -164,7 +170,7 @@ async function setupWorld(){
     await created.ready;if(disposed||world!==created)return;ready.value=true;publish()
   }catch{
     if(disposed||(created&&world!==created))return
-    observer?.disconnect();world?.dispose();world=null;mode.value='plan';ready.value=true;renderError.value='3D资源未完整载入。可在平面图中继续用WASD走动，靠近后按E交谈。'
+    observer?.disconnect();world?.dispose();world=null;mode.value='plan';ready.value=true;renderError.value='3D资源未完整载入。可在平面图中继续用WASD走动，E交谈或开门，F查看合同。'
   }
 }
 function contextLost(event:Event){
@@ -180,6 +186,12 @@ watch(mode,async value=>{
   publish()
 })
 watch(modal,value=>{if(value){clearInput();unlock()}})
+watch(()=>[props.busy,props.session,props.error],()=>{
+  if(!pendingContract||props.busy)return
+  pendingContract=false
+  if(props.session.tools.some(t=>t.id==='agreement'))openTool('agreement')
+  else file.value=false
+})
 watch(node,async()=>{
   await nextTick();status.value=objective.value
   if(!file.value&&!bag.value){if(WALKING_NODES.has(node.value)){conversation.value=false;waitingSpeaker=false}else openConversation()}
@@ -215,14 +227,14 @@ onBeforeUnmount(()=>{
 <template>
   <section class="rental-scene" aria-label="租房三维现场" :data-renderer="mode==='3d'&&ready?'webgl':'plan'" :data-player-x="position.x.toFixed(2)" :data-player-z="position.z.toFixed(2)" :data-player-y="floorHeight(position).toFixed(2)" :data-heading="heading.toFixed(3)" :data-door-open="doorOpen" :data-door-moving="doorBusy" :data-node="node" :data-locked="locked" :data-npc-x="npc.x.toFixed(2)" :data-npc-z="npc.z.toFixed(2)" :data-npc-visible="npcVisible" :data-npc-departed="npcDeparted" :data-foot-clearance="footClearance?.toFixed(3)">
     <div ref="viewport" class="rental-viewport"><canvas :key="canvasKey" ref="canvas" v-show="mode==='3d'" tabindex="0" aria-label="公寓与院区三维现场" @click="clickCanvas" @webglcontextlost="contextLost"/><div v-if="!ready" class="rental-loading">正在抵达公寓楼下…</div>
-      <div v-if="mode==='plan'" class="yard-plan"><div><h2>公寓与物业 · 方位图</h2><p>WASD走动，靠近人物或材料后按E。</p></div><svg viewBox="-7 -6 18 33" role="img" aria-label="二楼公寓、楼梯、一楼院区与独立物业位置"><rect x="-4.5" y="-4" width="9" height="11" fill="#d7c7a8" stroke="#74907c" stroke-width=".15"/><path d="M-4.5 4H1.9 M3.35 4H4.5" stroke="#627760" stroke-width=".2"/><text x="-2" y="-2">二楼 · 203室</text><text x="-2" y="6">二楼走廊</text><rect x="4.25" y="4.65" width="3.3" height="1.85" fill="#b8c5af"/><rect x="5.5" y="6.5" width="2.05" height="6.8" fill="#aab8a5"/><path v-for="n in 19" :key="n" :d="`M5.5 ${6.5+n*.34}H7.55`" stroke="#7d8e78" stroke-width=".04"/><text x="5.6" y="10">楼梯</text><text x="-2" y="16">一楼 · 院区</text><rect x="-4.5" y="20" width="9" height="5" fill="#c6d5c8" stroke="#74907c" stroke-width=".15"/><text x="-2" y="24">物业办公室</text><circle cx="2.65" cy="4.1" r=".2" :fill="doorOpen?'#609871':'#8e6652'"/><rect x=".55" y="-1.4" width="1.8" height="1.1" fill="#ae8e65"/><circle cx="-1.65" cy="23.75" r=".25" fill="#84704d"/><circle v-if="agentStage(node)!=='gone'" :cx="npc.x" :cy="npc.z" r=".22" fill="#637dae"/><circle :cx="position.x" :cy="position.z" r=".23" fill="#af583e" stroke="white" stroke-width=".1"/></svg><p>红点：你 · 蓝点：许明</p></div>
+      <div v-if="mode==='plan'" class="yard-plan"><div><h2>公寓与物业 · 方位图</h2><p>WASD走动，E交谈或开门，F查看合同。</p></div><svg viewBox="-7 -6 18 33" role="img" aria-label="二楼公寓、楼梯、一楼院区与独立物业位置"><rect x="-4.5" y="-4" width="9" height="11" fill="#d7c7a8" stroke="#74907c" stroke-width=".15"/><path d="M-4.5 4H1.9 M3.35 4H4.5" stroke="#627760" stroke-width=".2"/><text x="-2" y="-2">二楼 · 203室</text><text x="-2" y="6">二楼走廊</text><rect x="4.25" y="4.65" width="3.3" height="1.85" fill="#b8c5af"/><rect x="5.5" y="6.5" width="2.05" height="6.8" fill="#aab8a5"/><path v-for="n in 19" :key="n" :d="`M5.5 ${6.5+n*.34}H7.55`" stroke="#7d8e78" stroke-width=".04"/><text x="5.6" y="10">楼梯</text><text x="-2" y="16">一楼 · 院区</text><rect x="-4.5" y="20" width="9" height="5" fill="#c6d5c8" stroke="#74907c" stroke-width=".15"/><text x="-2" y="24">物业办公室</text><circle cx="2.65" cy="4.1" r=".2" :fill="doorOpen?'#609871':'#8e6652'"/><rect x=".55" y="-1.4" width="1.8" height="1.1" fill="#ae8e65"/><circle cx="-1.65" cy="23.75" r=".25" fill="#84704d"/><circle v-if="agentStage(node)!=='gone'" :cx="npc.x" :cy="npc.z" r=".22" fill="#637dae"/><circle :cx="position.x" :cy="position.z" r=".23" fill="#af583e" stroke="white" stroke-width=".1"/></svg><p>红点：你 · 蓝点：许明</p></div>
     </div>
     <header class="rental-top"><button @click="pause"><Pause :size="17"/>暂停</button><div><small>墨尔本 / 栖禾公寓203</small><h1>钥匙已经拿到了</h1></div><span>{{session.scene.day}} · {{session.scene.clock}}</span></header>
     <aside class="rental-status"><small>你在这里</small><h2>{{place}}</h2><p><KeyRound :size="16"/>{{hasKey?'随身物品：203房门钥匙':'还没有拿到房门钥匙'}}</p><div class="status-line"><span>合同</span><b>{{signed?'已签署':'尚未签署'}}</b></div><div class="status-line"><span>本次支付</span><b>{{paid}} 澳元</b></div><small>{{objective}}</small></aside>
     <div class="rental-toolbar"><button @click="showBag"><FileText :size="17"/>资料夹</button><button @click="history=true;unlock()"><BookOpen :size="17"/>现场记录</button><button @click="switchMode"><Map :size="17"/>{{mode==='3d'?'方位图':'返回3D'}}</button></div>
     <div v-if="renderError||error" class="rental-error" role="alert">{{error||renderError}}</div>
     <div v-if="!modal&&mode==='3d'" class="crosshair" :class="{target:aim}" aria-hidden="true"></div>
-    <div v-if="!modal" class="explore-hud"><p class="location-note" role="status">{{status}}</p><div class="nearby-actions"><button v-for="id in nearby" :key="id" :aria-label="labels[id]" :disabled="busy||id==='door'&&doorBusy" @click="interact(id)"><kbd>E</kbd>{{labels[id]}}</button><button v-if="!locked&&mode==='3d'" class="resume-look" @click="takeControl"><MousePointer2 :size="16"/>继续走动</button></div><p class="controls-note">{{mode==='3d'?'移动鼠标观察 · ':''}}WASD / 方向键走动 · E 交互 · Esc 暂停<span v-if="controlHint">{{controlHint}}</span></p></div>
+    <div v-if="!modal" class="explore-hud"><p class="location-note" role="status">{{status}}</p><div class="nearby-actions"><button v-for="id in nearby" :key="id" :aria-label="labels[id]" :aria-keyshortcuts="id==='contract'?'F':'E'" :disabled="busy||id==='door'&&doorBusy" @click="interact(id)"><kbd>{{id==='contract'?'F':'E'}}</kbd>{{labels[id]}}</button><button v-if="!locked&&mode==='3d'" class="resume-look" @click="takeControl"><MousePointer2 :size="16"/>继续走动</button></div><p class="controls-note">{{mode==='3d'?'移动鼠标观察 · ':''}}WASD / 方向键走动 · E 交谈 / 开门 · F 查看合同 · Esc 暂停<span v-if="controlHint">{{controlHint}}</span></p></div>
     <section v-if="conversation&&!intro&&!paused&&!bag&&!file&&!history" class="conversation-panel" aria-label="现场交谈">
       <div class="speaker-line"><span class="speaker-dot"></span><b>{{speaker}}</b><span>{{session.phase}}</span><button aria-label="暂时收起交谈" @click="conversation=false"><X :size="20"/></button></div>
       <div class="spoken-passage"><p v-for="line in lines" :key="line.id">{{line.text}}</p></div>
@@ -231,7 +243,7 @@ onBeforeUnmount(()=>{
       <details v-if="extraActions.length" :key="node" class="secondary-choices"><summary>再确认几件事</summary><button v-for="action in extraActions" :key="action.id" :disabled="busy" @click="choose(action)">{{action.label}}</button></details>
       <button class="put-away" @click="conversation=false">收起交谈，继续走动</button>
     </section>
-    <div v-if="intro" class="rental-shade"><section class="arrival-card" role="dialog" aria-modal="true" aria-labelledby="arrival-title"><span>墨尔本 · 公寓楼下一楼</span><h2 id="arrival-title">许明已经在楼下等你。</h2><p>新学期快开始了，你想尽快把住处定下来。<br>面前是约好看房的公寓楼，身后隔着院区小路，是物业办公室。</p><p>先与许明碰面，再一起上楼看房。<br>走动全程由你控制。</p><div><span><MousePointer2 :size="18"/>移动鼠标观察</span><span><kbd>W A S D</kbd>走动</span><span><kbd>E</kbd>交互</span></div><button :disabled="!ready" @click="begin">{{ready?'开始看房':'正在准备现场…'}}</button><small>点击后接管鼠标，Esc可随时暂停。靠近人物、门锁或材料后按E。</small></section></div>
+    <div v-if="intro" class="rental-shade"><section class="arrival-card" role="dialog" aria-modal="true" aria-labelledby="arrival-title"><span>墨尔本 · 公寓楼下一楼</span><h2 id="arrival-title">许明已经在楼下等你。</h2><p>新学期快开始了，你想尽快把住处定下来。<br>面前是约好看房的公寓楼，身后隔着院区小路，是物业办公室。</p><p>先与许明碰面，再一起上楼看房。<br>走动全程由你控制。</p><div><span><MousePointer2 :size="18"/>移动鼠标观察</span><span><kbd>W A S D</kbd>走动</span><span><kbd>E</kbd>交谈 / 开门</span><span><kbd>F</kbd>查看合同</span></div><button :disabled="!ready" @click="begin">{{ready?'开始看房':'正在准备现场…'}}</button><small>点击后接管鼠标，Esc可随时暂停。靠近人物或门锁按E，靠近桌上的合同按F。</small></section></div>
     <div v-if="bag||file||history" class="rental-shade"><section class="rental-file" role="dialog" aria-modal="true" aria-labelledby="rental-file-title"><button class="file-close" aria-label="关闭资料" @click="bag=false;history=false;closeFile()"><X/></button><small>{{history?'这次现场发生的事':'随身资料夹'}}</small><h2 id="rental-file-title">{{history?'现场记录':bag?'已取得的材料':tool?.title||'正在取出材料…'}}</h2><div v-if="bag" class="file-list"><button v-for="item in session.tools" :key="item.id" :aria-label="item.title" :disabled="busy" @click="openTool(item.id)"><FileText :size="21"/><span>{{item.title}}<small>{{item.subtitle}}</small></span><Check v-if="item.viewed" :size="17"/></button></div><div v-else-if="history" class="history-list"><article v-for="message in session.messages.filter(m=>m.role!=='system')" :key="message.id"><small>{{message.role==='user'?'你':session.actors[message.actor||'self']?.name}} · {{message.day}}</small><p>{{message.text}}</p></article></div><template v-else-if="tool"><p>{{tool.body}}</p><dl><div v-for="row in tool.rows" :key="row.label"><dt>{{row.label}}</dt><dd>{{row.value}}</dd></div></dl><small>{{tool.source_label}}</small></template><button class="file-done" @click="bag=false;history=false;closeFile()">放下材料，回到现场</button></section></div>
     <div v-if="paused" class="rental-shade"><section class="arrival-card pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title"><span>现场暂停</span><h2 id="pause-title">先在这里停一下。</h2><p>可以继续探索，也可以结束本次经历查看结果。<br>已经签署和支付的记录会保留。</p><button @click="paused=false;takeControl()">继续体验</button><button :disabled="busy" @click="paused=false;emit('action','stop')">结束并查看结果</button><button @click="emit('leave')">退出本次，回到首页</button></section></div>
     <SceneDialog v-if="consent" title="确认签约与付款" eyebrow="203室 · 合同与首期款" confirm-label="确认签约并付款" :description="consent.confirm!" :busy="busy" @cancel="consent=null" @confirm="confirm"/>

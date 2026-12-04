@@ -65,7 +65,7 @@ export async function walkTo(page:Page,target:Point){
   }
 }
 export async function greet(page:Page){await click(page,'与许明交谈','好，我们上楼看看。')}
-export async function contract(page:Page){
+export async function atContractTable(page:Page){
   await greet(page)
   await walkTo(page,{x:2.65,z:5.55})
   await click(page,'在203门口与许明碰面','接过钥匙，进去看看。')
@@ -73,7 +73,15 @@ export async function contract(page:Page){
   await expect(scene(page)).toHaveAttribute('data-door-open','true')
   await expect(scene(page)).toHaveAttribute('data-door-moving','false')
   await walkTo(page,{x:2.9,z:.15})
-  await click(page,'查看交接桌上的材料')
+  await expect(page.getByRole('button',{name:'查看桌上的合同',exact:true})).toBeVisible()
+}
+export async function contract(page:Page){
+  await atContractTable(page)
+  await page.keyboard.press('f')
+  await expect(page.getByRole('dialog',{name:'房屋租赁合同',exact:true})).toBeVisible()
+  await click(page,'放下材料，回到现场')
+  await expect(page.getByRole('button',{name:'与许明交谈',exact:true})).toBeVisible()
+  await page.keyboard.press('e')
   await expect(dialog(page)).toContainText('今天定下来')
   await expect(scene(page)).toHaveAttribute('data-node','hub_unpaid')
 }
