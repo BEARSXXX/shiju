@@ -55,7 +55,7 @@ export function createRentalWorld(canvas:HTMLCanvasElement):RentalWorld {
   camera.rotation.order='YXZ'
   const ray=new THREE.Raycaster(), blockers:THREE.Object3D[]=[], picks:THREE.Object3D[]=[]
   const anchors:Record<Hotspot,THREE.Vector3>={
-    door:new THREE.Vector3(),contract:new THREE.Vector3(1.5,UPPER_FLOOR+.84,-.83),
+    door:new THREE.Vector3(),contract:new THREE.Vector3(1.45,UPPER_FLOOR+.816,-.84),
     service:new THREE.Vector3(-1.65,1.72,23.75),agent:new THREE.Vector3(3.65,1.7,14.9),
   }
   const palette={wall:'#ece9df',trim:'#e2dbce',wood:'#967252',oak:'#c1a080',green:'#687e70',dark:'#344c46',fabric:'#c0c2aa'}
@@ -203,11 +203,12 @@ export function createRentalWorld(canvas:HTMLCanvasElement):RentalWorld {
     for(const [i,line] of ['栖禾公寓 · 203室','租期：三个月','月租：1800澳元','押金：1800澳元'].entries())ctx.fillText(line,60,150+i*52)
     ctx.strokeStyle='#b6b3a4';ctx.beginPath();ctx.moveTo(60,405);ctx.lineTo(450,405);ctx.stroke()
   })
-  const contractPaper=mesh(new THREE.PlaneGeometry(.62,.82),new THREE.MeshStandardMaterial({map:paperMap,roughness:1,side:THREE.DoubleSide}))
+  // World units are metres: keep the physical sheet at A4 size; F opens its readable view.
+  const contractPaper=mesh(new THREE.PlaneGeometry(.21,.297),new THREE.MeshStandardMaterial({map:paperMap,roughness:1,side:THREE.DoubleSide}))
   contractPaper.rotation.x=-Math.PI/2;contractPaper.position.set(1.45,.816,-.84)
   contractPaper.userData.hotspot='contract';picks.push(contractPaper)
-  box(.38,.015,.52,.93,.817,-.9,mats.green,upper,.01)
-  const pen=cylinder(.009,.29,1.95,.823,-.65,mats.metal);pen.rotation.z=Math.PI/2
+  box(.24,.008,.32,.93,.817,-.9,mats.green,upper,.01)
+  const pen=cylinder(.004,.15,1.68,.817,-.65,mats.metal);pen.rotation.z=Math.PI/2
   const lampBase=cylinder(.12,.035,2.08,.83,-1.18,mats.dark)
   box(.025,.47,.025,2.08,1.08,-1.18,mats.dark)
   const shade=mesh(new THREE.ConeGeometry(.2,.2,24,1,true),mats.cream);shade.position.set(2.08,1.35,-1.18)

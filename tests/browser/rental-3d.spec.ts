@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
 import {physicalKey} from '../../src/rental/controls'
 import {distance,START} from '../../src/rental/navigation'
-import {scene,dialog,enter,click,contract,closeTalk,position,offline,walkTo,greet} from './rental-helpers'
+import {scene,dialog,enter,click,contract,closeTalk,position,offline,walkTo,greet,atContractTable,turn} from './rental-helpers'
 test.setTimeout(120000)
 test.use({actionTimeout:15000})
 
@@ -9,6 +9,43 @@ test('中文输入法与大写不改变物理WASD按键',()=>{
   expect(physicalKey({code:'KeyW',key:'Process'})).toBe('w')
   expect(physicalKey({code:'KeyA',key:'A'})).toBe('a')
   expect(physicalKey({code:'ArrowRight',key:'ArrowRight'})).toBe('d')
+  expect(physicalKey({code:'KeyF',key:'Process'})).toBe('f')
+  expect(physicalKey({code:'KeyE',key:'E'})).toBe('e')
+})
+test('桌旁F只读合同，E只交谈或开门，人物靠近时也不串键',async({page})=>{
+  await enter(page)
+  await page.keyboard.press('f')
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(scene(page)).toHaveAttribute('data-node','notice')
+  await atContractTable(page)
+  const paper=page.getByRole('button',{name:'查看桌上的合同',exact:true})
+  await expect(paper.locator('kbd')).toHaveText('F')
+  await expect(paper).toHaveAttribute('aria-keyshortcuts','F')
+  await page.keyboard.press('e')
+  await expect(scene(page)).toHaveAttribute('data-node','inspect_room')
+  await expect(page.locator('.rental-file')).toHaveCount(0)
+  await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF',key:'Process',bubbles:true})))
+  await expect(page.getByRole('dialog',{name:'房屋租赁合同',exact:true})).toContainText('首期合计')
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(scene(page)).toHaveAttribute('data-node','hub_unpaid')
+  await expect(page.locator('.rental-status')).toContainText('尚未签署')
+  await expect(page.locator('.rental-status')).toContainText('0 澳元')
+  await click(page,'放下材料，回到现场')
+  await expect(page.getByRole('button',{name:'与许明交谈',exact:true})).toBeVisible()
+  await page.keyboard.press('f')
+  await expect(page.getByRole('dialog',{name:'房屋租赁合同',exact:true})).toBeVisible()
+  await expect(dialog(page)).toHaveCount(0)
+  await click(page,'放下材料，回到现场')
+  await click(page,'继续走动')
+  await expect(scene(page)).toHaveAttribute('data-locked','true')
+  const here=await position(page)
+  await turn(page,Math.atan2(-(1.45-here.x),-(-.84-here.z)))
+  await page.evaluate(()=>window.dispatchEvent(new MouseEvent('mousemove',{movementX:0,movementY:330,bubbles:true})))
+  await page.screenshot({path:'qa/rental-a4-contract.png'})
+  await page.keyboard.press('e')
+  await expect(dialog(page)).toContainText('今天定下来')
+  await expect(page.locator('.rental-file')).toHaveCount(0)
+  await expect(scene(page)).toHaveAttribute('data-node','hub_unpaid')
 })
 test('移动鼠标即可转头，物理按键可走动，选上楼后玩家不会自动移动',async({page})=>{
   await enter(page);await expect(scene(page)).toHaveAttribute('data-renderer','webgl')
