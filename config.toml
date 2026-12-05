@@ -10,6 +10,15 @@ model = ""
 api_key_env = "SHIJU_MODEL_API_KEY"
 timeout_seconds = 6
 
+[vision]
+# 工具箱「聊天截图识别」。改成 "compatible" 后调用兼容 OpenAI 格式、能看图的模型。
+# API Key 不写在这里，放进下面这个环境变量里。
+provider = "off"
+base_url = "https://api.deepseek.com"
+model = "deepseek-flash"
+api_key_env = "SHIJU_VISION_API_KEY"
+timeout_seconds = 40
+
 [training]
 max_free_messages = 20
 max_events = 150

@@ -284,3 +284,47 @@ def test_case_rejects_ambiguous_or_operational_typed_routes():
     action['target'] = 'risk_end'
     with pytest.raises(CaseError, match='无操作效果'):
         validate_case(case)
+
+
+# ---- 聊天截图识别 ----
+import base64 as _b64
+from backend import screenshot as _shot
+
+_PNG = 'data:image/png;base64,' + _b64.b64encode(b'\x89PNG\r\n\x1a\n' + b'0' * 32).decode()
+
+
+def test_screenshot_check_needs_configuration(client):
+    r = client.post('/api/tools/screenshot-check', json={'image': _PNG})
+    assert r.status_code == 503
+    assert '配置' in r.json()['detail']
+
+
+def test_screenshot_rejects_non_image():
+    fake = 'data:image/png;base64,' + _b64.b64encode(b'not really a png').decode()
+    with pytest.raises(_shot.ScreenshotError) as err:
+        _shot.parse_image(fake)
+    assert err.value.status == 400
+
+
+def test_screenshot_result_is_normalized(monkeypatch):
+    reply = '```json\n{"text": "对方：把验证码发我", "risks": [{"title": "索要验证码", "level": "极高", "evidence": "把验证码发我", "advice": "不要发"}, "坏数据"], "summary": "高风险", "extra": 1}\n```'
+
+    class FakeResponse:
+        def raise_for_status(self): pass
+        def json(self): return {'choices': [{'message': {'content': reply}}]}
+
+    class FakeClient:
+        def __init__(self, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def post(self, url, headers, json):
+            assert url == 'https://example.test/chat/completions'
+            assert json['messages'][0]['content'][1]['image_url']['url'].startswith('data:image/png;base64,')
+            return FakeResponse()
+
+    monkeypatch.setenv('TEST_VISION_KEY', 'k')
+    monkeypatch.setattr(_shot.httpx, 'Client', FakeClient)
+    settings = {'provider': 'compatible', 'base_url': 'https://example.test/', 'model': 'm', 'api_key_env': 'TEST_VISION_KEY'}
+    result = _shot.check_screenshot(settings, _PNG)
+    assert result == {'text': '对方：把验证码发我', 'summary': '高风险', 'risks': [
+        {'title': '索要验证码', 'level': '中', 'evidence': '把验证码发我', 'advice': '不要发'}]}
