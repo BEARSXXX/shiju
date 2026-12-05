@@ -10,7 +10,7 @@
 
 ## 反诈工具箱
 
-- 消息疑点检查
+- 消息疑点检查（支持上传聊天截图识别，需配置视觉模型）
 - 二维码与链接预览
 - 截图隐私处理
 - 受骗应急与材料整理
@@ -27,6 +27,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
 以后双击 **启动.cmd** 即可打开[本地首页](http://127.0.0.1:18765)。只想体验时，用 Edge 或 Chrome 打开组内分享的 **识局-单文件离线版.html** 即可。需要验证自己的改动能否离线运行时，在仓库根目录执行 `npm run build:offline`，打开命令末尾显示的 HTML 文件。
+
+### 启用聊天截图识别
+
+截图识别会把截图发给一个能看图、兼容 OpenAI 格式的模型。默认关闭，不配置时其他功能照常可用。
+
+1. 在 `config.toml` 的 `[vision]` 中把 `provider` 改成 `"compatible"`。默认的 `base_url` 和 `model` 对应 DeepSeek，换别家时一起改。
+2. 在启动前设置 API Key，例如 PowerShell 中运行 `$env:SHIJU_VISION_API_KEY="你的 key"`。不要把 key 写进仓库。
 
 ## 在同一个 main 分支协作
 

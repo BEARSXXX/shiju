@@ -8,6 +8,7 @@ from .cases import load_cases, public_case
 from .dialogue import Dialogue
 from .engine import ActionError
 from .repository import Repository, Conflict
+from .screenshot import ScreenshotError, check_screenshot
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,6 +42,11 @@ class ActionRequest(BaseModel):
     text: str = Field(default='', max_length=400)
 
 
+class ScreenshotRequest(BaseModel):
+    # data URL 形式的图片；base64 会比原图大三分之一，所以上限比 8 MB 宽一些。
+    image: str = Field(min_length=20, max_length=12_000_000)
+
+
 def create_app(cases_dir: Path | None = None) -> FastAPI:
     settings = tomllib.loads((ROOT / 'config.toml').read_text(encoding='utf-8'))
     cases = load_cases(cases_dir or ROOT / 'cases')
@@ -62,6 +68,10 @@ def create_app(cases_dir: Path | None = None) -> FastAPI:
     @app.exception_handler(Conflict)
     async def conflict(request, exc):
         return JSONResponse(status_code=409, content={'detail': str(exc)})
+
+    @app.exception_handler(ScreenshotError)
+    async def screenshot_error(request, exc):
+        return JSONResponse(status_code=exc.status, content={'detail': str(exc)})
 
     @app.exception_handler(KeyError)
     async def missing(request, exc):
@@ -90,6 +100,11 @@ def create_app(cases_dir: Path | None = None) -> FastAPI:
     @app.delete('/api/sessions/{sid}', status_code=204)
     def discard(sid: str):
         repo.discard(sid)
+
+    # 反诈工具箱：聊天截图风险识别。配置写在 config.toml 的 [vision]。
+    @app.post('/api/tools/screenshot-check')
+    def screenshot_check(body: ScreenshotRequest):
+        return check_screenshot(settings.get('vision', {}), body.image)
 
     # Authoring metadata is separate from the player API. No answer key in case catalogue.
     @app.get('/api/authoring')

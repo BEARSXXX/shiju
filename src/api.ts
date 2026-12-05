@@ -1,8 +1,8 @@
 export class HttpError extends Error {
   constructor(readonly status:number, message:string) { super(message) }
 }
-export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const controller = new AbortController(), timer = window.setTimeout(() => controller.abort(), 20000)
+export async function api<T>(path: string, method = 'GET', body?: unknown, timeoutMs = 20000): Promise<T> {
+  const controller = new AbortController(), timer = window.setTimeout(() => controller.abort(), timeoutMs)
   try {
     const response = await fetch('/api' + path, {method, headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined, signal: controller.signal})
     const data = await response.json()

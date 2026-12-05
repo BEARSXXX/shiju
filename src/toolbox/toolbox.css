@@ -43,6 +43,13 @@
 .tool-panel li+li { margin-top:6px; }
 .tool-sources { font-size:15px; color:#526775; }
 .tool-panel a { color:#275e70; text-decoration:underline; }
+.tool-panel .shot-box { border:1px dashed #a1b4bc; border-radius:10px; padding:4px 16px 12px; margin:0 0 12px; }
+.tool-panel .shot-box legend { padding:0 6px; }
+.shot-preview { display:block; max-width:100%; max-height:360px; margin:10px 0; border:1px solid #c5d2d6; border-radius:6px; }
+.risk-level { display:inline-block; font-size:14px; padding:1px 8px; margin-right:8px; border-radius:999px; vertical-align:middle; }
+.level-高 { background:#a95435; color:#fff; }
+.level-中 { background:#d7a64a; color:#2c2410; }
+.level-低 { background:#c9d8d4; color:#213e49; }
 .record { border-top:1px solid #c6d4d6; padding-top:16px; margin:0 0 18px; }
 .record-head { justify-content:space-between; }
 .record-head h4 { margin:0; }
