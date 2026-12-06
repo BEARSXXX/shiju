@@ -9,6 +9,7 @@ from .dialogue import Dialogue
 from .engine import ActionError
 from .repository import Repository, Conflict
 from .message_analysis import AnalysisError, check_channel, check_screenshot, check_text
+from .sensitive_text import detect as detect_sensitive
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -120,6 +121,11 @@ def create_app(cases_dir: Path | None = None) -> FastAPI:
     @app.post('/api/tools/message-check')
     def message_check(body: MessageTextRequest):
         return check_text(settings.get('vision', {}), body.text)
+
+    # 反诈工具箱：截图隐私处理的自动识别，本机 OCR，截图不发往外部
+    @app.post('/api/tools/sensitive-text')
+    def sensitive_text(body: ScreenshotRequest):
+        return detect_sensitive(body.image)
 
     # 反诈工具箱：官方渠道核验的模型综合判断，本地号码规则在前端完成
     @app.post('/api/tools/channel-check')

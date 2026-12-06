@@ -391,3 +391,22 @@ def test_channel_check_needs_some_input():
     with pytest.raises(_shot.AnalysisError) as err:
         _shot.check_channel({}, ' ', '', '', '')
     assert err.value.status == 400
+
+
+from backend import sensitive_text as _sensitive
+
+
+def test_sensitive_text_finds_and_locates_items():
+    lines = [
+        {'text': '手机：13812345678', 'box': [100, 50, 300, 30]},
+        {'text': '订单号:202612061234567890', 'box': [100, 90, 400, 30]},
+        {'text': '身份证 110101199003071234', 'box': [100, 130, 400, 30]},
+        {'text': '金额 1000.50 今天天气不错', 'box': [100, 170, 400, 30]},
+    ]
+    items = _sensitive.find_sensitive(lines)
+    assert [item['kind'] for item in items] == ['手机号', '标注的个人信息', '身份证号']
+    phone = items[0]
+    # 遮挡框只盖住号码那一段：在整行方框之内，并且不从行首开始
+    x, y, width, height = phone['box']
+    assert 100 < x and x + width <= 400 and (y, height) == (50, 30)
+    assert '5678' not in phone['preview'] and '1234' not in phone['preview']

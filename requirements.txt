@@ -2,3 +2,5 @@ fastapi==0.162.2
 uvicorn==0.54.0
 httpx==0.28.1
 pytest==9.2.0
+# 截图隐私处理的本机文字识别，模型随包安装；该包暂不支持 Python 3.13 及以上，那时跳过安装，只能手动遮挡
+rapidocr-onnxruntime==1.4.4; python_version < "3.13"
