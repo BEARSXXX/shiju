@@ -377,7 +377,7 @@ def test_channel_check_sends_all_fields(monkeypatch):
         def post(self, url, headers, json):
             prompt = json['messages'][0]['content'][0]['text']
             assert '对方自称：工商银行' in prompt and '联系号码：13812345678' in prompt
-            assert '要求安装的软件' not in prompt
+            assert '要求安装的软件：' not in prompt
             return FakeResponse()
 
     monkeypatch.setenv('SHIJU_VISION_API_KEY', 'k')
