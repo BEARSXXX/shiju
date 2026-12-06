@@ -293,7 +293,9 @@ from backend import message_analysis as _shot
 _PNG = 'data:image/png;base64,' + _b64.b64encode(b'\x89PNG\r\n\x1a\n' + b'0' * 32).decode()
 
 
-def test_screenshot_check_needs_configuration(client):
+def test_screenshot_check_needs_configuration(client, monkeypatch):
+    # 测试不能依赖本机是否配置了 key，这里先把它去掉
+    monkeypatch.delenv('SHIJU_VISION_API_KEY', raising=False)
     r = client.post('/api/tools/screenshot-check', json={'image': _PNG})
     assert r.status_code == 503
     assert '配置' in r.json()['detail']
@@ -330,7 +332,8 @@ def test_screenshot_result_is_normalized(monkeypatch):
         {'title': '索要验证码', 'level': '中', 'evidence': '把验证码发我', 'advice': '不要发'}]}
 
 
-def test_message_text_check_needs_configuration(client):
+def test_message_text_check_needs_configuration(client, monkeypatch):
+    monkeypatch.delenv('SHIJU_VISION_API_KEY', raising=False)
     r = client.post('/api/tools/message-check', json={'text': '请把验证码发我'})
     assert r.status_code == 503
     assert '配置' in r.json()['detail']
