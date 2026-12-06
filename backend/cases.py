@@ -29,6 +29,12 @@ def validate_case(case: dict) -> None:
     for key in ['tags', 'sources', 'reviews', 'takeaways', 'global_actions']:
         if not isinstance(case[key], list) or not case[key]:
             raise CaseError(f'{key} 必须为非空数组')
+    if 'result_presentation' in case:
+        presentation = case['result_presentation']
+        allowed = {'review_title', 'review_intro', 'source_title', 'score_fallback'}
+        if (not isinstance(presentation, dict) or not set(presentation) <= allowed
+                or not all(isinstance(value, str) and value.strip() for value in presentation.values())):
+            raise CaseError('结果页文案需要有效的标题和说明文本')
     def need(value, keys, label):
         if not isinstance(value, dict) or any(not value.get(k) for k in keys):
             raise CaseError(f'{label} 缺少必需内容：{", ".join(keys)}')
@@ -50,6 +56,9 @@ def validate_case(case: dict) -> None:
         flags.update(tool.get('sets', []))
     for outcome in case['outcomes'].values():
         need(outcome, ['title', 'summary'], '结局')
+        for field in ('result_label', 'score_reason'):
+            if field in outcome and (not isinstance(outcome[field], str) or not outcome[field].strip()):
+                raise CaseError(f'结局 {field} 需要非空文本')
         if 'verdict' in outcome and outcome['verdict'] not in ('success', 'partial', 'failure'):
             raise CaseError('结局 verdict 应为 success、partial 或 failure')
         if outcome.get('verdict') == 'partial':
@@ -178,18 +187,19 @@ def validate_case(case: dict) -> None:
     if can_end != set(nodes):
         raise CaseError('存在无法到达结局的节点')
     valid_events = ids | {f'tool:{k}' for k in case['tools']}
-    warning_signs = case.get('warning_signs', [])
-    if not isinstance(warning_signs, list):
-        raise CaseError('可疑点必须为数组')
-    warning_ids = set()
-    for rule in warning_signs:
-        need(rule, ['id', 'title', 'detail', 'source', 'when_any'], '可疑点')
-        if (not all(isinstance(rule[k], str) and rule[k].strip() for k in ('id', 'title', 'detail', 'source'))
-                or rule['id'] in warning_ids or not isinstance(rule['when_any'], list)
-                or not all(isinstance(action, str) for action in rule['when_any'])
-                or not set(rule['when_any']) <= valid_events):
-            raise CaseError('可疑点需要唯一编号、说明、线索来源以及有效的触发动作')
-        warning_ids.add(rule['id'])
+    for field, label in [('warning_signs', '可疑点'), ('review_points', '复盘要点')]:
+        rules = case.get(field, [])
+        if not isinstance(rules, list):
+            raise CaseError(f'{label}必须为数组')
+        rule_ids = set()
+        for rule in rules:
+            need(rule, ['id', 'title', 'detail', 'source', 'when_any'], label)
+            if (not all(isinstance(rule[k], str) and rule[k].strip() for k in ('id', 'title', 'detail', 'source'))
+                    or rule['id'] in rule_ids or not isinstance(rule['when_any'], list)
+                    or not all(isinstance(action, str) for action in rule['when_any'])
+                    or not set(rule['when_any']) <= valid_events):
+                raise CaseError(f'{label}需要唯一编号、说明、线索来源以及有效的触发动作')
+            rule_ids.add(rule['id'])
     if 'reaction_scoring' in case:
         policy = case['reaction_scoring']
         need(policy, ['stages', 'actions'], '阶段评分')
@@ -224,6 +234,18 @@ def validate_case(case: dict) -> None:
             raise CaseError('扣分项必须关联唯一有效动作、1 至 100 分和理由')
         scored.add(action)
     for outcome in case['outcomes'].values():
+        score_rules = outcome.get('score_rules', [])
+        if not isinstance(score_rules, list):
+            raise CaseError('选择评分规则必须为数组')
+        previous_score = 100
+        for rule in score_rules:
+            need(rule, ['when_any', 'score', 'reason'], '选择评分')
+            if (outcome.get('verdict') != 'partial' or type(rule['score']) is not int
+                    or not outcome['score'] < rule['score'] < previous_score
+                    or not isinstance(rule['when_any'], list) or not set(rule['when_any']) <= valid_events
+                    or not isinstance(rule['reason'], str) or not rule['reason'].strip()):
+                raise CaseError('选择评分需要有效动作、递减的1至99分以及对应理由')
+            previous_score = rule['score']
         for rule in outcome.get('consequence_rules', []):
             need(rule, ['when_any', 'text'], '后果规则')
             if not isinstance(rule['when_any'], list) or not set(rule['when_any']) <= valid_events:

@@ -14,7 +14,7 @@ def now() -> str:
 def message(state: dict, role: str, text: str, actor: str | None = None, card=None) -> None:
     state['messages'].append({'id': str(uuid4()), 'role': role, 'text': text, 'actor': actor, 'card': card,
                               'at': now(), 'day': state.get('scene_day'), 'clock': state.get('scene_clock'),
-                              'step': state['revision']})
+                              'step': state['revision'], 'node': state['node']})
 
 
 def enter_node(state: dict, case: dict, node_id: str) -> None:
@@ -176,8 +176,10 @@ def training_result(state: dict, case: dict) -> dict:
         score = 0
         explanation = '本次已触发受骗结局，得 0 分。'
     elif verdict == 'partial':
-        score = outcome['score']
-        explanation = outcome['score_reason']
+        matched = next((rule for rule in outcome.get('score_rules', [])
+                        if taken.intersection(rule['when_any'])), None)
+        score = matched['score'] if matched else outcome['score']
+        explanation = matched['reason'] if matched else outcome['score_reason']
     elif 'reaction_scoring' in case:
         reaction = state.get('first_reaction')
         if reaction:
@@ -200,10 +202,20 @@ def training_result(state: dict, case: dict) -> dict:
         for rule in case.get('warning_signs', [])
         if verdict in ('failure', 'partial') and taken.intersection(rule['when_any'])
     ]
-    return {'case_id': case['id'], 'score': score, 'score_reason': explanation,
+    result = {'case_id': case['id'], 'score': score,
+            'score_reason': explanation if verdict == 'partial' else outcome.get('score_reason', explanation),
             'deductions': deductions, 'consequence': consequence, 'headline': outcome['title'],
-            'sources': case['sources'], 'tip': case['takeaways'][0], 'verdict': verdict,
+            'sources': case['sources'], 'adaptation': case.get('adaptation', ''),
+            'tip': case['takeaways'][0], 'verdict': verdict,
             'warning_signs': warning_signs}
+    if 'result_presentation' in case:
+        result['presentation'] = case['result_presentation'] | {'status_label': outcome.get('result_label', '')}
+    if 'review_points' in case:
+        result['review_points'] = [
+            {key: rule[key] for key in ('id', 'title', 'detail', 'source')}
+            for rule in case['review_points'] if taken.intersection(rule['when_any'])
+        ]
+    return result
 
 
 def tool_details(state: dict, case: dict, tool_id: str) -> dict:

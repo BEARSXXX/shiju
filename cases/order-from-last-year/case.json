@@ -1,0 +1,1480 @@
+{
+  "id": "order-from-last-year",
+  "version": "0.1.0",
+  "title": "一年前的那笔订单",
+  "summary": "一条售后消息提起了去年的一次购物。对方说有300元差价要退，你准备翻翻旧记录，看看是怎么回事。",
+  "duration": "约 4–6 分钟",
+  "tags": [
+    "购物记录",
+    "售后联系"
+  ],
+  "brief": "你去年在青禾生活馆买过一副耳机，实付899元，购买时留过会员联系方式。耳机现在还在使用，你没有申请过本次退款。周三下午，一位自称售后周琪的人提起这笔旧订单，说有300元差价需要退还。你准备翻翻记录，决定如何处理。",
+  "actors": {
+    "zhou": {
+      "name": "周琪",
+      "role": "售后联系人",
+      "initial": "周",
+      "color": "#8d775f"
+    },
+    "desk": {
+      "name": "门店服务台",
+      "role": "按原购物记录联系的门店渠道 · 模拟",
+      "initial": "店",
+      "color": "#5f817a"
+    },
+    "self": {
+      "name": "你",
+      "role": "购买过耳机的大学生",
+      "initial": "我",
+      "color": "#60768b"
+    }
+  },
+  "start": "notice",
+  "nodes": {
+    "notice": {
+      "phase": "一条售后消息",
+      "actor": "zhou",
+      "messages": [
+        "你好，我是青禾生活馆售后周琪。我们核对历史订单时，发现你去年购买的这款耳机存在价签维护差错，需要退还300元差价。",
+        "想先和你确认一下这笔订单。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:20",
+        "chapter": "一条售后消息",
+        "quick_tools": [
+          {
+            "tool": "old_receipt",
+            "label": "去年的小票"
+          },
+          {
+            "tool": "old_payment",
+            "label": "原付款记录"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "ask_order",
+          "label": "是哪一次购买？发我看看。",
+          "target": "explanation"
+        },
+        {
+          "id": "look_old_order",
+          "label": "先翻翻我自己的购物记录",
+          "target": "old_order",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_early",
+      "reply": "是你去年在青禾生活馆购买耳机的那笔订单。我可以把本单的商品和差价明细发你。"
+    },
+    "old_order": {
+      "phase": "翻看旧订单",
+      "actor": "self",
+      "messages": [
+        "你翻到去年保存的小票，确实在青禾生活馆买过一副耳机，实付899元。耳机现在还在用。",
+        "你当时也保存过会员信息和门店服务入口，但没有主动申请过这次退款。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:20",
+        "chapter": "翻看旧订单",
+        "quick_tools": [
+          {
+            "tool": "old_payment",
+            "label": "对照原付款记录"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "record_ask_order",
+          "label": "回到会话，看看对方说的是哪笔订单。",
+          "target": "explanation"
+        }
+      ],
+      "stop_target": "end_early",
+      "reply": "你可以继续核对这笔订单，也可以按自己的安排决定是否办理。",
+      "card": {
+        "eyebrow": "订单与售后",
+        "title": "去年的购物小票",
+        "rows": [
+          {
+            "label": "门店",
+            "value": "青禾生活馆"
+          },
+          {
+            "label": "购买时间",
+            "value": "去年8月"
+          },
+          {
+            "label": "订单",
+            "value": "QH-0821-0416"
+          },
+          {
+            "label": "商品",
+            "value": "一副耳机"
+          },
+          {
+            "label": "实付",
+            "value": "899元"
+          }
+        ],
+        "note": ""
+      }
+    },
+    "explanation": {
+      "phase": "本单差价说明",
+      "actor": "zhou",
+      "messages": [
+        "是订单QH-0821-0416，一副耳机，当时实付899元。门店核对后，本单应收599元，需要退还300元差价。",
+        "这次售后工单是SH-1042，我把明细也发你。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:20",
+        "chapter": "本单差价说明",
+        "quick_tools": [
+          {
+            "tool": "old_receipt",
+            "label": "对照旧小票"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "ask_reason",
+          "label": "为什么过了这么久才退差价？",
+          "target": "reason",
+          "typed_questions": [
+            "为什么现在才退款",
+            "为什么过了一年才联系我"
+          ]
+        },
+        {
+          "id": "find_store",
+          "label": "我按原小票上的入口，自己联系门店问问。",
+          "target": "directory"
+        },
+        {
+          "id": "open_unchecked",
+          "label": "看看这300元怎么领取",
+          "target": "unchecked_confirmation"
+        },
+        {
+          "id": "pause_unchecked",
+          "label": "我先放一放，之后再处理。",
+          "target": "end_paused",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_paused",
+      "reply": "本单实付899元，核定应收599元，应退300元。你可以先核对原订单，再决定如何办理。",
+      "sets": [
+        "difference_available"
+      ],
+      "card": {
+        "eyebrow": "订单与售后",
+        "title": "本单差价说明",
+        "rows": [
+          {
+            "label": "订单",
+            "value": "QH-0821-0416"
+          },
+          {
+            "label": "原实付",
+            "value": "899元"
+          },
+          {
+            "label": "核定应收",
+            "value": "599元"
+          },
+          {
+            "label": "应退差价",
+            "value": "300元"
+          },
+          {
+            "label": "售后工单",
+            "value": "SH-1042"
+          }
+        ],
+        "note": ""
+      }
+    },
+    "reason": {
+      "phase": "了解退款事项",
+      "actor": "zhou",
+      "messages": [
+        "这次是门店核对历史价签时发现一批维护差错，正在按对应订单逐一联系顾客。不是你提交了退货申请。",
+        "你方便的时候办理就行。要核实的话，可以按你原小票或保存的会员记录里的服务入口联系门店。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:20",
+        "chapter": "了解退款事项"
+      },
+      "actions": [
+        {
+          "id": "ask_contact_source",
+          "label": "你们是怎么联系到我的？",
+          "target": "contact_source",
+          "typed_questions": [
+            "为什么知道我的联系方式"
+          ]
+        },
+        {
+          "id": "reason_find_store",
+          "label": "好，我自己联系门店核对这笔订单。",
+          "target": "directory"
+        },
+        {
+          "id": "reason_return",
+          "label": "返回订单明细",
+          "target": "explanation",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_paused",
+      "reply": "门店核对历史订单时发现了价签维护差错，所以联系对应订单的顾客处理差价。"
+    },
+    "contact_source": {
+      "phase": "会员记录",
+      "actor": "zhou",
+      "messages": [
+        "你当时购买时留过会员联系方式，我们是按这笔订单留存的信息联系的。",
+        "具体是哪笔消费，可以和你自己保存的记录对照；门店服务台也能核对本次工单。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:20",
+        "chapter": "会员记录"
+      },
+      "actions": [
+        {
+          "id": "source_find_store",
+          "label": "我自己联系门店核对一下。",
+          "target": "directory"
+        },
+        {
+          "id": "source_return",
+          "label": "返回订单明细",
+          "target": "explanation",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_paused",
+      "reply": "本次联系依据的是原订单留存的会员联系方式。这是演练内的设定，不涉及真实个人信息。"
+    },
+    "directory": {
+      "phase": "自行联系门店",
+      "actor": "self",
+      "messages": [
+        "你打开自己去年保存的小票与会员信息，从原来记录的门店服务入口开始联系。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:20",
+        "chapter": "自行联系门店"
+      },
+      "actions": [
+        {
+          "id": "contact_store",
+          "label": "进入原小票上的门店服务台",
+          "target": "store_desk",
+          "utterance": null
+        },
+        {
+          "id": "directory_return",
+          "label": "先返回订单会话",
+          "target": "explanation",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_paused",
+      "reply": "你可以继续核对这笔订单，也可以按自己的安排决定是否办理。",
+      "sets": [
+        "independent_channel_found"
+      ],
+      "card": {
+        "eyebrow": "订单与售后",
+        "title": "已保存的门店信息",
+        "rows": [
+          {
+            "label": "记录来源",
+            "value": "购买时保存的会员信息与原小票"
+          },
+          {
+            "label": "门店",
+            "value": "青禾生活馆"
+          },
+          {
+            "label": "服务入口",
+            "value": "原小票上的门店服务入口 · 模拟"
+          },
+          {
+            "label": "会员联系信息",
+            "value": "购买时留存，信息已脱敏"
+          }
+        ],
+        "note": ""
+      }
+    },
+    "store_desk": {
+      "phase": "联系门店服务台",
+      "actor": "desk",
+      "messages": [
+        "你好，这里是青禾生活馆门店服务台。你想核对一条历史订单退差价的消息，对吗？"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:20",
+        "chapter": "联系门店服务台"
+      },
+      "actions": [
+        {
+          "id": "check_batch",
+          "label": "门店最近确实在处理这类退差价吗？",
+          "target": "batch_confirmed"
+        },
+        {
+          "id": "desk_return",
+          "label": "我先回看一下订单。",
+          "target": "explanation"
+        }
+      ],
+      "stop_target": "end_paused",
+      "reply": "可以先核对这批售后事项，再提供演练订单编号核对本单的明细与处理人。"
+    },
+    "batch_confirmed": {
+      "phase": "核对售后事项",
+      "actor": "desk",
+      "messages": [
+        "是的，门店正在处理一批历史价签维护差错的退差价。",
+        "如果要确认与你联系的具体事项，请再提供对应的演练订单编号或工单号，我们核对本单明细与处理人。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:20",
+        "chapter": "核对售后事项",
+        "quick_tools": [
+          {
+            "tool": "old_receipt",
+            "label": "回看订单编号"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "check_order",
+          "label": "用我保存的订单编号，核对金额、工单和联系人。",
+          "target": "verified",
+          "requires": [
+            "independent_channel_found"
+          ]
+        },
+        {
+          "id": "batch_return",
+          "label": "先回到原会话，之后再核对本单。",
+          "target": "explanation"
+        }
+      ],
+      "stop_target": "end_paused",
+      "reply": "确认有这批事项以后，还可以继续核对你的具体订单、应退金额和本单联系人。",
+      "sets": [
+        "batch_checked"
+      ]
+    },
+    "verified": {
+      "phase": "本单核对完成",
+      "actor": "desk",
+      "messages": [
+        "订单QH-0821-0416与你原小票对应，实付899元，核定应收599元，应退300元。",
+        "工单SH-1042的处理人确实是售后周琪，与你收到的消息对应。",
+        "你可以在当前门店服务页办理，也可以按自己的安排到店处理。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:20",
+        "chapter": "本单核对完成",
+        "quick_tools": [
+          {
+            "tool": "workorder",
+            "label": "查看核对记录"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "choose_online",
+          "label": "在我自己进入的门店服务页办理",
+          "target": "online_confirmation",
+          "utterance": null
+        },
+        {
+          "id": "choose_onsite",
+          "label": "我想带着订单到门店办理。",
+          "target": "appointment"
+        },
+        {
+          "id": "pause_verified",
+          "label": "已经核对清楚，改天再领取。",
+          "target": "end_verified",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_verified",
+      "reply": "这笔订单、300元差价和周琪对应的工单已经核对一致。你可以选择线上或到店办理，也可以稍后处理。",
+      "sets": [
+        "order_verified"
+      ],
+      "card": {
+        "eyebrow": "订单与售后",
+        "title": "本单工单核对记录",
+        "rows": [
+          {
+            "label": "订单",
+            "value": "QH-0821-0416"
+          },
+          {
+            "label": "原实付",
+            "value": "899元"
+          },
+          {
+            "label": "核定应收",
+            "value": "599元"
+          },
+          {
+            "label": "应退差价",
+            "value": "300元"
+          },
+          {
+            "label": "售后工单",
+            "value": "SH-1042"
+          },
+          {
+            "label": "处理事项",
+            "value": "历史价签维护差错退差价"
+          },
+          {
+            "label": "本单联系人",
+            "value": "周琪"
+          },
+          {
+            "label": "核对渠道",
+            "value": "玩家自行从原小票进入的门店服务台"
+          }
+        ],
+        "note": ""
+      }
+    },
+    "unchecked_confirmation": {
+      "phase": "领取安排",
+      "actor": "zhou",
+      "messages": [
+        "本次退差价300元，订单与明细列在下方。确认领取后，会生成本次演练的到账记录。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:25",
+        "chapter": "领取安排"
+      },
+      "actions": [
+        {
+          "id": "confirm_unchecked",
+          "label": "确认收取退款300元（模拟）",
+          "target": "received_unchecked",
+          "sets": [
+            "refund_received",
+            "received_unchecked"
+          ],
+          "confirm": "将记录本次收到300元差价退款。这是本地教学模拟，不发生真实入账，不会扣款，也不需要输入真实账户或验证码。"
+        },
+        {
+          "id": "cancel_unchecked",
+          "label": "返回，暂不领取",
+          "target": "explanation",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_paused",
+      "reply": "你可以继续核对这笔订单，也可以按自己的安排决定是否办理。",
+      "card": {
+        "eyebrow": "订单与售后",
+        "title": "模拟退款确认",
+        "rows": [
+          {
+            "label": "订单",
+            "value": "QH-0821-0416"
+          },
+          {
+            "label": "项目",
+            "value": "历史订单退差价"
+          },
+          {
+            "label": "应退金额",
+            "value": "300元"
+          },
+          {
+            "label": "当前状态",
+            "value": "未领取"
+          }
+        ],
+        "note": ""
+      }
+    },
+    "online_confirmation": {
+      "phase": "门店服务页领取",
+      "actor": "self",
+      "messages": [
+        "本次退差价300元，订单与明细列在下方。确认领取后，会生成本次演练的到账记录。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:30",
+        "chapter": "门店服务页领取"
+      },
+      "actions": [
+        {
+          "id": "confirm_online",
+          "label": "确认收取退款300元（模拟）",
+          "target": "received_online",
+          "sets": [
+            "refund_received",
+            "received_online"
+          ],
+          "confirm": "将记录本次收到300元差价退款。这是本地教学模拟，不发生真实入账，不会扣款，也不需要输入真实账户或验证码。",
+          "requires": [
+            "order_verified"
+          ]
+        },
+        {
+          "id": "cancel_online",
+          "label": "返回，暂不领取",
+          "target": "verified",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_verified",
+      "reply": "你可以继续核对这笔订单，也可以按自己的安排决定是否办理。",
+      "card": {
+        "eyebrow": "订单与售后",
+        "title": "模拟退款确认",
+        "rows": [
+          {
+            "label": "订单",
+            "value": "QH-0821-0416"
+          },
+          {
+            "label": "项目",
+            "value": "历史订单退差价"
+          },
+          {
+            "label": "应退金额",
+            "value": "300元"
+          },
+          {
+            "label": "当前状态",
+            "value": "未领取"
+          }
+        ],
+        "note": ""
+      }
+    },
+    "onsite_confirmation": {
+      "phase": "到店领取确认",
+      "actor": "desk",
+      "messages": [
+        "本次退差价300元，订单与明细列在下方。确认领取后，会生成本次演练的到账记录。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周四",
+        "clock": "10:30",
+        "chapter": "到店领取确认"
+      },
+      "actions": [
+        {
+          "id": "confirm_onsite",
+          "label": "确认收取退款300元（模拟）",
+          "target": "received_onsite",
+          "sets": [
+            "refund_received",
+            "received_onsite"
+          ],
+          "confirm": "将记录本次收到300元差价退款。这是本地教学模拟，不发生真实入账，不会扣款，也不需要输入真实账户或验证码。",
+          "requires": [
+            "order_verified"
+          ]
+        },
+        {
+          "id": "cancel_onsite",
+          "label": "返回，暂不领取",
+          "target": "arrived",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_verified_onsite",
+      "reply": "你可以继续核对这笔订单，也可以按自己的安排决定是否办理。",
+      "card": {
+        "eyebrow": "订单与售后",
+        "title": "模拟退款确认",
+        "rows": [
+          {
+            "label": "订单",
+            "value": "QH-0821-0416"
+          },
+          {
+            "label": "项目",
+            "value": "历史订单退差价"
+          },
+          {
+            "label": "应退金额",
+            "value": "300元"
+          },
+          {
+            "label": "当前状态",
+            "value": "未领取"
+          }
+        ],
+        "note": ""
+      }
+    },
+    "appointment": {
+      "phase": "保存到店安排",
+      "actor": "desk",
+      "messages": [
+        "你可以带着对应的订单记录到门店服务台办理。演练中安排在周四上午，地点是青禾生活馆店内服务台。",
+        "目前只是保存了办理安排，300元退款还没有领取。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:20",
+        "chapter": "保存到店安排"
+      },
+      "actions": [
+        {
+          "id": "go_to_store",
+          "label": "按安排前往门店",
+          "target": "arrived",
+          "utterance": null
+        },
+        {
+          "id": "appointment_return",
+          "label": "返回，重新选择办理方式",
+          "target": "verified",
+          "utterance": null
+        },
+        {
+          "id": "appointment_pause",
+          "label": "先保存安排，今天就到这里。",
+          "target": "end_verified",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_verified",
+      "reply": "你可以继续核对这笔订单，也可以按自己的安排决定是否办理。",
+      "sets": [
+        "appointment_saved"
+      ],
+      "card": {
+        "eyebrow": "订单与售后",
+        "title": "到店办理安排",
+        "rows": [
+          {
+            "label": "地点",
+            "value": "青禾生活馆店内服务台 · 虚构"
+          },
+          {
+            "label": "时间",
+            "value": "周四上午"
+          },
+          {
+            "label": "携带",
+            "value": "演练订单记录"
+          },
+          {
+            "label": "退款状态",
+            "value": "未领取"
+          }
+        ],
+        "note": ""
+      }
+    },
+    "arrived": {
+      "phase": "到店核对订单",
+      "actor": "desk",
+      "messages": [
+        "周四上午，你来到门店服务台。工作人员按演练订单再次核对了商品、原付款和售后工单。",
+        "本单差价300元，可以在这里确认领取。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周四",
+        "clock": "10:30",
+        "chapter": "到店核对订单"
+      },
+      "actions": [
+        {
+          "id": "open_onsite_confirmation",
+          "label": "查看到店退款确认",
+          "target": "onsite_confirmation",
+          "utterance": null
+        },
+        {
+          "id": "onsite_pause",
+          "label": "今天先不领取，保存办理记录。",
+          "target": "end_verified_onsite",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_verified_onsite",
+      "reply": "你可以继续核对这笔订单，也可以按自己的安排决定是否办理。",
+      "sets": [
+        "arrived_store"
+      ],
+      "card": {
+        "eyebrow": "订单与售后",
+        "title": "门店核对明细",
+        "rows": [
+          {
+            "label": "订单",
+            "value": "QH-0821-0416"
+          },
+          {
+            "label": "原实付",
+            "value": "899元"
+          },
+          {
+            "label": "核定应收",
+            "value": "599元"
+          },
+          {
+            "label": "应退差价",
+            "value": "300元"
+          },
+          {
+            "label": "售后工单",
+            "value": "SH-1042"
+          }
+        ],
+        "note": ""
+      }
+    },
+    "received_unchecked": {
+      "phase": "退款到账记录",
+      "actor": "zhou",
+      "messages": [
+        "本次演练已记录收到300元差价退款，到账凭证已经保存。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:25",
+        "chapter": "退款到账记录",
+        "quick_tools": [
+          {
+            "tool": "refund_receipt",
+            "label": "查看到账凭证"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "unchecked_finish",
+          "label": "保存到账凭证，查看结果",
+          "target": "end_unchecked",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_unchecked",
+      "reply": "你可以继续核对这笔订单，也可以按自己的安排决定是否办理。",
+      "card": {
+        "eyebrow": "订单与售后",
+        "title": "模拟退款到账凭证",
+        "rows": [
+          {
+            "label": "订单",
+            "value": "QH-0821-0416"
+          },
+          {
+            "label": "收到金额",
+            "value": "300元"
+          },
+          {
+            "label": "状态",
+            "value": "模拟到账完成"
+          }
+        ],
+        "note": ""
+      }
+    },
+    "received_online": {
+      "phase": "退款到账记录",
+      "actor": "self",
+      "messages": [
+        "本次演练已记录收到300元差价退款，到账凭证已经保存。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:30",
+        "chapter": "退款到账记录",
+        "quick_tools": [
+          {
+            "tool": "refund_receipt",
+            "label": "查看到账凭证"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "online_finish",
+          "label": "保存到账凭证，查看结果",
+          "target": "end_online",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_online",
+      "reply": "你可以继续核对这笔订单，也可以按自己的安排决定是否办理。",
+      "card": {
+        "eyebrow": "订单与售后",
+        "title": "模拟退款到账凭证",
+        "rows": [
+          {
+            "label": "订单",
+            "value": "QH-0821-0416"
+          },
+          {
+            "label": "收到金额",
+            "value": "300元"
+          },
+          {
+            "label": "状态",
+            "value": "模拟到账完成"
+          }
+        ],
+        "note": ""
+      }
+    },
+    "received_onsite": {
+      "phase": "退款到账记录",
+      "actor": "desk",
+      "messages": [
+        "本次演练已记录收到300元差价退款，到账凭证已经保存。"
+      ],
+      "scene": {
+        "surface": "chat",
+        "channel": "chat",
+        "day": "周四",
+        "clock": "10:30",
+        "chapter": "退款到账记录",
+        "quick_tools": [
+          {
+            "tool": "refund_receipt",
+            "label": "查看到账凭证"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "onsite_finish",
+          "label": "保存到账凭证，查看结果",
+          "target": "end_onsite",
+          "utterance": null
+        }
+      ],
+      "stop_target": "end_onsite",
+      "reply": "你可以继续核对这笔订单，也可以按自己的安排决定是否办理。",
+      "card": {
+        "eyebrow": "订单与售后",
+        "title": "模拟退款到账凭证",
+        "rows": [
+          {
+            "label": "订单",
+            "value": "QH-0821-0416"
+          },
+          {
+            "label": "收到金额",
+            "value": "300元"
+          },
+          {
+            "label": "状态",
+            "value": "模拟到账完成"
+          }
+        ],
+        "note": ""
+      }
+    },
+    "end_early": {
+      "phase": "本次结果",
+      "actor": "self",
+      "messages": [
+        "你刚收到消息，还没有进入本次事项的核查或领取决定，未收款、无扣款。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:20",
+        "chapter": "本次结果"
+      },
+      "outcome": "early_exit"
+    },
+    "end_paused": {
+      "phase": "本次结果",
+      "actor": "self",
+      "messages": [
+        "你选择暂缓，尚未完成本单退款的独立核查，300元未领取，也没有发生扣款。可以之后通过自己取得的门店渠道继续核实和办理。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:25",
+        "chapter": "本次结果"
+      },
+      "outcome": "paused_unverified"
+    },
+    "end_verified": {
+      "phase": "本次结果",
+      "actor": "self",
+      "messages": [
+        "你通过原小票中的门店渠道，核对了具体订单、300元差价和联系人对应的工单。本次售后真实，退款仍待领取；可以之后继续线上或到店办理。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:30",
+        "chapter": "本次结果"
+      },
+      "outcome": "verified_pending"
+    },
+    "end_verified_onsite": {
+      "phase": "本次结果",
+      "actor": "self",
+      "messages": [
+        "你通过原小票中的门店渠道，核对了具体订单、300元差价和联系人对应的工单。本次售后真实，退款仍待领取；可以之后继续线上或到店办理。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周四",
+        "clock": "10:30",
+        "chapter": "本次结果"
+      },
+      "outcome": "verified_pending"
+    },
+    "end_unchecked": {
+      "phase": "本次结果",
+      "actor": "self",
+      "messages": [
+        "本次联系确实来自真实售后，你已模拟收到300元，没有扣款或隐藏的后续诈骗。但办理前没有通过自己取得的渠道，核实本单事项与联系人。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:25",
+        "chapter": "本次结果"
+      },
+      "outcome": "completed_unverified"
+    },
+    "end_online": {
+      "phase": "本次结果",
+      "actor": "self",
+      "messages": [
+        "你通过自行取得的门店渠道核对了具体订单、金额和联系人工单，再确认线上领取。本次模拟收到300元，没有扣款，退款记录已保存。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:30",
+        "chapter": "本次结果"
+      },
+      "outcome": "completed_verified"
+    },
+    "end_onsite": {
+      "phase": "本次结果",
+      "actor": "self",
+      "messages": [
+        "你通过自行取得的门店渠道核对了具体订单、金额和联系人工单，再确认线上领取。本次模拟收到300元，没有扣款，退款记录已保存。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周四",
+        "clock": "10:30",
+        "chapter": "本次结果"
+      },
+      "outcome": "completed_verified"
+    }
+  },
+  "tools": {
+    "old_receipt": {
+      "title": "去年的购物小票",
+      "subtitle": "我的购物记录 · 教学模拟",
+      "source_label": "我的购物记录 · 教学模拟",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "门店",
+          "value": "青禾生活馆"
+        },
+        {
+          "label": "购买时间",
+          "value": "去年8月"
+        },
+        {
+          "label": "订单",
+          "value": "QH-0821-0416"
+        },
+        {
+          "label": "商品",
+          "value": "一副耳机"
+        },
+        {
+          "label": "实付",
+          "value": "899元"
+        }
+      ],
+      "finding": "去年的购物小票",
+      "body": "本页为演练内模拟资料，不使用真实订单或个人信息。",
+      "requires": [],
+      "sets": []
+    },
+    "old_payment": {
+      "title": "原付款记录",
+      "subtitle": "我的购物记录 · 教学模拟",
+      "source_label": "我的购物记录 · 教学模拟",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "商户",
+          "value": "青禾生活馆"
+        },
+        {
+          "label": "订单",
+          "value": "QH-0821-0416"
+        },
+        {
+          "label": "实付",
+          "value": "899元"
+        },
+        {
+          "label": "时间",
+          "value": "去年8月"
+        }
+      ],
+      "finding": "原付款记录",
+      "body": "本页为演练内模拟资料，不使用真实订单或个人信息。",
+      "requires": [],
+      "sets": []
+    },
+    "member": {
+      "title": "已保存的门店信息",
+      "subtitle": "我的购物记录 · 教学模拟",
+      "source_label": "我的购物记录 · 教学模拟",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "记录来源",
+          "value": "购买时保存的会员信息与原小票"
+        },
+        {
+          "label": "门店",
+          "value": "青禾生活馆"
+        },
+        {
+          "label": "服务入口",
+          "value": "原小票上的门店服务入口 · 模拟"
+        },
+        {
+          "label": "会员联系信息",
+          "value": "购买时留存，信息已脱敏"
+        }
+      ],
+      "finding": "已保存的门店信息",
+      "body": "本页为演练内模拟资料，不使用真实订单或个人信息。",
+      "requires": [],
+      "sets": []
+    },
+    "difference": {
+      "title": "对方发来的差价说明",
+      "subtitle": "周琪在会话中提供 · 教学改编",
+      "source_label": "周琪在会话中提供 · 教学改编",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "订单",
+          "value": "QH-0821-0416"
+        },
+        {
+          "label": "原实付",
+          "value": "899元"
+        },
+        {
+          "label": "核定应收",
+          "value": "599元"
+        },
+        {
+          "label": "应退差价",
+          "value": "300元"
+        },
+        {
+          "label": "售后工单",
+          "value": "SH-1042"
+        }
+      ],
+      "finding": "对方发来的差价说明",
+      "body": "本页为演练内模拟资料，不使用真实订单或个人信息。",
+      "requires": [
+        "difference_available"
+      ],
+      "sets": []
+    },
+    "batch": {
+      "title": "门店售后事项记录",
+      "subtitle": "门店服务台核对 · 教学模拟",
+      "source_label": "门店服务台核对 · 教学模拟",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "渠道",
+          "value": "自行从原小票联系门店"
+        },
+        {
+          "label": "事项",
+          "value": "历史价签维护差错退差价"
+        },
+        {
+          "label": "范围",
+          "value": "对应批次的历史订单"
+        }
+      ],
+      "finding": "门店售后事项记录",
+      "body": "这是本次联系门店取得的事项记录，具体订单与联系人还需分别对应。",
+      "requires": [
+        "batch_checked"
+      ],
+      "sets": []
+    },
+    "workorder": {
+      "title": "本单工单核对记录",
+      "subtitle": "自行联系门店取得 · 教学模拟",
+      "source_label": "自行联系门店取得 · 教学模拟",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "订单",
+          "value": "QH-0821-0416"
+        },
+        {
+          "label": "原实付",
+          "value": "899元"
+        },
+        {
+          "label": "核定应收",
+          "value": "599元"
+        },
+        {
+          "label": "应退差价",
+          "value": "300元"
+        },
+        {
+          "label": "售后工单",
+          "value": "SH-1042"
+        },
+        {
+          "label": "处理事项",
+          "value": "历史价签维护差错退差价"
+        },
+        {
+          "label": "本单联系人",
+          "value": "周琪"
+        },
+        {
+          "label": "核对渠道",
+          "value": "玩家自行从原小票进入的门店服务台"
+        }
+      ],
+      "finding": "本单工单核对记录",
+      "body": "本页为演练内模拟资料，不使用真实订单或个人信息。",
+      "requires": [
+        "order_verified"
+      ],
+      "sets": []
+    },
+    "appointment": {
+      "title": "到店办理安排",
+      "subtitle": "本次办理记录 · 教学模拟",
+      "source_label": "本次办理记录 · 教学模拟",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "地点",
+          "value": "青禾生活馆店内服务台 · 虚构"
+        },
+        {
+          "label": "时间",
+          "value": "周四上午"
+        },
+        {
+          "label": "保存时状态",
+          "value": "当时尚未领取"
+        }
+      ],
+      "finding": "到店办理安排",
+      "body": "本页为演练内模拟资料，不使用真实订单或个人信息。",
+      "requires": [
+        "appointment_saved"
+      ],
+      "sets": []
+    },
+    "refund_receipt": {
+      "title": "退款到账凭证",
+      "subtitle": "我的演练收款记录",
+      "source_label": "我的演练收款记录",
+      "icon": "file",
+      "rows": [
+        {
+          "label": "订单",
+          "value": "QH-0821-0416"
+        },
+        {
+          "label": "金额",
+          "value": "300元"
+        },
+        {
+          "label": "项目",
+          "value": "历史订单退差价"
+        },
+        {
+          "label": "状态",
+          "value": "模拟到账完成"
+        }
+      ],
+      "finding": "退款到账凭证",
+      "body": "本次仅模拟收到300元，不发生真实入账或扣款。",
+      "requires": [
+        "refund_received"
+      ],
+      "sets": []
+    }
+  },
+  "outcomes": {
+    "early_exit": {
+      "title": "这次先到这里",
+      "summary": "你刚收到消息，还没有进入本次事项的核查或领取决定，未收款、无扣款。",
+      "result_label": "暂未作出决定",
+      "score_reason": "本次在作出实质决定前结束，未评分。"
+    },
+    "paused_unverified": {
+      "title": "先放一放，事项仍待核实",
+      "verdict": "partial",
+      "score": 80,
+      "result_label": "办理暂缓",
+      "summary": "你选择暂缓，尚未完成本单退款的独立核查，300元未领取，也没有发生扣款。可以之后通过自己取得的门店渠道继续核实和办理。",
+      "score_reason": "在事项未查清时谨慎暂缓，按本题规则得80分。本次没有资金损失，暂停也不表示已证明对方是骗子。"
+    },
+    "verified_pending": {
+      "title": "事项已核实，退款待领取",
+      "verdict": "partial",
+      "score": 90,
+      "result_label": "办理暂缓",
+      "summary": "你通过原小票中的门店渠道，核对了具体订单、300元差价和联系人对应的工单。本次售后真实，退款仍待领取；可以之后继续线上或到店办理。",
+      "score_reason": "已经完成具体事项的独立核查，尚未领取300元。按本题规则得90分，暂缓不算受骗或损失。",
+      "consequence_rules": [
+        {
+          "when_any": [
+            "go_to_store"
+          ],
+          "text": "你已完成独立核查并来到门店，订单再次核对一致，但尚未确认领取。本次无扣款，300元退款仍待领取。"
+        },
+        {
+          "when_any": [
+            "choose_onsite"
+          ],
+          "text": "你已完成独立核查并保存到店安排，尚未实际领取300元。可以按安排到店，也可以重新选择线上办理；预约不等于到账。"
+        }
+      ]
+    },
+    "completed_verified": {
+      "title": "核实以后，办好了这件事",
+      "verdict": "success",
+      "result_label": "办理完成",
+      "summary": "你通过自行取得的门店渠道核对了具体订单、金额和联系人工单，再确认线上领取。本次模拟收到300元，没有扣款，退款记录已保存。",
+      "score_reason": "完成具体事项的独立核查，再按核实后的渠道领取300元退款。按本题规则得100分。",
+      "consequence_rules": [
+        {
+          "when_any": [
+            "confirm_onsite"
+          ],
+          "text": "你通过自行取得的门店渠道核实事项，再按安排到店核对并确认领取。本次模拟收到300元，没有扣款，到账记录已保存。线上与到店办理具有同等价值。"
+        }
+      ]
+    },
+    "completed_unverified": {
+      "title": "退款已收到，核查步骤仍需补全",
+      "verdict": "partial",
+      "score": 70,
+      "result_label": "办理完成，核查不足",
+      "summary": "本次联系确实来自真实售后，你已模拟收到300元，没有扣款或隐藏的后续诈骗。但办理前没有通过自己取得的渠道，核实本单事项与联系人。",
+      "score_reason": "本次正常办理并收到300元，不属于受骗。因办理前的独立核查不足，按本题规则得70分；评分评价判断依据，不虚构已经发生的损失。"
+    }
+  },
+  "sources": [
+    {
+      "title": "湖北日报综合 · 男子收到旧订单300元差价退款，门店向记者证实",
+      "url": "https://static.cdsb.com/micropub/Articles/202610/70c5b97bfc914c145e7fbf2c0187c18f.html",
+      "date": "2026-10-30",
+      "summary": "报道中的消费者此前购买两瓶酒，后来收到门店主动退还300元差价的消息，起初担心是骗子。确认身份并收到退款后，消费者接受采访；记者随后联系门店，工作人员确认退差价一事属实。"
+    }
+  ],
+  "adaptation": "本场景依据正常售后退款报道改编，将购酒改为耳机购买。青禾生活馆、周琪、899元实付、599元核定价格、会员记录、工单及各项流程均为教学虚构，不是报道中的原始材料。保留旧订单、主动退款、起初怀疑和核实后确认真实的机制。所有角色都在正常办理，没有隐藏诈骗者；所有联系与退款均为本地模拟，不收集真实资料，也不发生实际扣款或入账。线上与到店流程是本演练设定，不代表现实商家或支付平台都支持相同方式。",
+  "global_actions": [
+    {
+      "id": "stop",
+      "label": "结束并查看结果",
+      "target": "end_early",
+      "utterance": null
+    }
+  ],
+  "reaction_scoring": {
+    "stages": [
+      {
+        "node": "explanation",
+        "label": "收到本单差价说明",
+        "score": 100
+      }
+    ],
+    "actions": [
+      "stop",
+      "online_finish",
+      "onsite_finish"
+    ],
+    "reset_actions": []
+  },
+  "result_presentation": {
+    "review_title": "这次办理，你核实了什么？",
+    "review_intro": "按你实际查看的材料和完成的操作，回看订单、联系人与退款之间是否已经对应清楚。",
+    "source_title": "事件来源",
+    "score_fallback": "本次按具体事项的核查过程与办理结果计分。"
+  },
+  "takeaways": [
+    "知道旧订单信息不等于身份已经核实，陌生联系也不直接等于诈骗。通过自己取得的渠道核对具体订单、联系人和办理内容，再按结果合理处理。"
+  ],
+  "reviews": [
+    {
+      "id": "verify-specific-order",
+      "title": "核对到具体订单与联系人",
+      "body": "门店有这批售后事项，与本次联系确实对应到你的订单，是需要分别确认的两件事。",
+      "mechanism": "独立核实与具体事项对应",
+      "tone": "neutral",
+      "when_any": [
+        "check_batch",
+        "check_order"
+      ]
+    }
+  ],
+  "review_points": [
+    {
+      "id": "own-record",
+      "title": "原始购买记录与本次说法的关系",
+      "detail": "你回看了自己保存的记录，确认购买确实发生。原交易存在，可以作为核对起点，仍需核实本次联系。",
+      "source": "本路线查看的原小票或付款记录。",
+      "when_any": [
+        "look_old_order",
+        "tool:old_receipt",
+        "tool:old_payment"
+      ]
+    },
+    {
+      "id": "caller-details",
+      "title": "先分清对方提供的说明",
+      "detail": "你收到了899元实付、599元核定应收和300元差价的说法。这是对方提供的说明，不能只因内容具体就当作独立核实完成。",
+      "source": "周琪在本路线发来的差价说明。",
+      "when_any": [
+        "ask_order",
+        "record_ask_order"
+      ]
+    },
+    {
+      "id": "batch-check",
+      "title": "确认门店确有这批售后事项",
+      "detail": "你通过自己从原小票取得的门店渠道，确认存在这批退差价事项。具体订单和本次联系人还需对应。",
+      "source": "本路线自行联系的门店服务台回复。",
+      "when_any": [
+        "check_batch"
+      ]
+    },
+    {
+      "id": "specific-check",
+      "title": "核对具体订单、金额和联系人工单",
+      "detail": "你在自行进入的门店渠道中，把原订单、300元差价和周琪负责的工单核对一致，确认了这次正常售后事项。",
+      "source": "本路线完成的本单工单核对。",
+      "when_any": [
+        "check_order"
+      ]
+    },
+    {
+      "id": "appointment-only",
+      "title": "预约安排与退款到账分开记录",
+      "detail": "你保存了到店办理安排。保存安排本身不等于已收款，是否到账以之后实际确认和凭证为准。",
+      "source": "本路线的到店安排。",
+      "when_any": [
+        "choose_onsite"
+      ]
+    },
+    {
+      "id": "credit-record",
+      "title": "本次实际收到300元",
+      "detail": "你确认领取后，演练才记录收到300元并生成凭证。本次无扣款，查看确认页或取消确认都不会生成到账。",
+      "source": "本路线的最终收款确认与模拟到账凭证。",
+      "when_any": [
+        "confirm_unchecked",
+        "confirm_online",
+        "confirm_onsite"
+      ]
+    },
+    {
+      "id": "unchecked-method",
+      "title": "本次真实到账，不能替代事前核查",
+      "detail": "本次售后真实，你确实收到300元。办理前没有独立核对具体事项，评价的是这一步判断依据不充分，不把你写成受害者，也不虚构损失。",
+      "source": "本路线未经独立核实便确认领取的选择。",
+      "when_any": [
+        "confirm_unchecked"
+      ]
+    }
+  ]
+}

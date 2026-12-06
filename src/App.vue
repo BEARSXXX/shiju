@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ArrowRight, Check, ChevronRight, Fingerprint, Info, Layers3, Menu, Wrench, X } from 'lucide-vue-next'
 import HomeScreen from './HomeScreen.vue'
 import ToolboxView from './toolbox/ToolboxView.vue'
@@ -8,10 +8,14 @@ import TradeScene from './TradeScene.vue'
 import ImmersiveScene from './ImmersiveScene.vue'
 import { api, HttpError, discardSession } from '@runtime'
 import type { CaseInfo, OpenedTool, Session, TrainingResult } from './types'
+const RentalScene = defineAsyncComponent(() => import('./rental/RentalScene.vue'))
+const OnboardingDesk = defineAsyncComponent(() => import('./desktop/OnboardingDesk.vue'))
+const OrderDesktop = defineAsyncComponent(() => import('./desktop/OrderDesktop.vue'))
 type View = 'home' | 'play' | 'result' | 'toolbox'
 const view = ref<View>('home'), cases = ref<CaseInfo[]>([]), current = ref<Session|null>(null)
 const consentCase = ref<CaseInfo|null>(null)
 const openedTool = ref<OpenedTool|null>(null), result = ref<TrainingResult|null>(null)
+const reviewItems = computed(() => result.value?.review_points ?? result.value?.warning_signs ?? [])
 const bestScores = ref<Record<string, number>>({})
 const busy = ref(false), loading = ref(true), error = ref(''), mobileMenu = ref(false)
 const modalOpen = computed(() => Boolean(consentCase.value))
@@ -170,6 +174,9 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
 
       <HomeScreen v-else-if="view==='home'" :cases="cases" :busy="busy" :scores="bestScores" @start="consentCase=$event" />
       <ToolboxView v-else-if="view==='toolbox'" @home="navigate('home')" />
+      <RentalScene v-else-if="view==='play' && current?.case_id==='keys-in-hand'" :key="current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
+      <OnboardingDesk v-else-if="view==='play' && current?.case_id==='onboarding-monday'" :key="current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
+      <OrderDesktop v-else-if="view==='play' && current?.case_id==='order-from-last-year'" :key="current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
       <TradeScene v-else-if="view==='play' && current && ['market','courtyard'].includes(current.scene.surface)" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
       <ImmersiveScene v-else-if="view==='play' && current" :key="current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
 
@@ -178,14 +185,14 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
           <span class="result-label">本次演练得分</span>
           <div class="score-value" v-if="result.score !== null">{{result.score}} <small>/ 100 分</small></div>
           <div class="score-value" v-else>未评分</div>
-          <h1 v-if="result.verdict">{{ {success:'防骗成功', partial:'部分止损', failure:'防骗失败'}[result.verdict] }}</h1>
+          <h1 v-if="result.presentation?.status_label || result.verdict">{{ result.presentation?.status_label || (result.verdict ? {success:'防骗成功', partial:'部分止损', failure:'防骗失败'}[result.verdict] : '') }}</h1>
           <p><strong>{{result.headline}}</strong> {{result.consequence}}</p>
         </section>
-        <section v-if="result.warning_signs?.length" class="warning-signs" aria-labelledby="warning-title">
-          <h2 id="warning-title">这次经历里，有哪些可疑点？</h2>
-          <p class="warning-intro">有些信号出现在对话里，有些需要打开资料核对。单个细节未必说明是骗局，关键是它们是否能相互印证。</p>
+        <section v-if="reviewItems.length" class="warning-signs" aria-labelledby="warning-title">
+          <h2 id="warning-title">{{result.presentation?.review_title || '这次经历里，有哪些可疑点？'}}</h2>
+          <p class="warning-intro">{{result.presentation?.review_intro || '有些信号出现在对话里，有些需要打开资料核对。单个细节未必说明是骗局，关键是它们是否能相互印证。'}}</p>
           <ol>
-            <li v-for="(clue,i) in result.warning_signs" :key="clue.id">
+            <li v-for="(clue,i) in reviewItems" :key="clue.id">
               <span class="warning-index">{{String(i+1).padStart(2,'0')}}</span>
               <div><h3>{{clue.title}}</h3><p>{{clue.detail}}</p><p class="warning-source"><b>对应线索：</b>{{clue.source}}</p></div>
             </li>
@@ -195,22 +202,23 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
           <h2>得分依据</h2>
           <p v-if="result.score_reason">{{result.score_reason}}</p>
           <ul v-else-if="result.deductions.length"><li v-for="item in result.deductions" :key="item.reason"><b>−{{item.points}} 分</b> {{item.reason}}</li></ul>
-          <p v-else>这次处理避开了本题的风险操作，保留全部 100 分。</p>
+          <p v-else>{{result.presentation?.score_fallback || '这次处理避开了本题的风险操作，保留全部 100 分。'}}</p>
           <p v-if="result.score !== null">{{result.tip}}</p>
         </section>
         <ScoreSummary :scores="bestScores" :available="cases.length" />
-        <section v-if="result.score !== null && result.sources?.length" class="score-details" aria-label="真实案例">
-          <h2>真实案例</h2>
+        <section v-if="result.sources?.length" class="score-details" :aria-label="result.presentation?.source_title || '真实案例'">
+          <h2>{{result.presentation?.source_title || '真实案例'}}</h2>
           <div v-for="s in result.sources" :key="s.url">
             <p v-if="s.summary">{{s.summary}}</p>
             <a :href="s.url" target="_blank" rel="noopener noreferrer">{{s.title}} ↗</a>
           </div>
+          <p v-if="result.adaptation"><strong>教学改编说明：</strong>{{result.adaptation}}</p>
         </section>
         <button class="primary" @click="navigate('home')">回到首页 <ArrowRight :size="18"/></button>
       </div>
     </main>
 
-    <div class="modal-backdrop" v-if="consentCase" @click.self="!busy&&(consentCase=null)"><section class="modal start-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title"><button class="modal-close icon-btn" aria-label="关闭" @click="consentCase=null" :disabled="busy"><X :size="21"/></button><span class="modal-symbol"><Fingerprint :size="31"/></span><span class="eyebrow">BEFORE YOU BEGIN</span><h2 id="consent-title">{{consentCase.title}}</h2><p>{{consentCase.brief}}</p><div class="consent-notes"><p><Check :size="16"/>你知道这是一次教学模拟，情节仍值得认真判断。</p><p><Check :size="16"/>所有操作发生在演练内，不使用真实个人信息。</p><p><Check :size="16"/>你可以随时暂停或退出，完成后立即查看本次得分。</p></div><button class="primary full" @click="start" :disabled="busy">{{busy?'正在准备…':'我已了解，进入情境'}}<ArrowRight :size="18"/></button><span class="modal-foot">{{consentCase.duration}} · 不计时催促你的操作</span></section></div>
+    <div class="modal-backdrop" v-if="consentCase" @click.self="!busy&&(consentCase=null)"><section class="modal start-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title"><button class="modal-close icon-btn" aria-label="关闭" @click="consentCase=null" :disabled="busy"><X :size="21"/></button><span class="modal-symbol"><Fingerprint :size="31"/></span><span class="eyebrow">{{consentCase.id==="keys-in-hand"?"墨尔本 · 新学期前":"BEFORE YOU BEGIN"}}</span><h2 id="consent-title">{{consentCase.title}}</h2><p>{{consentCase.brief}}</p><div v-if="consentCase.id==='keys-in-hand'" class="consent-notes"><p><Check :size="16"/>今天的安排：与带看人许明实地看房。</p><p><Check :size="16"/>见面地点：公寓楼下一楼，物业办公室的对面。</p><p><Check :size="16"/>你可以自己走动、观察，再决定是否签下这间房。</p></div><div v-else class="consent-notes"><p><Check :size="16"/>你知道这是一次教学模拟，情节仍值得认真判断。</p><p><Check :size="16"/>所有操作发生在演练内，不使用真实个人信息。</p><p><Check :size="16"/>你可以随时暂停或退出，完成后立即查看本次得分。</p></div><button class="primary full" @click="start" :disabled="busy">{{busy?'正在准备…':'我已了解，进入情境'}}<ArrowRight :size="18"/></button><span class="modal-foot">{{consentCase.duration}} · 不计时催促你的操作</span></section></div>
 
   </div>
 </template>

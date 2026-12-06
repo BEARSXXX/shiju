@@ -1,0 +1,7 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><link rel="icon" href="data:,"><style>html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden}</style></head><body><canvas></canvas><script type="module">
+import {createRentalWorld} from '../src/rental/world.ts';
+const view=new URLSearchParams(location.search).get('view')||'room';
+const views={room:[{x:3,z:2.6},.73,-.04],entry:[{x:2.65,z:16.2},-.45,-.025],agent:[{x:2.7,z:.05},-.67,0],desk:[{x:2.9,z:.15},1.01,-.34],service:[{x:-1.65,z:21.55},Math.PI,-.02]};
+const world=createRentalWorld(document.querySelector('canvas'));world.resize(innerWidth,innerHeight);world.story({stage:view==='entry'?'meet':view==='service'?'gone':'room',inside:view!=='entry',talking:null});world.door(view!=='entry');world.pose(...views[view]);
+await world.ready;let frames=0;function loop(){world.render(.016);if(++frames>24)document.body.dataset.ready='true';requestAnimationFrame(loop)}loop();
+</script></body></html>
