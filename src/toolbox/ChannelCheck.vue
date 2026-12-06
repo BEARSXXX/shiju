@@ -10,7 +10,7 @@ const claimed = ref('')
 const number = ref('')
 const app = ref('')
 const checked = ref(false)
-// 联网判断开关：默认关闭，打开后点「核验」会同时把信息发给大模型
+// 联网判断开关：默认关闭只做本地判断；打开后点「核验」改为把信息发给大模型
 const online = ref(false)
 const busy = ref(false)
 const status = ref('')
@@ -79,7 +79,7 @@ function clearAll() {
 <template>
   <section class="tool-panel">
     <h2>官方渠道核验</h2>
-    <p class="tool-sources">有人自称银行、平台、快递或警方联系你？填下对方的身份、号码或让你装的软件。默认在本机判断；打开「联网判断」后，会同时交给大模型综合分析。</p>
+    <p class="tool-sources">有人自称银行、平台、快递或警方联系你？填下对方的身份、号码或让你装的软件。默认在本机按号码规则判断；打开「联网判断」后改由大模型综合分析。</p>
 
     <label>对方自称<input v-model="claimed" @input="edited" maxlength="60" placeholder="例如 工商银行客服、顺丰理赔专员"></label>
     <label>来电或短信号码<input v-model="number" @input="edited" inputmode="tel" maxlength="40" placeholder="例如 95588、+1 95588 0123"></label>
@@ -92,9 +92,9 @@ function clearAll() {
     <p v-if="online" class="tool-sources">已开启联网判断：核验时会把你填的身份、号码、软件名发送给大模型，也能判断没有收录的机构。</p>
     <div class="channel-examples">试试：<button v-for="e in examples" :key="e.label" @click="tryExample(e)">{{ e.label }}</button></div>
 
-    <!-- 本地判断总会给出；开了联网判断时右边再并排一栏 -->
-    <div v-if="checked" class="judge-grid" :class="{ single: !online }">
-      <div class="tool-result" aria-live="polite">
+    <!-- 开关二选一：关着只做本地判断，开着只做联网判断 -->
+    <template v-if="checked">
+      <div v-if="!online" class="tool-result" aria-live="polite">
         <h3>本地判断</h3>
         <p class="tool-sources">按号码格式和收录的号码表在本机判断，不联网。</p>
         <p v-if="!numberFinding && !appFindings.length">只填了身份，没有号码或软件可以判断，可以打开联网判断再试。</p>
@@ -124,8 +124,7 @@ function clearAll() {
           <p class="tool-sources">由大模型生成，可能有误，号码请以机构官网或官方 App 公布的为准。</p>
         </template>
       </div>
-    </div>
-    <p v-if="checked && online" class="tool-sources">两边结论不同时，以风险较高的一方为准。</p>
+    </template>
 
     <p class="tool-sources">无论号码真假：官方客服不会让你把钱转到“安全账户”，也不会索要验证码或支付密码。</p>
     <details class="channel-book">
