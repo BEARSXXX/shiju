@@ -59,6 +59,19 @@ CHANNEL_PROMPT = (
 )
 
 
+LINK_PROMPT = (
+    '你是反诈工具里的链接分析助手。用户扫了一个二维码或收到一个链接，下面是它的内容、'
+    '后端代为访问得到的预览（跳转过程、网页标题和简介），以及本地规则给出的提示。\n'
+    '请判断这个链接或二维码可能被用来做什么，是否存在仿冒官方、钓鱼登录、诱导付款或下载等风险。\n'
+    '如果你确切知道相关机构的官方域名，可以写在 advice 里；不确定就不要写，绝不要编造域名。\n'
+    '每个风险点给出：title（不超过 16 字的名称）、level（只能是 高、中、低 之一）、'
+    'evidence（对应的域名、网页标题或内容片段，照抄）、advice（一句具体的核实或应对建议）。\n'
+    '没有发现风险就返回空数组，不要硬凑。最后用一两句话写 summary，说明整体判断。\n'
+    '只输出一个 JSON 对象，不要输出其他文字，格式为：\n'
+    '{"risks": [{"title": "", "level": "", "evidence": "", "advice": ""}], "summary": ""}\n'
+)
+
+
 class AnalysisError(Exception):
     """带 HTTP 状态码的错误，main.py 会把它转成对应的响应。"""
 
@@ -184,6 +197,16 @@ def check_channel(settings: dict, claimed: str, number: str, app: str, rule: str
     if not any(value.strip() for label, value in fields[:3]):
         raise AnalysisError(400, '请至少填写对方自称的身份、号码或软件名中的一项。')
     result = _ask_model(settings, [{'type': 'text', 'text': CHANNEL_PROMPT + '\n'.join(lines)}])
+    return normalize(result, '')
+
+
+def check_link(settings: dict, content: str, preview: str, hints: str) -> dict:
+    """二维码与链接：把原始内容、预览结果和本地提示一起交给模型综合判断。"""
+    if not content.strip():
+        raise AnalysisError(400, '没有可以分析的内容。')
+    fields = [('原始内容', content), ('访问预览', preview), ('本地提示', hints)]
+    lines = [f'{label}：{value.strip()}' for label, value in fields if value.strip()]
+    result = _ask_model(settings, [{'type': 'text', 'text': LINK_PROMPT + '\n'.join(lines)}])
     return normalize(result, '')
 
 

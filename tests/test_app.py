@@ -391,3 +391,34 @@ def test_channel_check_needs_some_input():
     with pytest.raises(_shot.AnalysisError) as err:
         _shot.check_channel({}, ' ', '', '', '')
     assert err.value.status == 400
+
+
+from backend import link_preview as _link
+
+
+def test_link_preview_refuses_local_addresses():
+    for url in ('http://127.0.0.1:18765/api/health', 'http://localhost/', 'http://192.168.1.1/'):
+        with pytest.raises(_link.PreviewError) as err:
+            _link.preview_link(url)
+        assert err.value.status == 422
+
+
+def test_link_preview_follows_redirects_and_reads_title(monkeypatch):
+    pages = {
+        'https://short.example/a': httpx_response(302, headers={'location': 'https://shop.example/login'}),
+        'https://shop.example/login': httpx_response(200, headers={'content-type': 'text/html; charset=utf-8'},
+            body='<html><head><title> 工商银行 安全验证 </title><meta name="description" content="请输入银行卡号"></head></html>'),
+    }
+    transport = _link.httpx.MockTransport(lambda request: pages[str(request.url)])
+    real_client = _link.httpx.Client
+    monkeypatch.setattr(_link.httpx, 'Client', lambda **kwargs: real_client(transport=transport, **kwargs))
+    monkeypatch.setattr(_link.socket, 'getaddrinfo', lambda host, port: [(None, None, None, None, ('93.184.216.34', port))])
+    result = _link.preview_link('https://short.example/a')
+    assert [hop['status'] for hop in result['chain']] == [302, 200]
+    assert result['final_url'] == 'https://shop.example/login'
+    assert result['title'] == '工商银行 安全验证'
+    assert result['description'] == '请输入银行卡号'
+
+
+def httpx_response(status, headers=None, body=''):
+    return _link.httpx.Response(status, headers=headers or {}, content=body.encode('utf-8'))

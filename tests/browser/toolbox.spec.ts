@@ -27,8 +27,9 @@ test('消息按原句给出依据；离开后清空',async ({page})=>{
   await expect(input).toHaveValue('')
 })
 test('二维码本机读出取件码，链接只显示真实主机名',async ({page})=>{
+  // 浏览器自己不能访问链接；访问由后端 /api/tools/link-preview 代劳
   const attempts:string[]=[]
-  page.on('request',r=>{if (/^https?:/.test(r.url())) attempts.push(r.url())})
+  page.on('request',r=>{if (/^https?:/.test(r.url()) && !new URL(r.url()).pathname.startsWith('/api/')) attempts.push(r.url())})
   await openTool(page,'二维码与链接预览')
   await page.getByLabel('二维码图片').setInputFiles(qrFile)
   await expect(page.locator('.tool-result pre')).toHaveText('PICKUP-4762')
