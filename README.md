@@ -32,8 +32,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 
 消息疑点检查会把截图或文字发给一个能看图、兼容 OpenAI 格式的模型。默认关闭，不配置时其他功能照常可用。
 
-1. 在 `config.toml` 的 `[vision]` 中把 `provider` 改成 `"compatible"`。默认的 `base_url` 和 `model` 对应 DeepSeek，换别家时一起改。
-2. 在启动前设置 API Key，例如 PowerShell 中运行 `$env:SHIJU_VISION_API_KEY="你的 key"`。不要把 key 写进仓库。
+在 `config.toml` 的 `[vision]` 中，把自己的 API Key 粘贴到 `api_key = ""` 的引号里，重新启动即可。默认的 `base_url` 和 `model` 对应 DeepSeek，换别家时一起改。
+
+**填了 key 以后不要提交 `config.toml`**，提交前用 `git status` 检查一下，否则 key 会留在仓库历史里。
 
 ## 在同一个 main 分支协作
 

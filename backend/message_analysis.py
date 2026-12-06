@@ -8,7 +8,6 @@
 import base64
 import binascii
 import json
-import os
 import re
 
 import httpx
@@ -115,9 +114,9 @@ def normalize(result: dict, text: str) -> dict:
 
 def _ask_model(settings: dict, content: list) -> dict:
     """把一条用户消息发给模型，返回解析好的 JSON。网络和格式问题都转成 AnalysisError。"""
-    key = os.getenv(settings.get('api_key_env', 'SHIJU_VISION_API_KEY'), '')
+    key = settings.get('api_key', '').strip()
     if settings.get('provider') != 'compatible' or not key or not settings.get('base_url') or not settings.get('model'):
-        raise AnalysisError(503, '消息分析还没有配置大模型。请在 config.toml 的 [vision] 中启用，并设置 API Key 环境变量。')
+        raise AnalysisError(503, '消息分析还没有配置大模型。请在 config.toml 的 [vision] 中填写 api_key。')
     payload = {
         'model': settings['model'],
         'messages': [{'role': 'user', 'content': content}],
