@@ -87,6 +87,7 @@ function clearAll() {
       </div>
     </fieldset>
 
+    <p class="tool-sources">消息疑点检查使用联网判断：截图或文字会发送给大模型分析。</p>
     <label>消息原文<textarea v-model="message" maxlength="8000" rows="5" placeholder="粘贴短信或聊天内容，可先删去姓名和账号。"></textarea></label>
     <div class="tool-actions">
       <button class="tool-primary" :disabled="!message.trim() || busy" @click="analyze('text')">分析这段消息</button>
@@ -95,7 +96,7 @@ function clearAll() {
     <p v-if="status" aria-live="polite">{{ status }}</p>
 
     <div v-if="result" class="tool-result" aria-live="polite">
-      <h3>分析结果</h3>
+      <h3>联网判断</h3>
       <p v-if="result.summary">{{ result.summary }}</p>
       <p v-if="!result.risks.length">模型没有找到明确的风险点。涉及钱款或账户时，仍建议从自己的订单、通讯录或官方应用核实。</p>
       <article v-for="item in result.risks" :key="item.title + item.evidence">

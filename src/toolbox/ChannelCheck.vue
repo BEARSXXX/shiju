@@ -51,7 +51,7 @@ async function askModel() {
   const current = ++request
   busy.value = true
   modelResult.value = null
-  status.value = '正在让模型综合判断…'
+  status.value = '正在联网判断，通常需要十几秒…'
   const rule = numberFinding.value ? `${numberFinding.value.title}：${numberFinding.value.detail}` : ''
   try {
     const result = await api<Analysis>('/tools/channel-check', 'POST', { claimed: claimed.value, number: number.value, app: app.value, rule }, 60000)
@@ -76,7 +76,7 @@ function clearAll() {
 <template>
   <section class="tool-panel">
     <h2>官方渠道核验</h2>
-    <p class="tool-sources">有人自称银行、平台、快递或警方联系你？填下对方的身份、号码或让你装的软件。号码格式在本机按规则判断，也可以再让大模型综合分析。</p>
+    <p class="tool-sources">有人自称银行、平台、快递或警方联系你？填下对方的身份、号码或让你装的软件。核验后先给出本地判断，需要时再点联网判断，交给大模型综合分析。</p>
 
     <label>对方自称<input v-model="claimed" @input="edited" maxlength="60" placeholder="例如 工商银行客服、顺丰理赔专员"></label>
     <label>来电或短信号码<input v-model="number" @input="edited" inputmode="tel" maxlength="40" placeholder="例如 95588、+1 95588 0123"></label>
@@ -87,36 +87,44 @@ function clearAll() {
     </div>
     <div class="channel-examples">试试：<button v-for="e in examples" :key="e.label" @click="tryExample(e)">{{ e.label }}</button></div>
 
-    <div v-if="checked" class="tool-result" aria-live="polite">
-      <h3>本地规则判断</h3>
-      <p v-if="!numberFinding && !appFindings.length">没有填写号码或软件，只填了身份时请直接让模型分析。</p>
-      <article v-if="numberFinding">
-        <h4><span :class="['risk-level', 'level-' + numberFinding.level]">{{ numberFinding.level === '官方' ? '官方' : numberFinding.level + '风险' }}</span>{{ numberFinding.title }}</h4>
-        <p>{{ numberFinding.detail }}</p>
-        <p><b>{{ numberFinding.advice }}</b></p>
-      </article>
-      <article v-for="item in appFindings" :key="item.title">
-        <h4><span :class="['risk-level', 'level-' + item.level]">{{ item.level === '官方' ? '官方' : item.level + '风险' }}</span>{{ item.title }}</h4>
-        <p>{{ item.detail }}</p>
-        <p><b>{{ item.advice }}</b></p>
-      </article>
-      <div class="tool-actions">
-        <button class="tool-primary" :disabled="busy" @click="askModel">{{ busy ? '分析中…' : '让模型综合判断' }}</button>
+    <!-- 点「核验」后左右两栏：左边本地判断立即出结果，右边联网判断要用户点按钮才发送 -->
+    <div v-if="checked" class="judge-grid">
+      <div class="tool-result" aria-live="polite">
+        <h3>本地判断</h3>
+        <p class="tool-sources">按号码格式和收录的号码表在本机判断，不联网。</p>
+        <p v-if="!numberFinding && !appFindings.length">只填了身份，没有号码或软件可以判断，可以试试联网判断。</p>
+        <article v-if="numberFinding">
+          <h4><span :class="['risk-level', 'level-' + numberFinding.level]">{{ numberFinding.level === '官方' ? '官方' : numberFinding.level + '风险' }}</span>{{ numberFinding.title }}</h4>
+          <p>{{ numberFinding.detail }}</p>
+          <p><b>{{ numberFinding.advice }}</b></p>
+        </article>
+        <article v-for="item in appFindings" :key="item.title">
+          <h4><span :class="['risk-level', 'level-' + item.level]">{{ item.level === '官方' ? '官方' : item.level + '风险' }}</span>{{ item.title }}</h4>
+          <p>{{ item.detail }}</p>
+          <p><b>{{ item.advice }}</b></p>
+        </article>
       </div>
-      <p v-if="status" aria-live="polite">{{ status }}</p>
-    </div>
 
-    <div v-if="modelResult" class="tool-result" aria-live="polite">
-      <h3>模型综合判断</h3>
-      <p v-if="modelResult.summary">{{ modelResult.summary }}</p>
-      <p v-if="!modelResult.risks.length">模型没有找到明确的风险点。</p>
-      <article v-for="item in modelResult.risks" :key="item.title + item.evidence">
-        <h4><span :class="['risk-level', 'level-' + item.level]">{{ item.level }}风险</span>{{ item.title }}</h4>
-        <blockquote v-if="item.evidence">{{ item.evidence }}</blockquote>
-        <p>{{ item.advice }}</p>
-      </article>
-      <p class="tool-sources">以上由大模型分析生成，可能有误，号码请以机构官网或官方 App 公布的为准。</p>
+      <div class="tool-result" aria-live="polite">
+        <h3>联网判断</h3>
+        <p class="tool-sources">会把你填的身份、号码、软件名和本地判断结论发送给大模型，由它综合分析，也能判断没有收录的机构。</p>
+        <div v-if="!modelResult" class="tool-actions">
+          <button class="tool-primary" :disabled="busy" @click="askModel">{{ busy ? '判断中…' : '联网判断' }}</button>
+        </div>
+        <p v-if="status">{{ status }}</p>
+        <template v-if="modelResult">
+          <p v-if="modelResult.summary">{{ modelResult.summary }}</p>
+          <p v-if="!modelResult.risks.length">没有找到明确的风险点。</p>
+          <article v-for="item in modelResult.risks" :key="item.title + item.evidence">
+            <h4><span :class="['risk-level', 'level-' + item.level]">{{ item.level }}风险</span>{{ item.title }}</h4>
+            <blockquote v-if="item.evidence">{{ item.evidence }}</blockquote>
+            <p>{{ item.advice }}</p>
+          </article>
+          <p class="tool-sources">由大模型生成，可能有误，号码请以机构官网或官方 App 公布的为准。</p>
+        </template>
+      </div>
     </div>
+    <p v-if="checked" class="tool-sources">两边结论不同时，以风险较高的一方为准。</p>
 
     <p class="tool-sources">无论号码真假：官方客服不会让你把钱转到“安全账户”，也不会索要验证码或支付密码。</p>
     <details class="channel-book">

@@ -70,3 +70,7 @@
 .channel-book summary { cursor:pointer; font-weight:600; }
 .channel-book ul { list-style:none; padding:0; margin:12px 0 4px; display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:6px 18px; }
 .channel-book li { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid #e1e8ea; font-size:16px; }
+/* 本地判断和联网判断左右并排，窄屏改成上下排 */
+.judge-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; margin-top:22px; }
+.judge-grid > .tool-result { margin:0; }
+@media (max-width:720px) { .judge-grid { grid-template-columns:1fr; } }
