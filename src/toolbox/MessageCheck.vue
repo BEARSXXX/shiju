@@ -9,7 +9,7 @@ interface ScreenshotResult { text: string; risks: ModelRisk[]; summary: string }
 
 const message = ref('')
 const checked = ref(false)
-const matches = computed(() => checked.value ? checkMessage(message.value) : [])
+const report = computed(() => checked.value ? checkMessage(message.value) : null)
 
 // 截图识别的状态：选中的图片、识别进度、模型给出的分析
 const shotPreview = ref('')
@@ -105,10 +105,23 @@ function clearAll() {
       <p class="tool-sources">以上由模型根据截图生成，可能有误读。下面是同一段文字的规则检查结果，可以对照着看。</p>
     </div>
 
-    <div v-if="checked" class="tool-result" aria-live="polite">
-      <h3>{{matches.length ? '值得核实的请求' : '当前规则未发现明确的风险请求'}}</h3>
-      <p v-if="!matches.length">这段文字不足以确认对方身份。涉及钱款或账户时，可从自己的订单、通讯录或官方应用核实。</p>
-      <article v-for="item in matches" :key="item.title"><h4>{{item.title}}</h4><blockquote v-for="line in item.evidence" :key="line">{{line}}</blockquote><p>{{item.advice}}</p></article>
+    <div v-if="report" class="tool-result" aria-live="polite">
+      <h3 v-if="report.level"><span :class="['risk-level', 'level-' + report.level]">{{ report.level }}风险</span>值得核实的请求</h3>
+      <h3 v-else>当前规则未发现明确的风险请求</h3>
+      <p v-if="!report.level">这段文字不足以确认对方身份。涉及钱款或账户时，可从自己的订单、通讯录或官方应用核实。</p>
+      <template v-if="report.scripts.length">
+        <h4>像这类常见骗局</h4>
+        <article v-for="item in report.scripts" :key="'script-' + item.title">
+          <h4><span :class="['risk-level', 'level-' + item.level]">{{ item.level }}风险</span>{{ item.title }}</h4>
+          <p>{{ item.advice }}</p>
+        </article>
+        <h4>消息里的具体请求</h4>
+      </template>
+      <article v-for="item in report.requests" :key="item.title">
+        <h4><span :class="['risk-level', 'level-' + item.level]">{{ item.level }}风险</span>{{ item.title }}</h4>
+        <blockquote v-for="line in item.evidence" :key="line">{{ line }}</blockquote>
+        <p>{{ item.advice }}</p>
+      </article>
     </div>
   </section>
 </template>
