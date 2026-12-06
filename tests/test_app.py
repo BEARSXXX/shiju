@@ -293,10 +293,11 @@ from backend import message_analysis as _shot
 _PNG = 'data:image/png;base64,' + _b64.b64encode(b'\x89PNG\r\n\x1a\n' + b'0' * 32).decode()
 
 
-def test_screenshot_check_needs_configuration():
-    # 直接调用函数，不读本机的 config.toml，免得受本地填写的 key 影响
+def test_screenshot_check_needs_configuration(monkeypatch):
+    # 测试不能依赖本机是否设置了 key，这里先把它去掉
+    monkeypatch.delenv('SHIJU_VISION_API_KEY', raising=False)
     with pytest.raises(_shot.AnalysisError) as err:
-        _shot.check_screenshot({'provider': 'compatible', 'base_url': 'https://example.test', 'model': 'm', 'api_key': ''}, _PNG)
+        _shot.check_screenshot({'provider': 'compatible', 'base_url': 'https://example.test', 'model': 'm'}, _PNG)
     assert err.value.status == 503
     assert '配置' in str(err.value)
 
@@ -324,16 +325,18 @@ def test_screenshot_result_is_normalized(monkeypatch):
             assert json['messages'][0]['content'][1]['image_url']['url'].startswith('data:image/png;base64,')
             return FakeResponse()
 
+    monkeypatch.setenv('SHIJU_VISION_API_KEY', 'k')
     monkeypatch.setattr(_shot.httpx, 'Client', FakeClient)
-    settings = {'provider': 'compatible', 'base_url': 'https://example.test/', 'model': 'm', 'api_key': 'k'}
+    settings = {'provider': 'compatible', 'base_url': 'https://example.test/', 'model': 'm'}
     result = _shot.check_screenshot(settings, _PNG)
     assert result == {'text': '对方：把验证码发我', 'summary': '高风险', 'risks': [
         {'title': '索要验证码', 'level': '中', 'evidence': '把验证码发我', 'advice': '不要发'}]}
 
 
-def test_message_text_check_needs_configuration():
+def test_message_text_check_needs_configuration(monkeypatch):
+    monkeypatch.delenv('SHIJU_VISION_API_KEY', raising=False)
     with pytest.raises(_shot.AnalysisError) as err:
-        _shot.check_text({'provider': 'compatible', 'base_url': 'https://example.test', 'model': 'm', 'api_key': ''}, '请把验证码发我')
+        _shot.check_text({'provider': 'compatible', 'base_url': 'https://example.test', 'model': 'm'}, '请把验证码发我')
     assert err.value.status == 503
 
 
@@ -352,8 +355,9 @@ def test_message_text_keeps_original_words(monkeypatch):
             assert json['messages'][0]['content'][0]['text'].endswith('把验证码发我')
             return FakeResponse()
 
+    monkeypatch.setenv('SHIJU_VISION_API_KEY', 'k')
     monkeypatch.setattr(_shot.httpx, 'Client', FakeClient)
-    settings = {'provider': 'compatible', 'base_url': 'https://example.test', 'model': 'm', 'api_key': 'k'}
+    settings = {'provider': 'compatible', 'base_url': 'https://example.test', 'model': 'm'}
     result = _shot.check_text(settings, '  把验证码发我 ')
     assert result['text'] == '把验证码发我'
     assert result['risks'][0]['level'] == '高'
