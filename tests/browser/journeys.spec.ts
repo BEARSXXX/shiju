@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 const offlineEntry = process.env.SHIJU_OFFLINE_URL
 const entry = offlineEntry || '/'
 const networkAttempts = new WeakMap<Page, string[]>()
+const caseCounts = new WeakMap<Page, number>()
 test.beforeEach(async ({ page, context }) => {
   if (!offlineEntry) return
   await context.setOffline(true)
@@ -15,11 +16,16 @@ test.afterEach(async ({ page }) => {
 })
 
 async function choose(page: Page, ...labels: string[]) {
-  for (const name of labels) await page.getByRole('button', {name, exact:true}).click()
+  for (const name of labels) {
+    const scope = name === '进入这段经历' ? page.locator('.featured-story').filter({hasText:'五点，楼下见'}) : page
+    await scope.getByRole('button', {name, exact:true}).click()
+  }
 }
 async function start(page: Page) {
   await page.goto(entry)
   await expect(page.getByText('取消之后', {exact:true})).toHaveCount(0)
+  await expect(page.locator('.featured-story').first()).toBeVisible()
+  caseCounts.set(page, await page.locator('.featured-story').count())
   await choose(page,'进入这段经历','我已了解，进入情境','打开买家留言')
 }
 async function arrangePickup(page: Page, allowProxy = true) {
@@ -385,7 +391,7 @@ test('总分取案例最高分，不因重玩或未评分叠加，刷新后清�
   await expect(page.locator('.score-value')).toHaveText('80 / 100 分')
   await expect(page.locator('.total-score-value')).toHaveText('80 分')
   await choose(page,'回到首页')
-  await expect(page.locator('.score-progress')).toHaveText('已计分 1 / 1 段经历')
+  await expect(page.locator('.score-progress')).toHaveText('已计分 1 / '+caseCounts.get(page)+' 段经历')
   await choose(page,'进入这段经历','我已了解，进入情境','打开买家留言')
   await arrangePickup(page)
   await choose(page,...bankSteps,'拿上手机，下楼见面','你好，是山禾请你来取手机的吗？','嗯，手机带下来了。','都装好了，给你。','行，那七百我现在转给你。')
@@ -393,7 +399,7 @@ test('总分取案例最高分，不因重玩或未评分叠加，刷新后清�
   await expect(page.locator('.warning-signs li')).toHaveCount(5)
   await expect(page.locator('.warning-signs')).toContainText('多付款，却让你把差额给取货人')
   await expect(page.locator('.total-score-value')).toHaveText('80 分')
-  await expect(page.locator('.score-progress')).toHaveText('已计分 1 / 1 段经历')
+  await expect(page.locator('.score-progress')).toHaveText('已计分 1 / '+caseCounts.get(page)+' 段经历')
   await page.screenshot({path:'qa/failure-warning-signs-desktop.png',fullPage:true})
   await choose(page,'回到首页','进入这段经历','我已了解，进入情境','打开买家留言','暂缓交易')
   await expect(page.locator('.score-value')).toHaveText('未评分')
@@ -405,7 +411,7 @@ test('总分取案例最高分，不因重玩或未评分叠加，刷新后清�
   expect(await page.evaluate(()=>localStorage.getItem('shiju-history'))).toBeNull()
   await page.reload()
   await expect(page.locator('.total-score-value')).toHaveText('0 分')
-  await expect(page.locator('.score-progress')).toHaveText('已计分 0 / 1 段经历')
+  await expect(page.locator('.score-progress')).toHaveText('已计分 0 / '+caseCounts.get(page)+' 段经历')
 })
 
 test('未付款便交机的失败页只列对应疑点，手机尺寸可阅读',async ({page})=>{
@@ -418,7 +424,7 @@ test('未付款便交机的失败页只列对应疑点，手机尺寸可阅读',
   await expect(page.locator('.warning-signs')).toContainText('没有确认付款，手机就交出去了')
   await expect(page.locator('.warning-signs')).not.toContainText('10000')
   await expect(page.locator('.earned-title strong')).toHaveText('初入情境')
-  await expect(page.locator('.score-progress')).toHaveText('已计分 1 / 1 段经历')
+  await expect(page.locator('.score-progress')).toHaveText('已计分 1 / '+caseCounts.get(page)+' 段经历')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
   await page.screenshot({path:'qa/unpaid-warning-signs-mobile.png',fullPage:true})
 })
@@ -430,7 +436,7 @@ test('多个案例分别计最高分，称号按平均分而非总分（隔离�
   let awarded = 60
   await page.route('**/api/cases',async route=>{
     const response=await route.fetch(), cases=await response.json()
-    await route.fulfill({response,json:[...cases,{...cases[0],id:'qa-second',title:'第二段测试经历'}]})
+    await route.fulfill({response,json:[cases[0],{...cases[0],id:'qa-second',title:'第二段测试经历'}]})
   })
   await page.route('**/api/sessions',async route=>{
     const selected=route.request().postDataJSON().case_id

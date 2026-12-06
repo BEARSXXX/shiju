@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, nextTick } from 'vue'
-import { ArrowLeft, ChevronRight, MessageSquareText, ScanLine, Image as Picture, LifeBuoy, LockKeyhole, PhoneCall } from 'lucide-vue-next'
+import { ArrowLeft, ChevronRight, MessageSquareText, ScanLine, Image as Picture, LifeBuoy, LockKeyhole, FileSearch, PhoneCall } from 'lucide-vue-next'
 import MessageCheck from './MessageCheck.vue'
 import ChannelCheck from './ChannelCheck.vue'
 import QrPreview from './QrPreview.vue'
 import RedactImage from './RedactImage.vue'
 import IncidentHelp from './IncidentHelp.vue'
+import FileCheck from './FileCheck.vue'
 import './toolbox.css'
 defineEmits<{home:[]}>()
 const tools=[
@@ -13,7 +14,8 @@ const tools=[
   {id:'channel', title:'官方渠道核验', detail:'核对自称机构的号码和让你装的软件',icon:PhoneCall, component:ChannelCheck},
   {id:'qr', title:'二维码与链接预览', detail:'读取码中内容与网址主机名',icon:ScanLine, component:QrPreview},
   {id:'mask', title:'截图隐私处理', detail:'框选敏感信息，导出分享副本',icon:Picture, component:RedactImage},
-  {id:'help', title:'受骗应急与材料整理', detail:'查看处置步骤，整理事件凭证',icon:LifeBuoy, component:IncidentHelp}
+  {id:'help', title:'受骗应急与材料整理', detail:'查看处置步骤，整理事件凭证',icon:LifeBuoy, component:IncidentHelp},
+  {id:'file', title:'这个文件能不能打开', detail:'检查陌生文件的真实格式及可疑特征',icon:FileSearch, component:FileCheck}
 ]
 const active=ref(0)
 const panel=ref<HTMLElement>()

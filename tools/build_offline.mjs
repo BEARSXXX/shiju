@@ -32,9 +32,12 @@ let html=readFileSync(resolve(root,'index.html'),'utf8')
 html=html.replace('</head>',()=>'<style>'+css+'</style></head>')
 html=html.replace('<script type="module" src="/src/main.ts"></script>',()=>'<script>'+js.replace(/<\/script/gi,'<\\/script')+'</script>')
 html=html.replace('请先刷新一次。如果仍无法打开，关闭旧的演示窗口，将新版压缩包完整解压到一个新文件夹，再双击“开始演示.cmd”。','请先刷新一次。如果仍无法打开，请用新版 Edge 或 Chrome 打开此 HTML 文件，或检查文件是否完整复制。')
-const licenses=['vue','lucide-vue-next','jsqr','fflate',...readdirSync(resolve(root,'node_modules/@vue')).map(p=>'@vue/'+p)]
+const licenses=['vue','lucide-vue-next','jsqr','fflate','three',...readdirSync(resolve(root,'node_modules/@vue')).map(p=>'@vue/'+p)]
 const notices=licenses.flatMap(name=>readdirSync(resolve(root,'node_modules',name)).filter(f=>f.startsWith('LICENSE')).map(f=>name+'\n'+readFileSync(resolve(root,'node_modules',name,f),'utf8'))).join('\n\n')
 html+='\n<!-- Bundled dependency licenses\n'+notices.replace(/-->/g,'-- >')+'\n-->\n'
-const target=resolve(root,'../../03_课堂演示/识局-单文件离线版.html')
+const artNotices=['src/assets/rental/stock-people/LICENSE.txt','src/assets/rental/stock-people/LICENSE-MESHOPT.txt','src/assets/rental/stock-people/sources.json','src/assets/rental/interior/sources.json','src/assets/rental/outdoor/sources.json']
+  .map(path=>path+'\n'+readFileSync(resolve(root,path),'utf8')).join('\n\n')
+html+='\n<!-- Local graphical asset notices (MIT / CC0)\n'+artNotices.replace(/-->/g,'-- >')+'\n-->\n'
+const target=resolve(root,process.env.SHIJU_OFFLINE_OUTPUT || '../../03_课堂演示/识局-单文件离线版.html')
 mkdirSync(resolve(target,'..'),{recursive:true});writeFileSync(target,html,'utf8')
 console.log('Standalone HTML: '+target+' ('+Buffer.byteLength(html)+' bytes)')

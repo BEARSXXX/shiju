@@ -3,9 +3,9 @@ import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 
 // No webServer: the tested product is opened directly from disk.
-process.env.SHIJU_OFFLINE_URL = pathToFileURL(resolve('../../03_课堂演示/识局-单文件离线版.html')).href
+process.env.SHIJU_OFFLINE_URL ||= pathToFileURL(resolve('../../03_课堂演示/识局-单文件离线版.html')).href
 export default defineConfig({
-  testDir: './tests/browser', testMatch: ['journeys.spec.ts', 'toolbox.spec.ts'],
+  testDir: './tests/browser', testMatch: ['journeys.spec.ts', 'toolbox.spec.ts', 'toolbox-safety.spec.ts', 'file-check.spec.ts', 'onboarding.spec.ts', 'keys.spec.ts', 'order.spec.ts', 'rental-3d.spec.ts'],
   timeout: 60000, expect: { timeout: 8000 }, workers: 1, retries: 0,
   outputDir: 'qa/offline-browser-results',
   reporter: [['list'], ['json', { outputFile: 'qa/offline-browser-results.json' }]],

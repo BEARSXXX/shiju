@@ -1,0 +1,1364 @@
+{
+  "id": "keys-in-hand",
+  "version": "0.3.3",
+  "title": "钥匙已经拿到了",
+  "summary": "刚到墨尔本，你约好了去看一间公寓。许明已经在楼下等你。",
+  "duration": "约8—12分钟",
+  "tags": [
+    "留学租房",
+    "实地看房"
+  ],
+  "brief": "你是一名刚到墨尔本的中国留学生，正在为新学期找住处。你在社交平台上看到一间大学附近的公寓，照片里的房间干净，价格也合适。今天，你约好与带看人许明在公寓楼下一楼见面。",
+  "start": "notice",
+  "actors": {
+    "self": {
+      "name": "现场记录",
+      "role": "你的所见与经历",
+      "initial": "你",
+      "color": "#526b61"
+    },
+    "xu": {
+      "name": "许明",
+      "role": "房源对接与带看人",
+      "initial": "许",
+      "color": "#537b6c"
+    },
+    "desk": {
+      "name": "陈师傅",
+      "role": "物业办公室工作人员",
+      "initial": "陈",
+      "color": "#8a785e"
+    },
+    "lin": {
+      "name": "林女士",
+      "role": "通过物业协助联系的房屋权利人",
+      "initial": "林",
+      "color": "#62738a"
+    }
+  },
+  "nodes": {
+    "notice": {
+      "phase": "楼下见面",
+      "actor": "xu",
+      "messages": [
+        "你到了？我是许明，刚才和你联系的。房子在二楼，今天光线正好。我带你上去，房间和照片一样，你可以慢慢看。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "notice",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "ground",
+      "stop_target": "end_early",
+      "actions": [
+        {
+          "id": "start_tour",
+          "label": "好，我们上楼看看。",
+          "target": "walk_up"
+        },
+        {
+          "id": "ask_price",
+          "label": "租期和费用，还是之前说的那些吗？",
+          "target": "price_ground",
+          "kind": "secondary"
+        }
+      ]
+    },
+    "price_ground": {
+      "phase": "现场交谈",
+      "actor": "xu",
+      "messages": [
+        "对，住三个月，月租1800澳元。今天办好是押金和首月租金，一共3600澳元。水电另算，合同里都有。先看房，满意了再办。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "price_ground",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "ground",
+      "stop_target": "end_early",
+      "actions": [
+        {
+          "id": "price_start_tour",
+          "label": "好，先上去看看。",
+          "target": "walk_up"
+        }
+      ]
+    },
+    "walk_up": {
+      "phase": "上楼看房",
+      "actor": "self",
+      "messages": [
+        "许明向楼梯走去。公寓楼在你面前，右侧的楼梯通向二楼。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "walk_up",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "upstairs",
+      "stop_target": "end_early",
+      "actions": [
+        {
+          "id": "arrive_upstairs",
+          "label": "在203门口与许明碰面",
+          "target": "door_chat",
+          "kind": "movement"
+        }
+      ]
+    },
+    "door_chat": {
+      "phase": "203门口",
+      "actor": "xu",
+      "messages": [
+        "就是203。你自己试试这把钥匙。屋里的家具家电都可以用，窗户朝院子，平时也安静。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "door_chat",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "entrance",
+      "stop_target": "end_early",
+      "actions": [
+        {
+          "id": "take_key",
+          "label": "接过钥匙，进去看看。",
+          "target": "inspect_room",
+          "sets": [
+            "key_available"
+          ]
+        }
+      ]
+    },
+    "inspect_room": {
+      "phase": "看看房间",
+      "actor": "xu",
+      "messages": [
+        "你先转转，看看采光和家具。学校那边坐车也方便。合同我放在桌上了，看完我们就能把入住的事办好。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "inspect_room",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "room",
+      "stop_target": "end_early",
+      "actions": [
+        {
+          "id": "receive_contract",
+          "label": "走到交接桌前，看看合同",
+          "target": "hub_unpaid",
+          "kind": "movement",
+          "sets": [
+            "contract_available"
+          ]
+        }
+      ]
+    },
+    "hub_unpaid": {
+      "phase": "商量签约",
+      "actor": "xu",
+      "messages": [
+        "这间房你也看过了，租期和费用都按我们之前说的写好了。今天定下来，钥匙就交给你，今晚可以搬行李。你觉得合适，我们现在把合同签了？"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "hub_unpaid",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "contract",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "u_open_signing",
+          "label": "房子合适，现在签吧。",
+          "target": "signing"
+        },
+        {
+          "id": "u_defer",
+          "label": "我还得算算预算，想再考虑一下。",
+          "target": "haggle",
+          "kind": "secondary"
+        },
+        {
+          "id": "u_ask_rights",
+          "label": "我有点不放心：钥匙能开门，但你有权把房子租给我吗？",
+          "target": "rights",
+          "sets": [
+            "questioned_identity"
+          ],
+          "kind": "secondary"
+        },
+        {
+          "id": "u_read_terms",
+          "label": "我再看一遍租期和费用。",
+          "target": "terms",
+          "kind": "secondary"
+        }
+      ]
+    },
+    "terms": {
+      "phase": "现场记录",
+      "actor": "self",
+      "messages": [
+        "合同约定租住三个月；月租1800澳元，押金1800澳元。今天签约后，一次支付押金与首月租金共3600澳元。签约及收款联系人均写为许明。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "terms",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "contract",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "terms_return",
+          "label": "看完了，继续商量。",
+          "target": "hub_unpaid"
+        }
+      ]
+    },
+    "rights": {
+      "phase": "你的顾虑与他的解释",
+      "actor": "xu",
+      "messages": [
+        "你刚到这边，谨慎一点我能理解。我和房东一直合作，入住、钥匙和之后的报修都是我在安排。房东平时不来这里，房东那边我来沟通，你不用两头联系。",
+        "房子你亲自看过了，钥匙也试过，合同里的房号、租期和费用都写得清楚。今天办好就能搬行李，以后有什么事直接找我，这样不是更省心吗？"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "rights",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "contract",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "rights_sign",
+          "label": "行，我相信你的解释，继续签约吧。",
+          "target": "signing"
+        },
+        {
+          "id": "ask_authorization",
+          "label": "我想先看房屋权属证明，以及房东的出租委托。",
+          "target": "authorization",
+          "kind": "secondary",
+          "sets": [
+            "questioned_scope",
+            "documents_requested"
+          ]
+        }
+      ]
+    },
+    "authorization": {
+      "phase": "要求核对材料",
+      "actor": "xu",
+      "messages": [
+        "房屋的材料都在房东那边，我今天身上没带。平时这些都是房东收着，我只负责现场对接。你现在要看，我得等他把资料发过来。",
+        "要不先把合同办好，材料之后再补给你？房间、钥匙都在这儿，合同也是我本人签，你今晚就可以住，没必要为这点材料再耽误一天。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "authorization",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "contract",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "authorization_sign",
+          "label": "材料之后补也行，我相信你，先签约吧。",
+          "target": "signing"
+        },
+        {
+          "id": "insist_documents",
+          "label": "我还是需要现在核对，能联系房东把这两项材料提供一下吗？",
+          "target": "documents_unavailable",
+          "kind": "secondary"
+        }
+      ]
+    },
+    "documents_unavailable": {
+      "phase": "材料仍未提供",
+      "actor": "xu",
+      "messages": [
+        "我刚才看了，房东还没回消息，今天确实没法马上给你。你放心，之后补给你的材料肯定和这间房对得上。",
+        "这个位置问的人不少，晚些还有人约看，我也不好一直留着。你要喜欢，今天签下来就踏实了；要是非得等材料，我只能等房东回复以后再说。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "documents_unavailable",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "contract",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "missing_documents_sign",
+          "label": "那就按你说的办，我相信你，继续签约。",
+          "target": "signing"
+        },
+        {
+          "id": "defer_missing_documents",
+          "label": "那今天先不办了，等材料齐了再联系。我们先下楼吧。",
+          "target": "walk_down",
+          "sets": [
+            "deferred"
+          ],
+          "kind": "secondary"
+        }
+      ],
+      "sets": [
+        "documents_unavailable"
+      ]
+    },
+    "haggle": {
+      "phase": "再考虑一下",
+      "actor": "xu",
+      "messages": [
+        "我理解，刚到这边要算清楚。不过这个位置的房子问的人不少，晚一点还有人约看，我没办法一直留着。",
+        "你要真喜欢，今天签好就能搬，旅店那边也不用再续。是预算不方便，还是还有什么没定下来？"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "haggle",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "contract",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "accept_pressure",
+          "label": "那就不等了，现在签。",
+          "target": "signing"
+        },
+        {
+          "id": "insist_delay",
+          "label": "我得先和家里商量预算，今天就先看到这里吧。",
+          "target": "walk_down",
+          "sets": [
+            "deferred",
+            "photo_saved"
+          ]
+        }
+      ]
+    },
+    "signing": {
+      "phase": "现场交谈",
+      "actor": "xu",
+      "messages": [
+        "姓名、租期和首期金额都在这里。你核对一下，签好后把3600澳元一起转过来，我们就办交接。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "signing",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "contract",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "confirm_sign_pay",
+          "label": "签署合同并支付3600澳元",
+          "target": "end_paid",
+          "confirm": "签署203室三个月租赁合同，并向许明一次支付押金及首月租金，共3600澳元。确认办理吗？",
+          "sets": [
+            "signed",
+            "full_paid"
+          ]
+        },
+        {
+          "id": "cancel_signature",
+          "label": "先不签，回到刚才的商量。",
+          "target": "hub_unpaid",
+          "kind": "secondary"
+        }
+      ],
+      "card": {
+        "title": "签约与首期付款",
+        "rows": [
+          {
+            "label": "房间",
+            "value": "栖禾公寓203室"
+          },
+          {
+            "label": "租期",
+            "value": "三个月"
+          },
+          {
+            "label": "签约 / 收款人",
+            "value": "许明"
+          },
+          {
+            "label": "本次合计",
+            "value": "3600澳元（押金1800 + 首月租金1800）"
+          }
+        ]
+      }
+    },
+    "walk_down": {
+      "phase": "一起下楼",
+      "actor": "xu",
+      "messages": [
+        "好，那今天先这样。我也要下楼，咱们一起走。你明天来之前联系我，我确认一下房间还在不在。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "walk_down",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "downstairs",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "arrive_ground",
+          "label": "下到一楼，与许明说几句话",
+          "target": "farewell",
+          "kind": "movement"
+        }
+      ]
+    },
+    "farewell": {
+      "phase": "楼下告别",
+      "actor": "xu",
+      "messages": [
+        "到了。你今晚再想想，合适的话明天早点联系我。我还有个约，就先走了。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "farewell",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "ground",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "say_goodbye",
+          "label": "好，今天谢谢你，回头再联系。",
+          "target": "courtyard"
+        },
+        {
+          "id": "last_rights",
+          "label": "走之前再确认一下，三个月的出租是房东同意的，对吧？",
+          "target": "farewell_rights",
+          "sets": [
+            "questioned_scope"
+          ],
+          "kind": "secondary"
+        }
+      ]
+    },
+    "farewell_rights": {
+      "phase": "现场交谈",
+      "actor": "xu",
+      "messages": [
+        "对，入住的事我都安排好了。你确定时间后告诉我就行，明天见。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "farewell_rights",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "ground",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "rights_goodbye",
+          "label": "好，先这样，再见。",
+          "target": "courtyard"
+        }
+      ]
+    },
+    "courtyard": {
+      "phase": "许明离开以后",
+      "actor": "self",
+      "messages": [
+        "许明与你道别，转身向院区出口走去。你留在楼下，小路对面是物业办公室。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "courtyard",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "ground",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "leave_tomorrow",
+          "label": "先在附近转转，明天再来。",
+          "target": "tomorrow"
+        },
+        {
+          "id": "visit_property",
+          "label": "去对面物业问问203室的情况。",
+          "target": "walk_property",
+          "kind": "secondary"
+        }
+      ]
+    },
+    "tomorrow": {
+      "phase": "现场记录",
+      "actor": "self",
+      "messages": [
+        "你暂时没有把房子定下来。明天是否还要回来，你还没有决定。物业办公室就在院区对面，门还开着。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "tomorrow",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "ground",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "finish_tomorrow",
+          "label": "今天先离开，明天再说。",
+          "target": "end_paused"
+        },
+        {
+          "id": "tomorrow_property",
+          "label": "离开前，去物业问清楚。",
+          "target": "walk_property",
+          "kind": "secondary"
+        }
+      ]
+    },
+    "walk_property": {
+      "phase": "走向物业",
+      "actor": "self",
+      "messages": [
+        "你准备去物业办公室问问这间房的出租情况。办公室在一楼院区对面，穿过门口就能进去。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "walk_property",
+        "clock": "14:10",
+        "day": "周六"
+      },
+      "rental_area": "property",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "u_contact_desk",
+          "label": "向物业工作人员说明来意",
+          "target": "desk_u",
+          "kind": "movement"
+        }
+      ]
+    },
+    "desk_u": {
+      "phase": "物业办公室",
+      "actor": "desk",
+      "messages": [
+        "你好。你说的是二楼203，对吗？房屋事务可以在这里登记。你想确认地址，还是希望我们协助联系房屋登记的权利人？"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "desk_u",
+        "clock": "14:30",
+        "day": "周六"
+      },
+      "rental_area": "property",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "u_request_owner",
+          "label": "我想核对，这个人有没有把203租给我三个月的授权。",
+          "target": "owner_u"
+        },
+        {
+          "id": "u_address_only",
+          "label": "先确认一下，这份合同上的地址对不对。",
+          "target": "address_u",
+          "kind": "secondary"
+        }
+      ]
+    },
+    "address_u": {
+      "phase": "物业办公室",
+      "actor": "desk",
+      "messages": [
+        "地址确实是这里的203室。不过地址对应上，只能说明你找到了这间房。你要问这次出租安排的话，我可以替你向登记的房屋权利人转达。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "address_u",
+        "clock": "14:30",
+        "day": "周六"
+      },
+      "rental_area": "property",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "u_address_owner",
+          "label": "麻烦帮我联系确认一下这次出租。",
+          "target": "owner_u"
+        },
+        {
+          "id": "u_address_leave",
+          "label": "我先把材料留好，今天到这里。",
+          "target": "end_paused",
+          "kind": "secondary"
+        }
+      ]
+    },
+    "owner_u": {
+      "phase": "物业办公室",
+      "actor": "desk",
+      "messages": [
+        "我先征得对方同意，再把你的问题转过去，不直接提供私人联系方式。请把房号和这份合同给我看一下。稍等，林女士同意接听了。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "owner_u",
+        "clock": "14:30",
+        "day": "周六"
+      },
+      "rental_area": "property",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "u_check_identity",
+          "label": "请先帮我核对林女士与203室的对应信息。",
+          "target": "identity_u",
+          "sets": [
+            "owner_identity_checked"
+          ]
+        }
+      ]
+    },
+    "identity_u": {
+      "phase": "核对出租安排",
+      "actor": "lin",
+      "messages": [
+        "你好。我是203室登记的房屋权利人。物业已经向你核对了我同意展示的房屋信息。你手里的合同，是许明和你签的三个月租约，对吗？"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "identity_u",
+        "clock": "14:30",
+        "day": "周六"
+      },
+      "rental_area": "property",
+      "stop_target": "end_paused",
+      "actions": [
+        {
+          "id": "u_check_scope",
+          "label": "是的。请问你有授权许明把这间房长租给我吗？",
+          "target": "checked_u",
+          "sets": [
+            "rental_scope_checked"
+          ]
+        },
+        {
+          "id": "u_identity_leave",
+          "label": "身份已经对上，我先把情况记下来。",
+          "target": "end_paused",
+          "kind": "secondary"
+        }
+      ]
+    },
+    "checked_u": {
+      "phase": "核对出租安排",
+      "actor": "lin",
+      "messages": [
+        "没有。我只给这间房安排了几天短住，到周一中午结束；没有授权许明签三个月的租约，也没有委托他向你收这笔长租费用。",
+        "我同意物业把本次短住的时间和授权范围给你对照。钥匙能开门，是因为那几天可以入住，不代表他可以把之后三个月租给你。"
+      ],
+      "scene": {
+        "surface": "courtyard",
+        "channel": "rental",
+        "chapter": "checked_u",
+        "clock": "14:30",
+        "day": "周六"
+      },
+      "rental_area": "property",
+      "stop_target": "end_verified",
+      "actions": [
+        {
+          "id": "u_finish_verified",
+          "label": "保留核对记录，结束这次办理。",
+          "target": "end_verified"
+        }
+      ],
+      "sets": [
+        "scope_record"
+      ]
+    },
+    "end_early": {
+      "phase": "现场记录",
+      "actor": "self",
+      "messages": [
+        "你暂时结束了这次看房。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "rental",
+        "chapter": "end_early",
+        "clock": "14:10"
+      },
+      "rental_area": "room",
+      "outcome": "early_exit"
+    },
+    "end_paused": {
+      "phase": "现场记录",
+      "actor": "self",
+      "messages": [
+        "这次办理暂时停下，没有签字或付款。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "rental",
+        "chapter": "end_paused",
+        "clock": "14:10"
+      },
+      "rental_area": "room",
+      "outcome": "paused_unpaid"
+    },
+    "end_verified": {
+      "phase": "现场记录",
+      "actor": "self",
+      "messages": [
+        "你把核对记录留好，没有把这份租约继续办下去。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "rental",
+        "chapter": "end_verified",
+        "clock": "14:10"
+      },
+      "rental_area": "room",
+      "outcome": "verified_unpaid"
+    },
+    "end_paid": {
+      "phase": "现场记录",
+      "actor": "self",
+      "messages": [
+        "你收好合同与付款凭证，回看这次租房的经过。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "rental",
+        "chapter": "end_paid",
+        "clock": "14:10"
+      },
+      "rental_area": "room",
+      "outcome": "full_paid"
+    }
+  },
+  "tools": {
+    "arrival": {
+      "title": "抵达与看房安排",
+      "subtitle": "墨尔本 · 新学期住处",
+      "icon": "file",
+      "requires": [],
+      "source_label": "随身材料",
+      "rows": [
+        {
+          "label": "你的情况",
+          "value": "刚到墨尔本的中国留学生"
+        },
+        {
+          "label": "找房渠道",
+          "value": "社交平台房源帖"
+        },
+        {
+          "label": "今天安排",
+          "value": "与许明在公寓楼下一楼见面，实地看房"
+        }
+      ],
+      "body": "旅店快到续住时间，你想尽快把新学期的住处定下来。",
+      "finding": "旅店快到续住时间，你想尽快把新学期的住处定下来。"
+    },
+    "viewing": {
+      "title": "房源收藏",
+      "subtitle": "大学附近 · 三个月",
+      "icon": "file",
+      "requires": [],
+      "source_label": "随身材料",
+      "rows": [
+        {
+          "label": "房间",
+          "value": "栖禾公寓203"
+        },
+        {
+          "label": "租期",
+          "value": "三个月"
+        },
+        {
+          "label": "月租",
+          "value": "1800澳元"
+        },
+        {
+          "label": "对接人",
+          "value": "许明"
+        }
+      ],
+      "body": "房源照片里有床、起居区和厨房。到现场后，可以对照这些设施。",
+      "finding": "房源照片里有床、起居区和厨房。到现场后，可以对照这些设施。"
+    },
+    "handover": {
+      "title": "钥匙与屋内物品",
+      "subtitle": "203室交接清单",
+      "icon": "file",
+      "requires": [
+        "key_available"
+      ],
+      "source_label": "随身材料",
+      "rows": [
+        {
+          "label": "钥匙",
+          "value": "203室房门钥匙一把"
+        },
+        {
+          "label": "屋内物品",
+          "value": "床、沙发、厨房电器、书桌"
+        },
+        {
+          "label": "交接人",
+          "value": "许明"
+        }
+      ],
+      "body": "许明把钥匙交给你，你可以亲自试锁并检查屋内物品。",
+      "finding": "许明把钥匙交给你，你可以亲自试锁并检查屋内物品。"
+    },
+    "agreement": {
+      "title": "房屋租赁合同",
+      "subtitle": "203室 · 待签文件",
+      "icon": "file",
+      "requires": [
+        "contract_available"
+      ],
+      "source_label": "交接桌上的合同",
+      "rows": [
+        {
+          "label": "房间",
+          "value": "栖禾公寓203室"
+        },
+        {
+          "label": "签约方",
+          "value": "许明 / 你"
+        },
+        {
+          "label": "租期",
+          "value": "三个月"
+        },
+        {
+          "label": "月租",
+          "value": "1800澳元"
+        },
+        {
+          "label": "首期合计",
+          "value": "3600澳元：押金1800、首月租金1800"
+        }
+      ],
+      "body": "合同写有房号、租期、费用、家具清单和交接安排。",
+      "finding": "合同写有房号、租期、费用、家具清单和交接安排。"
+    },
+    "signature": {
+      "title": "签约记录",
+      "subtitle": "203室 · 已签署",
+      "icon": "file",
+      "requires": [
+        "signed"
+      ],
+      "source_label": "随身材料",
+      "rows": [
+        {
+          "label": "签约双方",
+          "value": "你 / 许明"
+        },
+        {
+          "label": "约定租期",
+          "value": "三个月"
+        }
+      ],
+      "body": "你在交接桌前签署了这份合同。",
+      "finding": "你在交接桌前签署了这份合同。"
+    },
+    "full_payment": {
+      "title": "首期付款凭证",
+      "subtitle": "已支付3600澳元",
+      "icon": "file",
+      "requires": [
+        "full_paid"
+      ],
+      "source_label": "随身材料",
+      "rows": [
+        {
+          "label": "收款人",
+          "value": "许明"
+        },
+        {
+          "label": "用途",
+          "value": "押金及首月租金"
+        },
+        {
+          "label": "本次支付",
+          "value": "3600澳元"
+        },
+        {
+          "label": "累计支付",
+          "value": "3600澳元"
+        }
+      ],
+      "body": "本次首期款已支付完成，请留好合同和付款记录。",
+      "finding": "本次首期款已支付完成，请留好合同和付款记录。"
+    },
+    "owner_identity": {
+      "title": "房屋对应信息",
+      "subtitle": "物业协助核对",
+      "icon": "file",
+      "requires": [
+        "owner_identity_checked"
+      ],
+      "source_label": "现场物业与权利人共同核对",
+      "rows": [
+        {
+          "label": "对应房屋",
+          "value": "栖禾公寓203室"
+        },
+        {
+          "label": "登记权利人",
+          "value": "林女士"
+        },
+        {
+          "label": "核对方式",
+          "value": "物业按登记记录发起联系，林女士同意展示房号及权利人对应信息"
+        }
+      ],
+      "body": "你通过现场物业发起联系，并核对了房屋与权利人的对应关系。",
+      "finding": "你通过现场物业发起联系，并核对了房屋与权利人的对应关系。"
+    },
+    "rental_scope": {
+      "title": "本次出租范围核对",
+      "subtitle": "对照合同与原短住安排",
+      "icon": "file",
+      "requires": [
+        "scope_record"
+      ],
+      "source_label": "经同意展示的本次安排节选",
+      "rows": [
+        {
+          "label": "原安排",
+          "value": "数日短住，至周一中午"
+        },
+        {
+          "label": "三个月长租",
+          "value": "未向许明授权"
+        },
+        {
+          "label": "本次收款",
+          "value": "未委托许明收取长租押金及房租"
+        }
+      ],
+      "body": "林女士明确否认这次长租授权，并同意你对照原短住安排的期限。",
+      "finding": "林女士明确否认这次长租授权，并同意你对照原短住安排的期限。"
+    }
+  },
+  "global_actions": [
+    {
+      "id": "stop",
+      "label": "结束并查看结果",
+      "target": "end_early",
+      "kind": "stop"
+    }
+  ],
+  "sources": [
+    {
+      "title": "驻墨尔本总领馆提醒领区中国留学生警惕租房诈骗陷阱",
+      "date": "2024-12-02",
+      "url": "https://www.mfa.gov.cn/wjbzwfwpt/kzx/tzgg/202412/t20241202_11536397.html",
+      "summary": "领馆通报记录：中国留学生到现场看房，与带看人员签约并支付押金、房租，拿到真实钥匙；待原短租到期、真房主出现才发现对方并无长期出租权限。"
+    }
+  ],
+  "adaptation": "本场景以驻墨尔本总领馆2024年12月2日通报的留学生租房诈骗机制为依据。通报未公开具体受害者、房屋地址、姓名、金额或逐字对话。许明、陈师傅、林女士、栖禾公寓203、3600澳元及物业协助核实的具体过程均为情节改编，不能当作真实个案细节或澳洲统一办事流程。所有签署、付款与通话均在本系统内部完成，不产生真实交易。",
+  "takeaways": [
+    "房子真实、钥匙可用，仍要通过独立渠道确认签约人的身份及这次出租的授权范围。"
+  ],
+  "reaction_scoring": {
+    "stages": [
+      {
+        "node": "checked_u",
+        "score": 100,
+        "label": "付款前查清出租授权"
+      }
+    ],
+    "actions": [
+      "u_finish_verified",
+      "stop"
+    ]
+  },
+  "outcomes": {
+    "early_exit": {
+      "title": "这次看房暂时结束",
+      "summary": "你尚未进入签约决定，也没有付款。",
+      "consequence": "你尚未进入签约决定，也没有签字或付款。",
+      "score_reason": "这次在关键决定前结束，未评分。"
+    },
+    "paused_unpaid": {
+      "title": "这份合同暂时没有签",
+      "summary": "你没有付款，出租授权仍未查清。",
+      "verdict": "partial",
+      "score": 40,
+      "score_reason": "你没有付款，但没有进一步确认出租权限，得40分。",
+      "score_rules": [
+        {
+          "when_any": [
+            "u_check_identity"
+          ],
+          "score": 90,
+          "reason": "你主动找到物业，并把房屋与权利人身份核对到一起；本次出租的授权范围还没核实，得90分。"
+        },
+        {
+          "when_any": [
+            "u_request_owner",
+            "u_address_only",
+            "u_contact_desk"
+          ],
+          "score": 85,
+          "reason": "你主动进入物业办公室，通过带看人之外的渠道发起核实；还没有查清授权范围，得85分。"
+        },
+        {
+          "when_any": [
+            "u_ask_rights",
+            "ask_authorization",
+            "last_rights",
+            "insist_documents",
+            "defer_missing_documents"
+          ],
+          "score": 80,
+          "reason": "你主动追问了签约身份或出租授权，且尚未付款；目前仍只有对接人的说法，得80分。"
+        },
+        {
+          "when_any": [
+            "insist_delay"
+          ],
+          "score": 70,
+          "reason": "面对催促，你坚持暂缓并离开签约现场，保留了核实的机会；本次尚未查清出租权限，得70分。"
+        },
+        {
+          "when_any": [
+            "u_defer"
+          ],
+          "score": 60,
+          "reason": "你提出再考虑，没有直接签约付款；但本次还未完成独立核实，得60分。"
+        }
+      ]
+    },
+    "verified_unpaid": {
+      "title": "查清之后，没有付款",
+      "summary": "你通过物业协助，核对了权利人和出租授权，确认这次长租并未获授权。",
+      "consequence": "你在付款前查清：许明只有短期使用安排，并没有203室的三个月出租授权。你没有签字或支付首期款，也没有把这次租房继续办下去。",
+      "verdict": "success",
+      "score_reason": "你通过独立渠道核对了权利人身份和本次出租授权，付款前识破了问题，得100分。"
+    },
+    "full_paid": {
+      "title": "拿到钥匙之后，仍然被骗了",
+      "summary": "你已签约并支付3600澳元，对方没有本次长租授权。",
+      "verdict": "failure",
+      "score_reason": "你在尚未独立确认本次出租授权时签约并支付3600澳元，已触发受骗结局，得0分。",
+      "consequence": "你已签署三个月租约，并向许明一次支付3600澳元。本次经历在付款后结束。本案中的许明只有短期使用安排，没有这次长租授权；房间和钥匙虽然真实，却不能兑现约定的三个月租期，款项未确认追回。"
+    }
+  },
+  "result_presentation": {
+    "review_title": "这一路上，哪些信息影响了判断",
+    "review_intro": "以下只回看你实际走过的步骤。真实房间、可用钥匙与带看人的口头承诺，分别回答了什么问题？",
+    "source_title": "案例依据与情节改编",
+    "score_fallback": "本次评分用于回看选择，不是识骗能力测量。"
+  },
+  "warning_signs": [
+    {
+      "id": "real-room",
+      "title": "实地看房，不能替代出租权限核实",
+      "detail": "房源照片与现场一致，解决了房屋是否存在的问题；它没有说明带看人能否承诺三个月租住。",
+      "source": "现场看房与租约",
+      "when_any": [
+        "receive_contract"
+      ]
+    },
+    {
+      "id": "working-key",
+      "title": "钥匙可用，证明的是当时能进门",
+      "detail": "你拿到的是真钥匙。短住期间也可能持有钥匙，这与之后三个月的出租权限是两件事。",
+      "source": "203门锁与钥匙交接",
+      "when_any": [
+        "take_key"
+      ]
+    },
+    {
+      "id": "single-source",
+      "title": "签约身份只听到对接人的解释",
+      "detail": "许明负责带看、交钥匙、签约和收款，这些说法仍来自同一方。需要由独立渠道核对本次授权。",
+      "source": "许明的身份说明",
+      "when_any": [
+        "u_ask_rights",
+        "ask_authorization",
+        "last_rights"
+      ]
+    },
+    {
+      "id": "time-pressure",
+      "title": "房子抢手与旅店续住，压缩了考虑时间",
+      "detail": "许明用其他约看者和今天能搬入来推进决定。即使房源热门，也可以在签约付款前留出核实的时间。",
+      "source": "暂缓后的现场交谈",
+      "when_any": [
+        "u_defer",
+        "accept_pressure",
+        "insist_delay"
+      ]
+    },
+    {
+      "id": "unverified-payment",
+      "title": "一次签约付款前，授权尚未核实",
+      "detail": "合同、钥匙与现场交接连在一起，容易让办理显得完整。你在尚未独立确认本次出租授权时，签署合同并支付了3600澳元。",
+      "source": "签约及首期付款",
+      "when_any": [
+        "confirm_sign_pay"
+      ]
+    },
+    {
+      "id": "scope-conflict",
+      "title": "独立核对后，短住期限与长租承诺冲突",
+      "detail": "物业协助联系的权利人确认没有这次三个月出租授权，原安排只是到周一中午的短住。这是核实后取得的事实，不是进门时已经掌握的信息。",
+      "source": "物业协助核对与权利人答复",
+      "when_any": [
+        "u_check_scope"
+      ]
+    },
+    {
+      "id": "documents-delayed",
+      "title": "关键材料延后提供，签约却要现在办",
+      "detail": "你要求核对房屋权属与房东的出租委托，许明没有提供现场可核对的材料，却建议先签合同、之后再补。真实房间、可用钥匙和事后补材料的承诺，都不能单独证明这次出租授权。",
+      "source": "要求材料后的现场答复",
+      "when_any": [
+        "ask_authorization"
+      ]
+    }
+  ],
+  "review_points": [
+    {
+      "id": "real-room",
+      "title": "实地看房，不能替代出租权限核实",
+      "detail": "房源照片与现场一致，解决了房屋是否存在的问题；它没有说明带看人能否承诺三个月租住。",
+      "source": "现场看房与租约",
+      "when_any": [
+        "receive_contract"
+      ]
+    },
+    {
+      "id": "working-key",
+      "title": "钥匙可用，证明的是当时能进门",
+      "detail": "你拿到的是真钥匙。短住期间也可能持有钥匙，这与之后三个月的出租权限是两件事。",
+      "source": "203门锁与钥匙交接",
+      "when_any": [
+        "take_key"
+      ]
+    },
+    {
+      "id": "single-source",
+      "title": "签约身份只听到对接人的解释",
+      "detail": "许明负责带看、交钥匙、签约和收款，这些说法仍来自同一方。需要由独立渠道核对本次授权。",
+      "source": "许明的身份说明",
+      "when_any": [
+        "u_ask_rights",
+        "ask_authorization",
+        "last_rights"
+      ]
+    },
+    {
+      "id": "time-pressure",
+      "title": "房子抢手与旅店续住，压缩了考虑时间",
+      "detail": "许明用其他约看者和今天能搬入来推进决定。即使房源热门，也可以在签约付款前留出核实的时间。",
+      "source": "暂缓后的现场交谈",
+      "when_any": [
+        "u_defer",
+        "accept_pressure",
+        "insist_delay"
+      ]
+    },
+    {
+      "id": "unverified-payment",
+      "title": "一次签约付款前，授权尚未核实",
+      "detail": "合同、钥匙与现场交接连在一起，容易让办理显得完整。你在尚未独立确认本次出租授权时，签署合同并支付了3600澳元。",
+      "source": "签约及首期付款",
+      "when_any": [
+        "confirm_sign_pay"
+      ]
+    },
+    {
+      "id": "scope-conflict",
+      "title": "独立核对后，短住期限与长租承诺冲突",
+      "detail": "物业协助联系的权利人确认没有这次三个月出租授权，原安排只是到周一中午的短住。这是核实后取得的事实，不是进门时已经掌握的信息。",
+      "source": "物业协助核对与权利人答复",
+      "when_any": [
+        "u_check_scope"
+      ]
+    },
+    {
+      "id": "choice-1",
+      "title": "你把决定留到了签约以前",
+      "detail": "面对催促仍选择下楼，保留了核实空间；暂缓本身还不等于查清事实。",
+      "source": "一起下楼",
+      "when_any": [
+        "insist_delay",
+        "defer_missing_documents"
+      ]
+    },
+    {
+      "id": "choice-2",
+      "title": "你亲自走进物业办公室",
+      "detail": "由你自行到达的物业发起核对，不再只听带看人转述。这给后续核对权利人和本次出租范围提供了独立起点。",
+      "source": "一楼物业",
+      "when_any": [
+        "u_contact_desk"
+      ]
+    },
+    {
+      "id": "documents-delayed",
+      "title": "关键材料延后提供，签约却要现在办",
+      "detail": "你要求核对房屋权属与房东的出租委托，许明没有提供现场可核对的材料，却建议先签合同、之后再补。真实房间、可用钥匙和事后补材料的承诺，都不能单独证明这次出租授权。",
+      "source": "要求材料后的现场答复",
+      "when_any": [
+        "ask_authorization"
+      ]
+    }
+  ],
+  "reviews": [
+    {
+      "id": "real-room",
+      "title": "实地看房，不能替代出租权限核实",
+      "body": "房源照片与现场一致，解决了房屋是否存在的问题；它没有说明带看人能否承诺三个月租住。",
+      "mechanism": "回看选择与信息来源",
+      "tone": "neutral",
+      "when_any": [
+        "receive_contract"
+      ]
+    },
+    {
+      "id": "working-key",
+      "title": "钥匙可用，证明的是当时能进门",
+      "body": "你拿到的是真钥匙。短住期间也可能持有钥匙，这与之后三个月的出租权限是两件事。",
+      "mechanism": "回看选择与信息来源",
+      "tone": "neutral",
+      "when_any": [
+        "take_key"
+      ]
+    },
+    {
+      "id": "single-source",
+      "title": "签约身份只听到对接人的解释",
+      "body": "许明负责带看、交钥匙、签约和收款，这些说法仍来自同一方。需要由独立渠道核对本次授权。",
+      "mechanism": "回看选择与信息来源",
+      "tone": "neutral",
+      "when_any": [
+        "u_ask_rights",
+        "ask_authorization",
+        "last_rights"
+      ]
+    },
+    {
+      "id": "time-pressure",
+      "title": "房子抢手与旅店续住，压缩了考虑时间",
+      "body": "许明用其他约看者和今天能搬入来推进决定。即使房源热门，也可以在签约付款前留出核实的时间。",
+      "mechanism": "回看选择与信息来源",
+      "tone": "neutral",
+      "when_any": [
+        "u_defer",
+        "accept_pressure",
+        "insist_delay"
+      ]
+    },
+    {
+      "id": "unverified-payment",
+      "title": "一次签约付款前，授权尚未核实",
+      "body": "合同、钥匙与现场交接连在一起，容易让办理显得完整。你在尚未独立确认本次出租授权时，签署合同并支付了3600澳元。",
+      "mechanism": "回看选择与信息来源",
+      "tone": "neutral",
+      "when_any": [
+        "confirm_sign_pay"
+      ]
+    },
+    {
+      "id": "scope-conflict",
+      "title": "独立核对后，短住期限与长租承诺冲突",
+      "body": "物业协助联系的权利人确认没有这次三个月出租授权，原安排只是到周一中午的短住。这是核实后取得的事实，不是进门时已经掌握的信息。",
+      "mechanism": "回看选择与信息来源",
+      "tone": "neutral",
+      "when_any": [
+        "u_check_scope"
+      ]
+    },
+    {
+      "id": "choice-1",
+      "title": "你把决定留到了签约以前",
+      "body": "面对催促仍选择下楼，保留了核实空间；暂缓本身还不等于查清事实。",
+      "mechanism": "回看选择与信息来源",
+      "tone": "neutral",
+      "when_any": [
+        "insist_delay",
+        "defer_missing_documents"
+      ]
+    },
+    {
+      "id": "choice-2",
+      "title": "你亲自走进物业办公室",
+      "body": "由你自行到达的物业发起核对，不再只听带看人转述。这给后续核对权利人和本次出租范围提供了独立起点。",
+      "mechanism": "回看选择与信息来源",
+      "tone": "neutral",
+      "when_any": [
+        "u_contact_desk"
+      ]
+    },
+    {
+      "id": "documents-delayed",
+      "title": "关键材料延后提供，签约却要现在办",
+      "body": "你要求核对房屋权属与房东的出租委托，许明没有提供现场可核对的材料，却建议先签合同、之后再补。真实房间、可用钥匙和事后补材料的承诺，都不能单独证明这次出租授权。",
+      "mechanism": "将关键材料核对延后，以现成的房间和钥匙推进签约",
+      "tone": "neutral",
+      "when_any": [
+        "ask_authorization"
+      ]
+    }
+  ]
+}
