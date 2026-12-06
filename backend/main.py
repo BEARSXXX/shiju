@@ -8,8 +8,7 @@ from .cases import load_cases, public_case
 from .dialogue import Dialogue
 from .engine import ActionError
 from .repository import Repository, Conflict
-from .message_analysis import AnalysisError, check_channel, check_link, check_screenshot, check_text
-from .link_preview import PreviewError, preview_link
+from .message_analysis import AnalysisError, check_channel, check_screenshot, check_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -52,16 +51,6 @@ class MessageTextRequest(BaseModel):
     text: str = Field(min_length=1, max_length=8000)
 
 
-class LinkPreviewRequest(BaseModel):
-    url: str = Field(min_length=1, max_length=8192)
-
-
-class LinkCheckRequest(BaseModel):
-    content: str = Field(min_length=1, max_length=8192)
-    preview: str = Field(default='', max_length=2000)
-    hints: str = Field(default='', max_length=2000)
-
-
 class ChannelRequest(BaseModel):
     claimed: str = Field(default='', max_length=60)
     number: str = Field(default='', max_length=40)
@@ -90,10 +79,6 @@ def create_app(cases_dir: Path | None = None) -> FastAPI:
     @app.exception_handler(Conflict)
     async def conflict(request, exc):
         return JSONResponse(status_code=409, content={'detail': str(exc)})
-
-    @app.exception_handler(PreviewError)
-    async def preview_error(request, exc):
-        return JSONResponse(status_code=exc.status, content={'detail': str(exc)})
 
     @app.exception_handler(AnalysisError)
     async def analysis_error(request, exc):
@@ -135,15 +120,6 @@ def create_app(cases_dir: Path | None = None) -> FastAPI:
     @app.post('/api/tools/message-check')
     def message_check(body: MessageTextRequest):
         return check_text(settings.get('vision', {}), body.text)
-
-    # 反诈工具箱：二维码与链接预览。后端代替用户访问链接；联网判断交给模型
-    @app.post('/api/tools/link-preview')
-    def link_preview(body: LinkPreviewRequest):
-        return preview_link(body.url.strip())
-
-    @app.post('/api/tools/link-check')
-    def link_check(body: LinkCheckRequest):
-        return check_link(settings.get('vision', {}), body.content, body.preview, body.hints)
 
     # 反诈工具箱：官方渠道核验的模型综合判断，本地号码规则在前端完成
     @app.post('/api/tools/channel-check')

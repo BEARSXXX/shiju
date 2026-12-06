@@ -72,6 +72,3 @@
 .channel-book li { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid #e1e8ea; font-size:16px; }
 .tool-panel .online-switch { display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:400; padding:6px 12px; border:1px solid #c5d2d6; border-radius:999px; cursor:pointer; font-size:15px; }
 .tool-panel .online-switch:has(input:checked) { background:#e2efe9; border-color:#3f7a52; color:#1f4a2c; }
-.hint-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.link-chain { padding-left:22px; font-size:15px; }
-.link-chain code { overflow-wrap:anywhere; }

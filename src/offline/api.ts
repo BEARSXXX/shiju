@@ -3,7 +3,7 @@ import { catalogue, OfflineRepository, HttpError } from './engine'
 export { HttpError }
 const repository=new OfflineRepository(data.cases,data.limits)
 export async function api<T>(path:string,method='GET',body?:unknown):Promise<T> {
-  if(path.startsWith('/tools/'))throw new HttpError(503,'离线单文件版不能使用联网功能，请用「启动.cmd」打开本地网页版。')
+  if(path.startsWith('/tools/'))throw new HttpError(503,'离线单文件版不能使用消息分析，请用「启动.cmd」打开本地网页版。')
   if(path==='/cases' && method==='GET')return Object.values(data.cases).map(catalogue) as T
   if(path==='/sessions' && method==='POST')return repository.create((body as {case_id:string}).case_id) as T
   const match=path.match(/^\/sessions\/([^/]+)(\/actions)?$/)
