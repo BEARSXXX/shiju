@@ -63,3 +63,10 @@
   .two-fields,.check-grid { grid-template-columns:1fr; }
   .toolbox { padding:16px; }
 }
+.level-官方 { background:#3f7a52; color:#fff; }
+.channel-examples { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:14px; font-size:15px; color:#526775; }
+.channel-examples button { padding:3px 11px; border-radius:999px; font-size:14px; }
+.channel-book { margin-top:18px; }
+.channel-book summary { cursor:pointer; font-weight:600; }
+.channel-book ul { list-style:none; padding:0; margin:12px 0 4px; display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:6px 18px; }
+.channel-book li { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid #e1e8ea; font-size:16px; }

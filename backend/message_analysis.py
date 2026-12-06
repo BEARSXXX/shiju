@@ -46,6 +46,19 @@ TEXT_PROMPT = (
 )
 
 
+CHANNEL_PROMPT = (
+    '你是反诈工具里的官方渠道核验助手。用户收到了自称某机构的联系，下面是对方的信息和本地号码规则的判断。\n'
+    '请判断：对方自称的身份和留下的号码、要求安装的软件是否对得上，是否符合该机构正规的联系方式。\n'
+    '如果你确切知道该机构公开的官方客服号码或官方 App 名称，可以写在 advice 里；不确定就不要写号码，'
+    '改为建议用户到该机构官网或手机应用商店里的官方 App 查找。绝不要编造号码。\n'
+    '每个风险点给出：title（不超过 16 字的名称）、level（只能是 高、中、低 之一）、'
+    'evidence（对应的号码、软件名或对方的说法，照抄）、advice（一句具体的核实或应对建议）。\n'
+    '没有发现风险就返回空数组，不要硬凑。最后用一两句话写 summary，说明整体判断。\n'
+    '只输出一个 JSON 对象，不要输出其他文字，格式为：\n'
+    '{"risks": [{"title": "", "level": "", "evidence": "", "advice": ""}], "summary": ""}\n'
+)
+
+
 class AnalysisError(Exception):
     """带 HTTP 状态码的错误，main.py 会把它转成对应的响应。"""
 
@@ -162,6 +175,16 @@ def check_screenshot(settings: dict, data_url: str) -> dict:
     if not report['text']:
         raise AnalysisError(422, '没有从截图里读到文字，请换一张更清晰的截图。')
     return report
+
+
+def check_channel(settings: dict, claimed: str, number: str, app: str, rule: str) -> dict:
+    """官方渠道核验：把自称身份、号码、软件和本地规则的结论一起交给模型综合判断。"""
+    fields = [('对方自称', claimed), ('联系号码', number), ('要求安装的软件', app), ('本地号码规则判断', rule)]
+    lines = [f'{label}：{value.strip()}' for label, value in fields if value.strip()]
+    if not any(value.strip() for label, value in fields[:3]):
+        raise AnalysisError(400, '请至少填写对方自称的身份、号码或软件名中的一项。')
+    result = _ask_model(settings, [{'type': 'text', 'text': CHANNEL_PROMPT + '\n'.join(lines)}])
+    return normalize(result, '')
 
 
 def check_text(settings: dict, text: str) -> dict:
