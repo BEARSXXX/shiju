@@ -63,3 +63,4 @@
   .two-fields,.check-grid { grid-template-columns:1fr; }
   .toolbox { padding:16px; }
 }
+.rule-details summary { cursor:pointer; margin-bottom:8px; }
