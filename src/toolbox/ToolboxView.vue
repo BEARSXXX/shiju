@@ -25,7 +25,7 @@ async function switchTo(index:number) {
 </script>
 <template><div class="toolbox">
   <button class="tool-back" @click="$emit('home')"><ArrowLeft :size="18"/>返回情境首页</button>
-  <header class="tool-title"><h1>反诈工具箱</h1><p><LockKeyhole :size="17"/>默认在本机处理，标明联网的部分会发送给后端或大模型。返回首页或刷新后清空，所需材料请先导出。</p></header>
+  <header class="tool-title"><h1>反诈工具箱</h1><p><LockKeyhole :size="17"/>内容在本机处理。返回首页或刷新后清空，所需材料请先导出。</p></header>
   <div class="tool-layout"><nav class="tool-nav" aria-label="实用工具"><button v-for="(tool,i) in tools" :key="tool.id" :aria-current="i===active?'page':undefined" @click="switchTo(i)">
     <component :is="tool.icon" :size="22" aria-hidden="true"/><span><b>{{tool.title}}</b><small>{{tool.detail}}</small></span><ChevronRight :size="16"/></button></nav>
     <div ref="panel" tabindex="-1" class="panel-wrap"><KeepAlive><component :is="tools[active].component"/></KeepAlive></div>
