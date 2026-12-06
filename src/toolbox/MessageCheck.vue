@@ -106,22 +106,26 @@ function clearAll() {
     </div>
 
     <div v-if="report" class="tool-result" aria-live="polite">
-      <h3 v-if="report.level"><span :class="['risk-level', 'level-' + report.level]">{{ report.level }}风险</span>值得核实的请求</h3>
+      <h3 v-if="report.level"><span :class="['risk-level', 'level-' + report.level]">{{ report.level }}风险</span>{{ modelResult ? '本地规则复查' : '值得核实的请求' }}</h3>
       <h3 v-else>当前规则未发现明确的风险请求</h3>
       <p v-if="!report.level">这段文字不足以确认对方身份。涉及钱款或账户时，可从自己的订单、通讯录或官方应用核实。</p>
-      <template v-if="report.scripts.length">
-        <h4>像这类常见骗局</h4>
-        <article v-for="item in report.scripts" :key="'script-' + item.title">
+      <!-- 有截图分析时，规则结果和模型结果内容相近，默认收起，只显示命中了哪几条 -->
+      <details v-if="report.level" :open="!modelResult" class="rule-details">
+        <summary>命中 {{ report.scripts.length + report.requests.length }} 条规则：{{ [...report.scripts, ...report.requests].map(item => item.title).join('、') }}</summary>
+        <template v-if="report.scripts.length">
+          <h4>像这类常见骗局</h4>
+          <article v-for="item in report.scripts" :key="'script-' + item.title">
+            <h4><span :class="['risk-level', 'level-' + item.level]">{{ item.level }}风险</span>{{ item.title }}</h4>
+            <p>{{ item.advice }}</p>
+          </article>
+          <h4>消息里的具体请求</h4>
+        </template>
+        <article v-for="item in report.requests" :key="item.title">
           <h4><span :class="['risk-level', 'level-' + item.level]">{{ item.level }}风险</span>{{ item.title }}</h4>
+          <blockquote v-for="line in item.evidence" :key="line">{{ line }}</blockquote>
           <p>{{ item.advice }}</p>
         </article>
-        <h4>消息里的具体请求</h4>
-      </template>
-      <article v-for="item in report.requests" :key="item.title">
-        <h4><span :class="['risk-level', 'level-' + item.level]">{{ item.level }}风险</span>{{ item.title }}</h4>
-        <blockquote v-for="line in item.evidence" :key="line">{{ line }}</blockquote>
-        <p>{{ item.advice }}</p>
-      </article>
+      </details>
     </div>
   </section>
 </template>
