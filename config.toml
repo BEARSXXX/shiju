@@ -15,8 +15,7 @@ timeout_seconds = 6
 provider = "compatible"
 base_url = "https://api.deepseek.com"
 model = "deepseek-flash"
-# 把自己的 API Key 粘贴到引号里即可使用。填了 key 以后不要提交这个文件，否则 key 会留在仓库历史里。
-api_key = ""
+# API Key 不写在文件里：启动时终端会提示粘贴，只保存在这次运行的内存中。
 timeout_seconds = 40
 
 [training]

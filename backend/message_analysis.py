@@ -8,10 +8,12 @@
 import base64
 import binascii
 import json
+import os
 import re
 
 import httpx
 
+KEY_ENV = 'SHIJU_VISION_API_KEY'
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 LEVELS = ('高', '中', '低')
 
@@ -114,9 +116,10 @@ def normalize(result: dict, text: str) -> dict:
 
 def _ask_model(settings: dict, content: list) -> dict:
     """把一条用户消息发给模型，返回解析好的 JSON。网络和格式问题都转成 AnalysisError。"""
-    key = settings.get('api_key', '').strip()
+    # key 由 run.py 启动时询问后放进这个环境变量，不落盘
+    key = os.getenv(KEY_ENV, '').strip()
     if settings.get('provider') != 'compatible' or not key or not settings.get('base_url') or not settings.get('model'):
-        raise AnalysisError(503, '消息分析还没有配置大模型。请在 config.toml 的 [vision] 中填写 api_key。')
+        raise AnalysisError(503, '消息分析还没有配置大模型。请重新启动，并在终端提示时粘贴 API Key。')
     payload = {
         'model': settings['model'],
         'messages': [{'role': 'user', 'content': content}],
