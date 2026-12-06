@@ -8,7 +8,7 @@ from .cases import load_cases, public_case
 from .dialogue import Dialogue
 from .engine import ActionError
 from .repository import Repository, Conflict
-from .message_analysis import AnalysisError, check_screenshot, check_text
+from .message_analysis import AnalysisError, check_channel, check_screenshot, check_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -49,6 +49,13 @@ class ScreenshotRequest(BaseModel):
 
 class MessageTextRequest(BaseModel):
     text: str = Field(min_length=1, max_length=8000)
+
+
+class ChannelRequest(BaseModel):
+    claimed: str = Field(default='', max_length=60)
+    number: str = Field(default='', max_length=40)
+    app: str = Field(default='', max_length=40)
+    rule: str = Field(default='', max_length=400)
 
 
 def create_app(cases_dir: Path | None = None) -> FastAPI:
@@ -113,6 +120,11 @@ def create_app(cases_dir: Path | None = None) -> FastAPI:
     @app.post('/api/tools/message-check')
     def message_check(body: MessageTextRequest):
         return check_text(settings.get('vision', {}), body.text)
+
+    # 反诈工具箱：官方渠道核验的模型综合判断，本地号码规则在前端完成
+    @app.post('/api/tools/channel-check')
+    def channel_check(body: ChannelRequest):
+        return check_channel(settings.get('vision', {}), body.claimed, body.number, body.app, body.rule)
 
     # Authoring metadata is separate from the player API. No answer key in case catalogue.
     @app.get('/api/authoring')

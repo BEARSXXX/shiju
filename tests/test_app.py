@@ -361,3 +361,33 @@ def test_message_text_keeps_original_words(monkeypatch):
     result = _shot.check_text(settings, '  把验证码发我 ')
     assert result['text'] == '把验证码发我'
     assert result['risks'][0]['level'] == '高'
+
+
+def test_channel_check_sends_all_fields(monkeypatch):
+    reply = '{"risks": [{"title": "号码对不上", "level": "高", "evidence": "13812345678", "advice": "挂断"}], "summary": "冒充"}'
+
+    class FakeResponse:
+        def raise_for_status(self): pass
+        def json(self): return {'choices': [{'message': {'content': reply}}]}
+
+    class FakeClient:
+        def __init__(self, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def post(self, url, headers, json):
+            prompt = json['messages'][0]['content'][0]['text']
+            assert '对方自称：工商银行' in prompt and '联系号码：13812345678' in prompt
+            assert '要求安装的软件' not in prompt
+            return FakeResponse()
+
+    monkeypatch.setenv('SHIJU_VISION_API_KEY', 'k')
+    monkeypatch.setattr(_shot.httpx, 'Client', FakeClient)
+    settings = {'provider': 'compatible', 'base_url': 'https://example.test', 'model': 'm'}
+    result = _shot.check_channel(settings, '工商银行', '13812345678', '', '个人手机号')
+    assert result['risks'][0]['level'] == '高' and result['summary'] == '冒充'
+
+
+def test_channel_check_needs_some_input():
+    with pytest.raises(_shot.AnalysisError) as err:
+        _shot.check_channel({}, ' ', '', '', '')
+    assert err.value.status == 400
