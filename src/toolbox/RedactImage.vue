@@ -32,7 +32,6 @@ function paint() {
 async function open(event:Event) {
   const picker=event.target as HTMLInputElement
   const file=picker.files?.[0]
-  picker.value=''
   if (!file) return
   const current=++loadId
   original.value=null; boxes.value=[]; draft.value=null; start.value=null; pointer=null; status.value=''
@@ -45,7 +44,11 @@ async function open(event:Event) {
     fileDataUrl=await readAsDataUrl(file)
     await nextTick()
     paint()
-  } catch(e) { if (current===loadId) status.value=e instanceof Error && e.name!=='EncodingError'?e.message:'图片无法读取。' }
+  } catch(e) {
+    if (current!==loadId) return
+    picker.value=''   // 读取失败就清掉文件名，免得看起来像选好了
+    status.value=e instanceof Error && e.name!=='EncodingError'?e.message:'图片无法读取。'
+  }
 }
 function point(e:PointerEvent):Point {
   const c=board.value!, rect=c.getBoundingClientRect()

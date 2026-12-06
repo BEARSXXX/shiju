@@ -11,6 +11,8 @@ const shotPreview = ref('')
 const busy = ref(false)
 const status = ref('')
 const result = ref<Analysis | null>(null)
+// 文件选择框本身，点「清空」时要把它里面的文件名一起清掉
+const shotInput = ref<HTMLInputElement | null>(null)
 // 每次发请求编号加一；旧请求晚回来时编号对不上，结果直接丢掉
 let request = 0
 
@@ -26,7 +28,6 @@ function readAsDataUrl(file: File) {
 async function pickShot(event: Event) {
   const picker = event.target as HTMLInputElement
   const file = picker.files?.[0]
-  picker.value = ''
   if (!file) return
   request++
   busy.value = false
@@ -38,6 +39,7 @@ async function pickShot(event: Event) {
     shotPreview.value = await readAsDataUrl(file)
   } catch (e) {
     shotPreview.value = ''
+    picker.value = ''   // 读取失败就清掉文件名，免得看起来像选好了
     status.value = e instanceof Error && e.name !== 'EncodingError' ? e.message : '图片无法读取，请换一张。'
   }
 }
@@ -68,6 +70,7 @@ function clearAll() {
   request++
   message.value = ''
   shotPreview.value = ''
+  if (shotInput.value) shotInput.value.value = ''
   status.value = ''
   busy.value = false
   result.value = null
@@ -80,7 +83,7 @@ function clearAll() {
     <fieldset class="shot-box">
       <legend>聊天截图（可选）</legend>
       <p class="tool-sources">聊天记录不好复制时，上传截图，先识别出文字，再检查疑点。截图会发送给配置好的模型进行识别，上传前可以先用「截图隐私处理」遮住姓名和账号。</p>
-      <label>选择截图<input type="file" accept="image/png,image/jpeg,image/webp" @change="pickShot"></label>
+      <label>选择截图<input ref="shotInput" type="file" accept="image/png,image/jpeg,image/webp" @change="pickShot"></label>
       <img v-if="shotPreview" :src="shotPreview" class="shot-preview" alt="待识别的聊天截图">
       <div class="tool-actions">
         <button class="tool-primary" :disabled="!shotPreview || busy" @click="analyze('screenshot')">识别截图</button>
