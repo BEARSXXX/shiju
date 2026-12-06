@@ -15,12 +15,10 @@ test.beforeEach(async ({page,context})=>{
 })
 test('消息按原句给出依据；离开后清空',async ({page})=>{
   const input=page.getByLabel('消息原文')
-  await input.fill('快递放到门卫了。请把验证码告诉我。')
-  await page.getByRole('button',{name:'检查这段消息'}).click()
-  await expect(page.locator('blockquote')).toHaveText(['请把验证码告诉我'])
+  // 测试环境没有配置模型，分析会给出配置提示（离线版给出离线提示）
   await input.fill('验证码不要告诉任何人。你的快递到了。')
-  await page.getByRole('button',{name:'检查这段消息'}).click()
-  await expect(page.getByText('当前规则未发现明确的风险请求')).toBeVisible()
+  await page.getByRole('button',{name:'分析这段消息'}).click()
+  await expect(page.getByText(/还没有配置|离线单文件版不能/)).toBeVisible()
   await openTool(page,'二维码与链接预览')
   await openTool(page,'消息疑点检查')
   await expect(input).toHaveValue(/快递到了/)

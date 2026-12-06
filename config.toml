@@ -11,7 +11,7 @@ api_key_env = "SHIJU_MODEL_API_KEY"
 timeout_seconds = 6
 
 [vision]
-# 工具箱「聊天截图识别」。改成 "compatible" 后调用兼容 OpenAI 格式、能看图的模型。
+# 工具箱「消息疑点检查」，截图和文字都由这里的模型分析。改成 "compatible" 后调用兼容 OpenAI 格式、能看图的模型。
 # API Key 不写在这里，放进下面这个环境变量里。
 provider = "off"
 base_url = "https://api.deepseek.com"
