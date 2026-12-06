@@ -8,7 +8,7 @@ from .cases import load_cases, public_case
 from .dialogue import Dialogue
 from .engine import ActionError
 from .repository import Repository, Conflict
-from .screenshot import ScreenshotError, check_screenshot
+from .message_analysis import AnalysisError, check_screenshot, check_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,6 +47,10 @@ class ScreenshotRequest(BaseModel):
     image: str = Field(min_length=20, max_length=12_000_000)
 
 
+class MessageTextRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=8000)
+
+
 def create_app(cases_dir: Path | None = None) -> FastAPI:
     settings = tomllib.loads((ROOT / 'config.toml').read_text(encoding='utf-8'))
     cases = load_cases(cases_dir or ROOT / 'cases')
@@ -69,8 +73,8 @@ def create_app(cases_dir: Path | None = None) -> FastAPI:
     async def conflict(request, exc):
         return JSONResponse(status_code=409, content={'detail': str(exc)})
 
-    @app.exception_handler(ScreenshotError)
-    async def screenshot_error(request, exc):
+    @app.exception_handler(AnalysisError)
+    async def analysis_error(request, exc):
         return JSONResponse(status_code=exc.status, content={'detail': str(exc)})
 
     @app.exception_handler(KeyError)
@@ -101,10 +105,14 @@ def create_app(cases_dir: Path | None = None) -> FastAPI:
     def discard(sid: str):
         repo.discard(sid)
 
-    # 反诈工具箱：聊天截图风险识别。配置写在 config.toml 的 [vision]。
+    # 反诈工具箱：消息疑点检查，截图和文字都交给大模型分析。配置写在 config.toml 的 [vision]。
     @app.post('/api/tools/screenshot-check')
     def screenshot_check(body: ScreenshotRequest):
         return check_screenshot(settings.get('vision', {}), body.image)
+
+    @app.post('/api/tools/message-check')
+    def message_check(body: MessageTextRequest):
+        return check_text(settings.get('vision', {}), body.text)
 
     # Authoring metadata is separate from the player API. No answer key in case catalogue.
     @app.get('/api/authoring')
