@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test'
 import {physicalKey} from '../../src/rental/controls'
-import {distance,START} from '../../src/rental/navigation'
+import {distance,START,PLACES} from '../../src/rental/navigation'
 import {scene,dialog,enter,click,contract,closeTalk,position,offline,walkTo,greet,atContractTable,turn} from './rental-helpers'
 test.setTimeout(120000)
 test.use({actionTimeout:15000})
@@ -43,11 +43,11 @@ test('桌旁F只读合同，E只交谈或开门，人物靠近时也不串键',a
   await page.evaluate(()=>window.dispatchEvent(new MouseEvent('mousemove',{movementX:0,movementY:330,bubbles:true})))
   await page.screenshot({path:'qa/rental-a4-contract.png'})
   await page.keyboard.press('e')
-  await expect(dialog(page)).toContainText('今天定下来')
+  await expect(dialog(page)).toContainText('把入住时间定下来')
   await expect(page.locator('.rental-file')).toHaveCount(0)
   await expect(scene(page)).toHaveAttribute('data-node','hub_unpaid')
 })
-test('移动鼠标即可转头，物理按键可走动，选上楼后玩家不会自动移动',async({page})=>{
+test('鼠标转头与键盘走动，选看房只转场一次到203门口，暂停不移动',async({page})=>{
   await enter(page);await expect(scene(page)).toHaveAttribute('data-renderer','webgl')
   const heading=await scene(page).getAttribute('data-heading');await page.mouse.move(800,450)
   await expect.poll(()=>scene(page).getAttribute('data-heading')).not.toBe(heading)
@@ -57,37 +57,50 @@ test('移动鼠标即可转头，物理按键可走动，选上楼后玩家不�
     try{await expect.poll(async()=>distance(before,await position(page))).toBeGreaterThan(.15)}finally{await page.evaluate(code=>window.dispatchEvent(new KeyboardEvent('keyup',{code,key:'Process',bubbles:true})),code)}
   }
   await walkTo(page,START)
-  await click(page,'与许明交谈','好，我们上楼看看。')
+  await greet(page)
+  expect(distance(await position(page),PLACES.entrance.position)).toBeLessThan(.05)
+  const npc={x:Number(await scene(page).getAttribute('data-npc-x')),z:Number(await scene(page).getAttribute('data-npc-z'))}
+  expect(distance(npc,await position(page))).toBeLessThan(1.3)
+  await page.screenshot({path:'qa/rental-v034-upstairs.png'})
+  await closeTalk(page)
   const stopped=await position(page)
   await page.waitForTimeout(800)
   expect(distance(stopped,await position(page))).toBeLessThan(.02)
-  await expect(scene(page)).toHaveAttribute('data-node','walk_up')
+  await expect(scene(page)).toHaveAttribute('data-node','door_chat')
   await expect(page.getByRole('navigation',{name:'位置导航'})).toHaveCount(0)
   await expect(page.getByRole('button',{name:'回到门口',exact:true})).toHaveCount(0)
   await click(page,'暂停');await page.keyboard.press('w')
   expect(distance(stopped,await position(page))).toBeLessThan(.02)
   await click(page,'继续体验')
 })
-test('画面中断后保留楼层、当前位置、钥匙和剧情，可恢复3D',async({page})=>{
-  await enter(page);await contract(page);await closeTalk(page)
+for(const stage of ['203门口','屋内交接桌'])test(`${stage}画面中断后保留楼层、位置和剧情，恢复3D时许明也在二楼`,async({page})=>{
+  await enter(page)
+  if(stage==='203门口')await greet(page)
+  else await contract(page)
+  await closeTalk(page)
+  const currentNode=await scene(page).getAttribute('data-node'),open=await scene(page).getAttribute('data-door-open')
   const before=await position(page)
   const lost=await page.getByLabel('公寓与院区三维现场',{exact:true}).evaluate((canvas:HTMLCanvasElement)=>{
     const extension=canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');extension?.loseContext();return Boolean(extension)
   })
   test.skip(!lost,'浏览器未提供上下文丢失扩展')
   await expect(scene(page)).toHaveAttribute('data-renderer','plan')
-  await expect(scene(page)).toHaveAttribute('data-node','hub_unpaid')
-  await expect(scene(page)).toHaveAttribute('data-door-open','true')
+  await expect(scene(page)).toHaveAttribute('data-node',currentNode!)
+  await expect(scene(page)).toHaveAttribute('data-door-open',open!)
   await expect(scene(page)).toHaveAttribute('data-player-y','3.40')
   expect(distance(before,await position(page))).toBeLessThan(.01)
   await click(page,'返回3D')
   await expect(scene(page)).toHaveAttribute('data-renderer','webgl',{timeout:20000})
   expect(distance(before,await position(page))).toBeLessThan(.01)
-  await expect(scene(page)).toHaveAttribute('data-door-open','true')
+  await expect(scene(page)).toHaveAttribute('data-door-open',open!)
+  await expect.poll(async()=>Number(await scene(page).getAttribute('data-npc-z'))).toBeLessThan(7)
 })
-test('亲自沿台阶上下楼，同行人物脚部适配踏步，护栏不会被横穿',async({page})=>{
-  await enter(page);await greet(page)
-  await walkTo(page,{x:6.5,z:14.1});await walkTo(page,{x:6.5,z:10.1})
+test('暂缓后仍亲自下楼，同行人物脚部适配踏步，护栏不会被横穿',async({page})=>{
+  await enter(page);await contract(page)
+  await click(page,'我还得算算预算，想再考虑一下。','我得先和家里商量预算，今天就先看到这里吧。')
+  const stopped=await position(page);await page.waitForTimeout(500)
+  expect(distance(stopped,await position(page))).toBeLessThan(.02)
+  await walkTo(page,{x:6.5,z:10.1})
   await expect.poll(async()=>Number(await scene(page).getAttribute('data-player-y'))).toBeGreaterThan(1.5)
   await expect(scene(page)).toHaveAttribute('data-foot-clearance',/^-?\d/,{timeout:15000})
   const measurements=await page.evaluate(()=>new Promise<number[]>(resolve=>{
@@ -123,5 +136,6 @@ test('人物资源失败后可在一楼方位图继续，不显示空白画面',
   await expect(page.getByRole('alert')).toContainText('3D资源未完整载入')
   await expect(page.getByRole('img',{name:'二楼公寓、楼梯、一楼院区与独立物业位置'})).toBeVisible()
   await click(page,'与许明交谈','好，我们上楼看看。')
-  await expect(scene(page)).toHaveAttribute('data-node','walk_up')
+  await expect(scene(page)).toHaveAttribute('data-node','door_chat')
+  await expect(scene(page)).toHaveAttribute('data-player-y','3.40')
 })

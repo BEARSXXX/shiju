@@ -134,6 +134,9 @@ def test_reviews_follow_actual_route_and_dont_invent_monday_or_owner_evidence():
     refused=training_result(play([*MISSING_DEFER,'stop']),CASE)
     assert refused['score']==80
     assert 'documents-delayed' in {w['id'] for w in refused['review_points']}
+    assert 'time-pressure' in {w['id'] for w in refused['review_points']}
+    asked=training_result(play([*DOUBT,'ask_authorization','stop']),CASE)
+    assert 'time-pressure' not in {w['id'] for w in asked['review_points']}
     assert 'scope-conflict' not in {w['id'] for w in refused['warning_signs']}
 
 def test_all_reachable_states_keep_paid_facts_and_stop_result():

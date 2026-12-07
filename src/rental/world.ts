@@ -21,6 +21,7 @@ export const HOTSPOT_LABELS:Record<Hotspot,string> = {
 export interface RentalWorld {
   ready:Promise<void>
   pose(position:Point,yaw:number,pitch:number):void
+  arriveUpstairs(position:Point):void
   door(open:boolean):void
   story(state:{stage:AgentStage;inside:boolean;talking:'xu'|'desk'|'lin'|'self'|null;paused?:boolean}):void
   target(id:Hotspot):THREE.Vector3
@@ -326,8 +327,16 @@ export function createRentalWorld(canvas:HTMLCanvasElement):RentalWorld {
   return {
     ready,
     pose(position,yaw,pitch){targetFoot=floorHeight(position);if(!posed){cameraFoot=targetFoot;posed=true}camera.position.set(position.x,cameraFoot+1.64,position.z);camera.rotation.set(pitch,yaw,0,'YXZ');camera.updateMatrixWorld()},
+    arriveUpstairs(position){
+      cameraFoot=targetFoot=floorHeight(position);posed=true
+      agent.group.position.set(3.65,UPPER_FLOOR,5.3)
+      agent.group.rotation.y=Math.atan2(position.x-3.65,position.z-5.3)
+      agentPath=[];pathClock=0;agentArrived=true
+      renderer.shadowMap.needsUpdate=true
+    },
     door(open){doorTarget=open?Math.PI/2:0},
     story(state){
+      if(firstStory&&state.stage==='tour'&&targetFoot===UPPER_FLOOR){agent.group.position.set(3.65,UPPER_FLOOR,5.3);agentArrived=true}
       if(firstStory&&state.stage==='room'){agent.group.position.set(3.65,UPPER_FLOOR,-1.7);agentArrived=true}
       if(state.stage!==storyState.stage){agentPath=[];pathClock=1;agentArrived=false}
       firstStory=false;storyState=state
