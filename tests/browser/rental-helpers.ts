@@ -17,7 +17,8 @@ export async function enter(page:Page){
 export async function position(page:Page):Promise<Point>{return {x:Number(await scene(page).getAttribute('data-player-x')),z:Number(await scene(page).getAttribute('data-player-z'))}}
 export async function closeTalk(page:Page){if(await dialog(page).isVisible())await click(page,'暂时收起交谈')}
 export async function secondary(page:Page,label:string){
-  const summary=dialog(page).locator('.secondary-choices>summary');await summary.focus();await page.keyboard.press('Enter');await click(page,label)
+  await expect(dialog(page).getByRole('button',{name:label,exact:true})).toBeVisible()
+  await click(page,label)
 }
 export async function turn(page:Page,angle:number){
   await page.waitForTimeout(120)
@@ -64,11 +65,15 @@ export async function walkTo(page:Page,target:Point){
     }
   }
 }
-export async function greet(page:Page){await click(page,'与许明交谈','好，我们上楼看看。')}
+export async function greet(page:Page){
+  await click(page,'与许明交谈','好，我们上楼看看。')
+  await expect(scene(page)).toHaveAttribute('data-node','door_chat')
+  await expect(scene(page)).toHaveAttribute('data-player-y','3.40')
+  await expect(dialog(page)).toContainText('就是203')
+}
 export async function atContractTable(page:Page){
   await greet(page)
-  await walkTo(page,{x:2.65,z:5.55})
-  await click(page,'在203门口与许明碰面','接过钥匙，进去看看。')
+  await click(page,'接过钥匙，进去看看。')
   await click(page,'用钥匙打开 / 关好203房门')
   await expect(scene(page)).toHaveAttribute('data-door-open','true')
   await expect(scene(page)).toHaveAttribute('data-door-moving','false')
@@ -82,7 +87,7 @@ export async function contract(page:Page){
   await click(page,'放下材料，回到现场')
   await expect(page.getByRole('button',{name:'与许明交谈',exact:true})).toBeVisible()
   await page.keyboard.press('e')
-  await expect(dialog(page)).toContainText('今天定下来')
+  await expect(dialog(page)).toContainText('把入住时间定下来')
   await expect(scene(page)).toHaveAttribute('data-node','hub_unpaid')
 }
 export async function defer(page:Page){

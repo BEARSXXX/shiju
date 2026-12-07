@@ -8,7 +8,7 @@ test.afterEach(({page})=>{expect(errors.get(page)).toEqual([]);if(offline)expect
 test.setTimeout(180000)
 test.use({actionTimeout:15000})
 
-test('一楼碰面、手动上下楼、暂缓告别后走进独立物业，查清授权100分',async({page})=>{
+test('一楼碰面后直接到二楼，所有选择直接显示，手动下楼到物业查清授权100分',async({page})=>{
   await enter(page)
   await expect(scene(page)).toHaveAttribute('data-renderer','webgl')
   await expect(scene(page)).toHaveAttribute('data-player-y','0.00')
@@ -17,8 +17,12 @@ test('一楼碰面、手动上下楼、暂缓告别后走进独立物业，查�
   await page.screenshot({path:'qa/rental-v3-courtyard.png'})
   await contract(page)
   await expect(scene(page)).toHaveAttribute('data-player-y','3.40')
-  await expect(dialog(page).locator('.conversation-choices')).not.toContainText('和我签合同')
-  await expect(dialog(page).locator('.secondary-choices>summary')).toHaveText('再确认几件事')
+  const choices=dialog(page).locator('.conversation-choices button')
+  await expect(choices).toHaveText(['房子合适，现在签吧。','我还得算算预算，想再考虑一下。','合同上写的是你的名字，你和房东是什么关系？','我再看一遍租期和费用。'])
+  for(const choice of await choices.all())await expect(choice).toBeInViewport()
+  const appearance=await choices.evaluateAll(buttons=>buttons.map(button=>{const style=getComputedStyle(button);return [style.backgroundColor,style.color,style.fontSize]}))
+  expect(appearance.every(style=>JSON.stringify(style)===JSON.stringify(appearance[0]))).toBe(true)
+  await expect(dialog(page).locator('.secondary-choices')).toHaveCount(0)
   await expect(dialog(page)).not.toContainText('物业')
   await expect(scene(page)).not.toContainText('公示')
   await page.screenshot({path:'qa/rental-v3-contract.png'})
@@ -61,7 +65,7 @@ test('相信并签约会一次支付3600澳元，取消确认不签约，付款�
 
 test('主动追问身份比直接停止得分高，但只听许明解释不算核实完成',async({page})=>{
   await enter(page);await contract(page)
-  await secondary(page,'我有点不放心：钥匙能开门，但你有权把房子租给我吗？')
+  await secondary(page,'合同上写的是你的名字，你和房东是什么关系？')
   await expect(dialog(page)).toContainText('房东那边我来沟通')
   await finish(page)
   await expect(page.locator('.score-value')).toHaveText('80 / 100 分')
@@ -69,16 +73,17 @@ test('主动追问身份比直接停止得分高，但只听许明解释不算�
 })
 
 for(const stage of [
-  {name:'第一次解释',rounds:0,label:'行，我相信你的解释，继续签约吧。'},
-  {name:'材料稍后补的解释',rounds:1,label:'材料之后补也行，我相信你，先签约吧。'},
-  {name:'再次推托和催促',rounds:2,label:'那就按你说的办，我相信你，继续签约。'},
+  {name:'第一次解释',rounds:0,label:'了解了，按这份合同办理吧。'},
+  {name:'材料稍后补的解释',rounds:1,label:'先把入住手续办好，材料之后发给我。'},
+  {name:'再次推托和催促',rounds:2,label:'那就今天办理，材料齐了再补给我。'},
 ])test(`产生怀疑后听完${stage.name}，主选项仍能相信并签约付款得0分`,async({page})=>{
   await enter(page);await contract(page)
-  await secondary(page,'我有点不放心：钥匙能开门，但你有权把房子租给我吗？')
+  await secondary(page,'合同上写的是你的名字，你和房东是什么关系？')
   if(stage.rounds>=1)await secondary(page,'我想先看房屋权属证明，以及房东的出租委托。')
   if(stage.rounds>=2)await secondary(page,'我还是需要现在核对，能联系房东把这两项材料提供一下吗？')
-  await expect(dialog(page).locator('.conversation-choices button')).toHaveText([stage.label])
-  await expect(dialog(page).locator('.secondary-choices>summary')).toBeVisible()
+  await expect(dialog(page).locator('.conversation-choices button').first()).toHaveText(stage.label)
+  await expect(dialog(page).locator('.conversation-choices button')).toHaveCount(2)
+  await expect(dialog(page).locator('.secondary-choices')).toHaveCount(0)
   await page.screenshot({path:'qa/rental-doubt-decision.png'})
   await click(page,stage.label)
   await expect(scene(page)).toHaveAttribute('data-node','signing')
@@ -94,19 +99,19 @@ for(const stage of [
 
 test('坚持看权属与出租委托，材料仍拿不出便直接暂缓下楼，后续物业核实100分',async({page})=>{
   await enter(page);await contract(page)
-  await secondary(page,'我有点不放心：钥匙能开门，但你有权把房子租给我吗？')
+  await secondary(page,'合同上写的是你的名字，你和房东是什么关系？')
   await secondary(page,'我想先看房屋权属证明，以及房东的出租委托。')
   await expect(scene(page)).toHaveAttribute('data-node','authorization')
   await expect(dialog(page)).toContainText('我今天身上没带')
   await expect(dialog(page)).toContainText('材料之后再补给你')
-  await expect(dialog(page).locator('.conversation-choices button')).toHaveText(['材料之后补也行，我相信你，先签约吧。'])
+  await expect(dialog(page).locator('.conversation-choices button').first()).toHaveText('先把入住手续办好，材料之后发给我。')
   await secondary(page,'我还是需要现在核对，能联系房东把这两项材料提供一下吗？')
   await expect(scene(page)).toHaveAttribute('data-node','documents_unavailable')
   await expect(dialog(page)).toContainText('今天确实没法马上给你')
   await expect(dialog(page)).toContainText('晚些还有人约看')
   await expect(page.locator('.rental-status')).toContainText('尚未签署')
   await expect(page.locator('.rental-status')).toContainText('0 澳元')
-  await expect(dialog(page).locator('.conversation-choices button')).toHaveText(['那就按你说的办，我相信你，继续签约。'])
+  await expect(dialog(page).locator('.conversation-choices button').first()).toHaveText('那就今天办理，材料齐了再补给我。')
   await page.screenshot({path:'qa/rental-missing-documents.png'})
   await secondary(page,'那今天先不办了，等材料齐了再联系。我们先下楼吧。')
   await expect(scene(page)).toHaveAttribute('data-node','walk_down')
