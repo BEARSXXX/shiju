@@ -28,6 +28,37 @@ test('消息按原句给出依据；离开后清空',async ({page})=>{
   await page.getByRole('navigation',{name:'主导航'}).getByRole('button',{name:'反诈工具箱',exact:true}).click()
   await expect(input).toHaveValue('')
 })
+test('消息检查区分宣传转述、普通保密协议和实际索要验证码', async ({page}) => {
+  const input = page.getByLabel('消息原文')
+  const checkButton = page.getByRole('button', {name:'检查这段消息'})
+  for (const text of ['请签署保密协议，然后到会议室开会。', '警方提醒：骗子会要求你把验证码发给他。']) {
+    await input.fill(text)
+    await checkButton.click()
+    await expect(page.getByRole('heading', {name:'当前规则未发现明确的风险请求'})).toBeVisible()
+  }
+  await input.fill('请把验证码告诉我，另外小心骗子。')
+  await checkButton.click()
+  await expect(page.locator('.msg-verdict')).toContainText('发现高风险请求')
+  await expect(page.locator('blockquote mark')).toHaveText('验证码告诉')
+})
+test('从消息打开 App 检查，并按完整英文软件名匹配', async ({page}) => {
+  const message = page.getByLabel('消息原文')
+  await message.fill('请使用 ToDesk for Windows。')
+  await page.getByRole('button', {name:'检查这段消息'}).click()
+  await page.getByRole('button', {name:'查一查 ToDesk', exact:true}).click()
+  const appName = page.getByLabel('软件名称')
+  await expect(appName).toHaveValue('ToDesk')
+  await expect(page.getByRole('heading', {name:/ToDesk.*远程控制/})).toBeVisible()
+  await appName.fill('online')
+  await page.getByRole('button', {name:'查一查', exact:true}).click()
+  await expect(page.getByRole('heading', {name:'没有收录这个软件'})).toBeVisible()
+
+  await openTool(page, '消息疑点检查')
+  await page.getByRole('button', {name:'退款客服', exact:true}).click()
+  await page.getByRole('button', {name:'查一查 腾讯会议', exact:true}).click()
+  await expect(appName).toHaveValue('腾讯会议')
+  await expect(page.getByRole('heading', {name:/腾讯会议.*屏幕共享/})).toBeVisible()
+})
 test('二维码本机读出取件码，链接只显示真实主机名',async ({page})=>{
   const attempts:string[]=[]
   page.on('request',r=>{if (/^https?:/.test(r.url())) attempts.push(r.url())})
