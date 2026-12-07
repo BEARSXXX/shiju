@@ -8,6 +8,8 @@ from .cases import load_cases, public_case
 from .dialogue import Dialogue
 from .engine import ActionError
 from .repository import Repository, Conflict
+from .message_analysis import AnalysisError, check_channel, check_screenshot, check_text
+from .sensitive_text import detect as detect_sensitive
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,6 +43,22 @@ class ActionRequest(BaseModel):
     text: str = Field(default='', max_length=400)
 
 
+class ScreenshotRequest(BaseModel):
+    # data URL 形式的图片；base64 会比原图大三分之一，所以上限比 8 MB 宽一些。
+    image: str = Field(min_length=20, max_length=12_000_000)
+
+
+class MessageTextRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=8000)
+
+
+class ChannelRequest(BaseModel):
+    claimed: str = Field(default='', max_length=60)
+    number: str = Field(default='', max_length=40)
+    app: str = Field(default='', max_length=40)
+    rule: str = Field(default='', max_length=400)
+
+
 def create_app(cases_dir: Path | None = None) -> FastAPI:
     settings = tomllib.loads((ROOT / 'config.toml').read_text(encoding='utf-8'))
     cases = load_cases(cases_dir or ROOT / 'cases')
@@ -62,6 +80,10 @@ def create_app(cases_dir: Path | None = None) -> FastAPI:
     @app.exception_handler(Conflict)
     async def conflict(request, exc):
         return JSONResponse(status_code=409, content={'detail': str(exc)})
+
+    @app.exception_handler(AnalysisError)
+    async def analysis_error(request, exc):
+        return JSONResponse(status_code=exc.status, content={'detail': str(exc)})
 
     @app.exception_handler(KeyError)
     async def missing(request, exc):
@@ -90,6 +112,25 @@ def create_app(cases_dir: Path | None = None) -> FastAPI:
     @app.delete('/api/sessions/{sid}', status_code=204)
     def discard(sid: str):
         repo.discard(sid)
+
+    # 反诈工具箱：消息疑点检查，截图和文字都交给大模型分析。配置写在 config.toml 的 [vision]。
+    @app.post('/api/tools/screenshot-check')
+    def screenshot_check(body: ScreenshotRequest):
+        return check_screenshot(settings.get('vision', {}), body.image)
+
+    @app.post('/api/tools/message-check')
+    def message_check(body: MessageTextRequest):
+        return check_text(settings.get('vision', {}), body.text)
+
+    # 反诈工具箱：截图隐私处理的自动识别，本机 OCR，截图不发往外部
+    @app.post('/api/tools/sensitive-text')
+    def sensitive_text(body: ScreenshotRequest):
+        return detect_sensitive(body.image)
+
+    # 反诈工具箱：官方渠道核验的模型综合判断，本地号码规则在前端完成
+    @app.post('/api/tools/channel-check')
+    def channel_check(body: ChannelRequest):
+        return check_channel(settings.get('vision', {}), body.claimed, body.number, body.app, body.rule)
 
     # Authoring metadata is separate from the player API. No answer key in case catalogue.
     @app.get('/api/authoring')

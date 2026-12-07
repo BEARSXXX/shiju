@@ -41,23 +41,32 @@ test('消息检查区分宣传转述、普通保密协议和实际索要验证�
   await expect(page.locator('.msg-verdict')).toContainText('发现高风险请求')
   await expect(page.locator('blockquote mark')).toHaveText('验证码告诉')
 })
-test('从消息打开 App 检查，并按完整英文软件名匹配', async ({page}) => {
+test('从消息打开官方渠道核验，并按完整英文软件名匹配与号码规则核验', async ({page}) => {
   const message = page.getByLabel('消息原文')
   await message.fill('请使用 ToDesk for Windows。')
   await page.getByRole('button', {name:'检查这段消息'}).click()
   await page.getByRole('button', {name:'查一查 ToDesk', exact:true}).click()
-  const appName = page.getByLabel('软件名称')
+  const appName = page.getByLabel('对方让你安装的软件')
   await expect(appName).toHaveValue('ToDesk')
-  await expect(page.getByRole('heading', {name:/ToDesk.*远程控制/})).toBeVisible()
+  await expect(page.getByRole('heading', {name:/ToDesk（远程控制）/})).toBeVisible()
   await appName.fill('online')
-  await page.getByRole('button', {name:'查一查', exact:true}).click()
+  await page.getByRole('button', {name:'核验', exact:true}).click()
   await expect(page.getByRole('heading', {name:'没有收录这个软件'})).toBeVisible()
 
+  await page.getByRole('button', {name:'真官方号码', exact:true}).click()
+  await expect(page.getByRole('heading', {name:/官方号码：支付宝/})).toBeVisible()
+  await page.getByRole('button', {name:'自称工行，境外号码', exact:true}).click()
+  await expect(page.getByRole('heading', {name:/境外号码/})).toBeVisible()
+
   await openTool(page, '消息疑点检查')
+  await page.getByLabel('联网判断').check()
+  await page.getByRole('button', {name:'检查这段消息'}).click()
+  await expect(page.getByText(/还没有配置|离线单文件版不支持/)).toBeVisible()
+  await page.getByLabel('联网判断').uncheck()
   await page.getByRole('button', {name:'退款客服', exact:true}).click()
   await page.getByRole('button', {name:'查一查 腾讯会议', exact:true}).click()
   await expect(appName).toHaveValue('腾讯会议')
-  await expect(page.getByRole('heading', {name:/腾讯会议.*屏幕共享/})).toBeVisible()
+  await expect(page.getByRole('heading', {name:/腾讯会议（屏幕共享）/})).toBeVisible()
 })
 test('二维码本机读出取件码，链接只显示真实主机名',async ({page})=>{
   const attempts:string[]=[]

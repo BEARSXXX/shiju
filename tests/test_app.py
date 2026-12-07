@@ -284,3 +284,129 @@ def test_case_rejects_ambiguous_or_operational_typed_routes():
     action['target'] = 'risk_end'
     with pytest.raises(CaseError, match='无操作效果'):
         validate_case(case)
+
+
+# ---- 聊天截图识别 ----
+import base64 as _b64
+from backend import message_analysis as _shot
+
+_PNG = 'data:image/png;base64,' + _b64.b64encode(b'\x89PNG\r\n\x1a\n' + b'0' * 32).decode()
+
+
+def test_screenshot_check_needs_configuration(monkeypatch):
+    # 测试不能依赖本机是否设置了 key，这里先把它去掉
+    monkeypatch.delenv('SHIJU_VISION_API_KEY', raising=False)
+    with pytest.raises(_shot.AnalysisError) as err:
+        _shot.check_screenshot({'provider': 'compatible', 'base_url': 'https://example.test', 'model': 'm'}, _PNG)
+    assert err.value.status == 503
+    assert '配置' in str(err.value)
+
+
+def test_screenshot_rejects_non_image():
+    fake = 'data:image/png;base64,' + _b64.b64encode(b'not really a png').decode()
+    with pytest.raises(_shot.AnalysisError) as err:
+        _shot.parse_image(fake)
+    assert err.value.status == 400
+
+
+def test_screenshot_result_is_normalized(monkeypatch):
+    reply = '```json\n{"text": "对方：把验证码发我", "risks": [{"title": "索要验证码", "level": "极高", "evidence": "把验证码发我", "advice": "不要发"}, "坏数据"], "summary": "高风险", "extra": 1}\n```'
+
+    class FakeResponse:
+        def raise_for_status(self): pass
+        def json(self): return {'choices': [{'message': {'content': reply}}]}
+
+    class FakeClient:
+        def __init__(self, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def post(self, url, headers, json):
+            assert url == 'https://example.test/chat/completions'
+            assert json['messages'][0]['content'][1]['image_url']['url'].startswith('data:image/png;base64,')
+            return FakeResponse()
+
+    monkeypatch.setenv('SHIJU_VISION_API_KEY', 'k')
+    monkeypatch.setattr(_shot.httpx, 'Client', FakeClient)
+    settings = {'provider': 'compatible', 'base_url': 'https://example.test/', 'model': 'm'}
+    result = _shot.check_screenshot(settings, _PNG)
+    assert result == {'text': '对方：把验证码发我', 'summary': '高风险', 'risks': [
+        {'title': '索要验证码', 'level': '中', 'evidence': '把验证码发我', 'advice': '不要发'}]}
+
+
+def test_message_text_check_needs_configuration(monkeypatch):
+    monkeypatch.delenv('SHIJU_VISION_API_KEY', raising=False)
+    with pytest.raises(_shot.AnalysisError) as err:
+        _shot.check_text({'provider': 'compatible', 'base_url': 'https://example.test', 'model': 'm'}, '请把验证码发我')
+    assert err.value.status == 503
+
+
+def test_message_text_keeps_original_words(monkeypatch):
+    reply = '{"text": "模型改写过的文字", "risks": [{"title": "索要验证码", "level": "高", "evidence": "把验证码发我", "advice": "不要发"}], "summary": "高风险"}'
+
+    class FakeResponse:
+        def raise_for_status(self): pass
+        def json(self): return {'choices': [{'message': {'content': reply}}]}
+
+    class FakeClient:
+        def __init__(self, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def post(self, url, headers, json):
+            assert json['messages'][0]['content'][0]['text'].endswith('把验证码发我')
+            return FakeResponse()
+
+    monkeypatch.setenv('SHIJU_VISION_API_KEY', 'k')
+    monkeypatch.setattr(_shot.httpx, 'Client', FakeClient)
+    settings = {'provider': 'compatible', 'base_url': 'https://example.test', 'model': 'm'}
+    result = _shot.check_text(settings, '  把验证码发我 ')
+    assert result['text'] == '把验证码发我'
+    assert result['risks'][0]['level'] == '高'
+
+
+def test_channel_check_sends_all_fields(monkeypatch):
+    reply = '{"risks": [{"title": "号码对不上", "level": "高", "evidence": "13812345678", "advice": "挂断"}], "summary": "冒充"}'
+
+    class FakeResponse:
+        def raise_for_status(self): pass
+        def json(self): return {'choices': [{'message': {'content': reply}}]}
+
+    class FakeClient:
+        def __init__(self, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def post(self, url, headers, json):
+            prompt = json['messages'][0]['content'][0]['text']
+            assert '对方自称：工商银行' in prompt and '联系号码：13812345678' in prompt
+            assert '要求安装的软件：' not in prompt
+            return FakeResponse()
+
+    monkeypatch.setenv('SHIJU_VISION_API_KEY', 'k')
+    monkeypatch.setattr(_shot.httpx, 'Client', FakeClient)
+    settings = {'provider': 'compatible', 'base_url': 'https://example.test', 'model': 'm'}
+    result = _shot.check_channel(settings, '工商银行', '13812345678', '', '个人手机号')
+    assert result['risks'][0]['level'] == '高' and result['summary'] == '冒充'
+
+
+def test_channel_check_needs_some_input():
+    with pytest.raises(_shot.AnalysisError) as err:
+        _shot.check_channel({}, ' ', '', '', '')
+    assert err.value.status == 400
+
+
+from backend import sensitive_text as _sensitive
+
+
+def test_sensitive_text_finds_and_locates_items():
+    lines = [
+        {'text': '手机：13812345678', 'box': [100, 50, 300, 30]},
+        {'text': '订单号:202612061234567890', 'box': [100, 90, 400, 30]},
+        {'text': '身份证 110101199003071234', 'box': [100, 130, 400, 30]},
+        {'text': '金额 1000.50 今天天气不错', 'box': [100, 170, 400, 30]},
+    ]
+    items = _sensitive.find_sensitive(lines)
+    assert [item['kind'] for item in items] == ['手机号', '标注的个人信息', '身份证号']
+    phone = items[0]
+    # 遮挡框只盖住号码那一段：在整行方框之内，并且不从行首开始
+    x, y, width, height = phone['box']
+    assert 100 < x and x + width <= 400 and (y, height) == (50, 30)
+    assert '5678' not in phone['preview'] and '1234' not in phone['preview']
