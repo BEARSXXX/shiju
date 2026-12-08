@@ -185,3 +185,113 @@ export function readPixels(image: HTMLImageElement): ImageData {
   ctx.drawImage(image, 0, 0)
   return ctx.getImageData(0, 0, canvas.width, canvas.height)
 }
+
+// ---------- AI 标识与修图软件痕迹（读文件元数据）----------
+// 只读文件头里的元数据区域，不读图像数据本身：
+//   JPG：从文件开头到第一个 SOS 标记（0xFFDA，之后是压缩后的图像数据）
+//   PNG：除 IDAT（图像数据）以外的所有数据块
+// 这样既读得到 EXIF、XMP、PNG 文本块，又不会在图像数据的乱码里误碰到关键词。
+
+export interface MetadataClue {
+  suspicious: boolean
+  title: string
+  detail: string
+}
+
+function metadataBytes(bytes: Uint8Array, type: string): Uint8Array {
+  if (type === 'image/jpeg') {
+    for (let i = 2; i + 1 < bytes.length; i++) {
+      if (bytes[i] === 0xFF && bytes[i + 1] === 0xDA) return bytes.subarray(0, i)
+    }
+    return bytes
+  }
+  if (type === 'image/png') {
+    const parts: Uint8Array[] = []
+    let offset = 8                                   // PNG 文件签名占 8 字节
+    while (offset + 12 <= bytes.length) {
+      const length = ((bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3]) >>> 0
+      const name = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8))
+      if (name !== 'IDAT') parts.push(bytes.subarray(offset + 4, offset + 8 + length))
+      offset += 12 + length                          // 长度 4 + 类型 4 + 数据 + CRC 4
+    }
+    const total = parts.reduce((sum, part) => sum + part.length, 0)
+    const joined = new Uint8Array(total)
+    let at = 0
+    for (const part of parts) { joined.set(part, at); at += part.length }
+    return joined
+  }
+  return bytes
+}
+
+// 国标 GB 45438-2025 的隐式标识：元数据里有一段 AIGC={"Label":"1","ContentProducer":...} 形式的 JSON
+// Label：1 属于 AI 生成合成内容；2 可能是（传播平台判断）；3 疑似（传播平台判断）
+const AIGC_LABELS: Record<string, string> = { '1': '属于 AI 生成合成内容', '2': '可能是 AI 生成合成内容', '3': '疑似 AI 生成合成内容' }
+
+function findAigcLabel(text: string): Record<string, string> | null {
+  let from = 0
+  while (true) {
+    const at = text.indexOf('AIGC', from)
+    if (at < 0) return null
+    from = at + 4
+    // XMP 里 JSON 的引号会被写成 &quot;
+    const window = text.slice(at, at + 3000).replace(/&quot;/g, '"')
+    const json = window.match(/\{[^{}]*"Label"[^{}]*\}/)
+    if (!json) continue
+    try { return JSON.parse(json[0]) } catch { continue }
+  }
+}
+
+// 常见修图软件写在元数据里的名字（EXIF 的 Software、XMP 的 CreatorTool 等）
+const EDITORS: [RegExp, string][] = [
+  [/Adobe Photoshop|Photoshop/i, 'Adobe Photoshop'],
+  [/Lightroom/i, 'Adobe Lightroom'],
+  [/Adobe Express/i, 'Adobe Express'],
+  [/GIMP/, 'GIMP'],
+  [/Snapseed/i, 'Snapseed'],
+  [/PicsArt/i, 'PicsArt'],
+  [/Meitu|美图/i, '美图秀秀'],
+  [/Xingtu|醒图/i, '醒图'],
+  [/Canva(?!s)/i, 'Canva'],
+  [/Pixelmator/i, 'Pixelmator'],
+  [/Affinity Photo/i, 'Affinity Photo'],
+  [/Fotor/i, 'Fotor'],
+]
+
+// 其他 AI 生成痕迹：国际通用的 IPTC 来源类型、Stable Diffusion / ComfyUI 写进 PNG 的生成参数、
+// 带有 AI 生成方名字的 C2PA 内容凭证
+const AI_TRACES: [RegExp, string][] = [
+  [/trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia|algorithmicMedia/, '国际通用的 IPTC 来源类型标着「由 AI 模型生成」'],
+  [/Steps: \d+, Sampler:|Negative prompt:/, '文件里存着 Stable Diffusion 类工具的生成参数（步数、采样器、提示词）'],
+  [/"class_type"\s*:/, '文件里存着 ComfyUI 的生成流程'],
+]
+const C2PA_AI_MAKERS = /OpenAI|ChatGPT|DALL|Firefly|Gemini|Imagen|Midjourney|Copilot|Bing Image/i
+
+export async function metadataClues(file: File): Promise<MetadataClue[]> {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const text = new TextDecoder('utf-8').decode(metadataBytes(bytes, file.type))
+  const clues: MetadataClue[] = []
+
+  const aigc = findAigcLabel(text)
+  if (aigc) {
+    const meaning = AIGC_LABELS[String(aigc.Label)] ?? `标识值为 ${aigc.Label}`
+    const maker = aigc.ContentProducer ? `，生成方编码 ${aigc.ContentProducer}` : ''
+    clues.push({ suspicious: true, title: '带有国家标准的 AI 生成标识', detail: `文件元数据里写着《人工智能生成合成内容标识方法》（GB 45438-2025）规定的隐式标识：${meaning}${maker}。这是生成这张图的 AI 服务按规定写进去的。` })
+  }
+  for (const [pattern, what] of AI_TRACES) {
+    if (pattern.test(text)) clues.push({ suspicious: true, title: '文件里记录了 AI 生成信息', detail: `${what}。` })
+  }
+  if (/c2pa/.test(text)) {
+    const maker = text.match(C2PA_AI_MAKERS)
+    clues.push(maker
+      ? { suspicious: true, title: '内容凭证显示由 AI 生成', detail: `文件带有 C2PA 内容凭证（一种记录图片来源的国际标准），里面出现了「${maker[0]}」，说明这张图由该 AI 工具生成或编辑过。` }
+      : { suspicious: false, title: '带有内容凭证', detail: '文件带有 C2PA 内容凭证（一种记录图片来源和编辑历史的国际标准），但没有看到 AI 生成的记录。' })
+  }
+  const editors = EDITORS.filter(([pattern]) => pattern.test(text)).map(([, name]) => name)
+  if (editors.length) {
+    clues.push({ suspicious: true, title: '被修图软件保存过', detail: `元数据里记录着 ${[...new Set(editors)].join('、')}。手机截图本来不会经过修图软件，截图里出现这些记录，说明它被打开编辑后又重新保存过。` })
+  }
+  if (!clues.length) {
+    clues.push({ suspicious: false, title: '没有找到 AI 标识和修图软件记录', detail: '文件元数据里没有 AI 生成标识，也没有修图软件的记录。注意：微信等软件转发时常常会清掉这些信息，没找到不代表没有。' })
+  }
+  return clues
+}

@@ -2,9 +2,9 @@
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { readImage } from './localFiles'
 import {
-  amplify, backgroundNoise, checkScreenSize, errorLevels, readPixels,
+  amplify, backgroundNoise, checkScreenSize, errorLevels, metadataClues, readPixels,
   ELA_QUALITY, FLAT_BLOCK, MIN_BACKGROUND_BLOCKS, NOISE_SUSPICIOUS,
-  type NoiseResult, type SizeCheck
+  type MetadataClue, type NoiseResult, type SizeCheck
 } from './imageForensics'
 
 // ---------- 图片检查 ----------
@@ -16,6 +16,7 @@ const board = ref<HTMLCanvasElement | null>(null)
 const photo = shallowRef<HTMLImageElement | null>(null)
 const size = shallowRef<SizeCheck | null>(null)
 const noise = shallowRef<NoiseResult | null>(null)
+const clues = shallowRef<MetadataClue[]>([])         // 元数据里的 AI 标识、修图软件记录
 const diff = shallowRef<ImageData | null>(null)       // 误差分析，只有 JPG 有；未放大，切换放大倍数时不用重算
 const view = ref<View>('original')
 const gain = ref(20)
@@ -27,7 +28,8 @@ let loadId = 0
 const findings = computed<Finding[]>(() => {
   const image = photo.value
   if (!image) return []
-  const list: Finding[] = []
+  // 元数据的发现最直接，放在最前面
+  const list: Finding[] = [...clues.value]
   const w = image.naturalWidth, h = image.naturalHeight
   const s = size.value
   if (s?.kind === 'native') {
@@ -78,7 +80,7 @@ watch([view, gain], paint)
 
 function clear() {
   loadId++
-  photo.value = null; size.value = null; noise.value = null; diff.value = null
+  photo.value = null; size.value = null; noise.value = null; diff.value = null; clues.value = []
   status.value = ''; busy.value = false; view.value = 'original'
   if (picker.value) picker.value.value = ''
 }
@@ -88,10 +90,12 @@ async function open(event: Event) {
   if (!file) return
   loadId++
   const current = loadId
-  photo.value = null; size.value = null; noise.value = null; diff.value = null; view.value = 'original'
+  photo.value = null; size.value = null; noise.value = null; diff.value = null; clues.value = []; view.value = 'original'
   busy.value = true; status.value = '正在检查图片…'
   try {
     const image = await readImage(file)
+    if (current !== loadId) return
+    clues.value = await metadataClues(file)
     if (current !== loadId) return
     size.value = checkScreenSize(image.naturalWidth, image.naturalHeight)
     noise.value = backgroundNoise(readPixels(image))
@@ -133,7 +137,7 @@ async function open(event: Event) {
 
     <div v-if="photo" class="tool-result verdict" :class="{ warn: suspiciousCount }" aria-live="polite">
       <h3>{{ suspiciousCount ? `发现 ${suspiciousCount} 处疑点` : '未发现明显修改痕迹' }}</h3>
-      <article v-for="item in findings" :key="item.title">
+      <article v-for="(item, i) in findings" :key="i">
         <h4><span :class="['risk-level', item.suspicious ? 'level-高' : 'level-低']">{{ item.suspicious ? '疑点' : '正常' }}</span>{{ item.title }}</h4>
         <p>{{ item.detail }}</p>
       </article>
