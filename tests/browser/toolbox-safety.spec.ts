@@ -138,7 +138,7 @@ test('遮挡缩放及滚动后坐标准确，支持点击取消、撤销、重�
   await expect(page.getByRole('button',{name:'导出遮挡副本'})).toBeDisabled()
   await page.getByRole('button',{name:'撤销',exact:true}).click()
   await expect(page.getByRole('button',{name:'导出遮挡副本'})).toBeEnabled()
-  await page.getByRole('button',{name:'换一张图'}).click()
+  await page.getByRole('button',{name:'清空',exact:true}).click()
   await expect(page.locator('.mask-board')).toHaveCount(0)
 })
 
