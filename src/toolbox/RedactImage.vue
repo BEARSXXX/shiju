@@ -173,6 +173,10 @@ async function detect() {
 function toggleType(type:string) {
   edit(()=>{ enabled.value=enabled.value.includes(type)?enabled.value.filter(t=>t!==type):[...enabled.value,type] })
 }
+// 清除全部：去掉手动框，并把所有自动结果标为单独取消（类型开关不动，撤销一次可恢复）
+function clearAll() {
+  edit(()=>{ manual.value=[]; dismissed.value=found.value.map((_,i)=>i) })
+}
 function toggleFound(index:number) {
   edit(()=>{ dismissed.value=dismissed.value.includes(index)?dismissed.value.filter(i=>i!==index):[...dismissed.value,index] })
 }
@@ -251,7 +255,7 @@ function save() {
   </div>
 
   <template v-if="original">
-    <div class="tool-actions"><button :disabled="!past.length || !!start || saving" @click="undo">撤销</button><button :disabled="!future.length || !!start || saving" @click="redo">重做</button><button class="tool-primary" :disabled="!ready" @click="save">导出遮挡副本</button><span>已遮挡 {{masks.length}} 处</span></div>
+    <div class="tool-actions"><button :disabled="!past.length || !!start || saving" @click="undo">撤销</button><button :disabled="!future.length || !!start || saving" @click="redo">重做</button><button :disabled="!masks.length || !!start || saving" @click="clearAll">清除全部遮挡</button><button class="tool-primary" :disabled="!ready" @click="save">导出遮挡副本</button><span>已遮挡 {{masks.length}} 处</span></div>
     <details v-if="found.length" class="mask-more"><summary>识别明细（{{found.length}} 处）</summary>
       <label v-for="(item,i) in found" :key="i"><input type="checkbox" :checked="enabled.includes(item.type) && !dismissed.includes(i)" :disabled="!enabled.includes(item.type) || saving" @change="toggleFound(i)">{{item.kind}}：{{item.preview}}</label>
     </details>
