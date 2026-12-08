@@ -112,7 +112,6 @@ test('遮挡缩放及滚动后坐标准确，支持点击取消、撤销、重�
   await imageInput(page,'paste',Array.from(await readFile(qrFile)))
   await expect(page.locator('.mask-board')).toBeVisible()
   await draw(page,5,5,25,25)
-  await page.getByText('缩放',{exact:true}).click()
   for (let i=0;i<7;i++) await page.getByRole('button',{name:'放大',exact:true}).click()
   await page.locator('.image-viewport').evaluate(e=>{e.scrollLeft=20;e.scrollTop=20})
   await draw(page,40,40,20,20)
@@ -125,7 +124,7 @@ test('遮挡缩放及滚动后坐标准确，支持点击取消、撤销、重�
   await page.getByRole('button',{name:'重做',exact:true}).click()
   await expect(page.getByText('已遮挡 1 处')).toBeVisible()
   await page.getByRole('button',{name:'撤销',exact:true}).click()
-  await page.getByRole('button',{name:'适应窗口'}).click()
+  await page.getByRole('button',{name:'默认大小'}).click()
   const bytes=await download(page,'导出遮挡副本')
   const sample=await page.evaluate(async base64=>{
     const img=new Image();img.src='data:image/png;base64,'+base64;await img.decode()

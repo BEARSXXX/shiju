@@ -9,16 +9,13 @@ interface Box { x:number; y:number; width:number; height:number }
 interface Found { type:string; kind:string; preview:string; box:Box }
 // 一处要涂黑的区域。label 画在框上，导出时不画
 interface Mask extends Box { label:string; foundIndex:number|null }
-// 撤销/重做保存的状态：手动框、开着的类型、被单独取消的自动结果
-interface EditState { manual:Box[]; enabled:string[]; dismissed:number[] }
+// 撤销/重做保存的状态：识别结果、被取消的自动结果、手动框
+interface EditState { found:Found[]; dismissed:number[]; manual:Box[] }
 
-// 类型开关，按这个顺序显示。long_number 默认关闭：订单号这类通常不算隐私，需要时再打开
-const TYPES=[
-  {type:'phone',name:'电话号码'},{type:'id_card',name:'身份证号'},{type:'bank_card',name:'银行卡号'},
-  {type:'address',name:'地址'},{type:'code',name:'验证码'},{type:'qrcode',name:'二维码'},
-  {type:'account',name:'姓名与账号'},{type:'long_number',name:'订单号等长数字'}
-]
-const DEFAULT_ENABLED=TYPES.map(t=>t.type).filter(type=>type!=='long_number')
+// 识别明细按这个顺序排列
+const TYPE_ORDER=['phone','id_card','bank_card','address','code','qrcode','account','long_number']
+// 这些类型识别出来后默认不遮：订单号这类通常不算隐私，需要时在明细里勾选
+const OFF_BY_DEFAULT=['long_number']
 
 const original=shallowRef<HTMLImageElement|null>(null)
 const board=ref<HTMLCanvasElement|null>(null)
@@ -27,7 +24,7 @@ const picker=ref<HTMLInputElement|null>(null)
 const label=ref(''), status=ref('')
 const zoom=ref(1), fitScale=ref(1), saving=ref(false), loading=ref(false)
 const found=ref<Found[]>([]), detected=ref(false), detecting=ref(false)
-const manual=ref<Box[]>([]), enabled=ref<string[]>([...DEFAULT_ENABLED]), dismissed=ref<number[]>([])
+const manual=ref<Box[]>([]), dismissed=ref<number[]>([])
 const past=ref<EditState[]>([]), future=ref<EditState[]>([])
 const start=ref<Point|null>(null), draft=ref<Box|null>(null)
 let fileDataUrl=''
@@ -35,15 +32,14 @@ let observer:ResizeObserver|undefined
 let loadId=0
 let pointer:number|null=null
 
-// 最终要涂黑的所有区域：开着的类型里、没被单独取消的自动结果 + 手动框
+// 最终要涂黑的所有区域：没被取消的自动结果 + 手动框
 const masks=computed<Mask[]>(()=>{
   const auto=found.value
     .map((item,i)=>({...item.box,label:item.kind,foundIndex:i}))
-    .filter(mask=>enabled.value.includes(found.value[mask.foundIndex].type) && !dismissed.value.includes(mask.foundIndex))
+    .filter(mask=>!dismissed.value.includes(mask.foundIndex))
   const hand=manual.value.map(box=>({...box,label:'手动',foundIndex:null}))
   return [...auto,...hand]
 })
-const countOf=(type:string)=>found.value.filter(item=>item.type===type).length
 const ready=computed(()=>!!original.value && masks.value.length>0 && !start.value && !saving.value && !loading.value)
 const scale=computed(()=>fitScale.value*zoom.value)
 
@@ -57,8 +53,8 @@ onDeactivated(cancel)
 onBeforeUnmount(()=>{ loadId++; observer?.disconnect() })
 
 // ---------- 撤销 / 重做 ----------
-function snapshot():EditState { return {manual:manual.value.map(b=>({...b})),enabled:[...enabled.value],dismissed:[...dismissed.value]} }
-function restore(state:EditState) { manual.value=state.manual; enabled.value=state.enabled; dismissed.value=state.dismissed; status.value=''; paint() }
+function snapshot():EditState { return {found:found.value,dismissed:[...dismissed.value],manual:manual.value.map(b=>({...b}))} }
+function restore(state:EditState) { found.value=state.found; dismissed.value=state.dismissed; manual.value=state.manual; status.value=''; paint() }
 // 所有改动都经过这里：先存一份旧状态，再改
 function edit(apply:()=>void) { past.value.push(snapshot()); future.value=[]; apply(); status.value=''; paint() }
 function undo() { const previous=past.value.pop(); if (previous) { future.value.push(snapshot()); restore(previous) } }
@@ -158,20 +154,22 @@ async function detect() {
     const qr=findQrCode(photo)
     const result=await api<{items:{type:string;kind:string;preview:string;box:number[]}[]}>('/tools/sensitive-text','POST',{image:fileDataUrl},60000)
     if (current!==loadId) return
-    const items=result.items.map(item=>({type:item.type,kind:item.kind,preview:item.preview,box:{x:item.box[0],y:item.box[1],width:item.box[2],height:item.box[3]}}))
-    found.value=qr?[...items,qr]:items
-    dismissed.value=[]
+    const items:Found[]=result.items.map(item=>({type:item.type,kind:item.kind,preview:item.preview,box:{x:item.box[0],y:item.box[1],width:item.box[2],height:item.box[3]}}))
+    if (qr) items.push(qr)
+    items.sort((a,b)=>TYPE_ORDER.indexOf(a.type)-TYPE_ORDER.indexOf(b.type))
+    // 重新识别会替换上一次的结果；手动框保留。整步放进撤销记录
+    edit(()=>{
+      found.value=items
+      dismissed.value=items.map((item,i)=>OFF_BY_DEFAULT.includes(item.type)?i:-1).filter(i=>i>=0)
+    })
     detected.value=true
     const shown=masks.value.filter(mask=>mask.foundIndex!==null).length
-    status.value=found.value.length?`找到 ${found.value.length} 处，已遮挡 ${shown} 处。可用上面的开关按类型调整，点图上的黑框可单独取消。`:'没有找到手机号、证件号这类信息，可以手动框选。'
+    status.value=found.value.length?`找到 ${found.value.length} 处，已遮挡 ${shown} 处。可在下方明细里勾选调整，也可以点图上的黑框取消。`:'没有找到手机号、证件号这类信息，可以手动框选。'
   } catch(e) {
     if (current===loadId) status.value=e instanceof Error?e.message:'识别没有完成，请手动框选。'
   } finally {
     if (current===loadId) { detecting.value=false; paint() }
   }
-}
-function toggleType(type:string) {
-  edit(()=>{ enabled.value=enabled.value.includes(type)?enabled.value.filter(t=>t!==type):[...enabled.value,type] })
 }
 // 清除全部：去掉手动框，并把所有自动结果标为单独取消（类型开关不动，撤销一次可恢复）
 function clearAll() {
@@ -242,36 +240,30 @@ function save() {
   <div class="tool-actions"><label>选择原图<input ref="picker" type="file" accept="image/png,image/jpeg,image/webp" @change="open"></label><button v-if="original" @click="resetAll">换一张图</button></div>
   <p v-if="!original" class="tool-sources">也可以拖入或粘贴图片。识别在本机进行，截图不会发出去。</p>
 
-  <fieldset class="type-switches" :disabled="saving"><legend>要遮挡的信息</legend>
-    <label v-for="t in TYPES" :key="t.type"><input type="checkbox" :checked="enabled.includes(t.type)" @change="toggleType(t.type)">{{t.name}}<small v-if="detected">{{countOf(t.type)}}</small></label>
-  </fieldset>
-
-  <template v-if="original">
-    <div class="tool-actions"><button class="tool-primary" :disabled="detecting || loading || saving || detected" @click="detect">{{detecting?'识别中…':detected?'已识别':'自动识别'}}</button><span class="tool-sources">头像和没写标签的姓名识别不到，请在图上拖框补上</span></div>
-  </template>
-
-  <div ref="viewport" class="image-viewport" tabindex="0" aria-label="图片编辑区域，可滚动查看">
-    <canvas v-if="original" class="mask-board" ref="board" :style="{width:original.naturalWidth*scale+'px',height:original.naturalHeight*scale+'px'}" :width="original.naturalWidth" :height="original.naturalHeight" :aria-label="'待遮挡图片 '+label" @pointerdown="begin" @pointermove="update" @pointerup="finish($event,true)" @pointercancel="finish($event,false)" @lostpointercapture="finish($event,false)"></canvas>
+  <div class="image-frame">
+    <div v-if="original" class="zoom-bar"><button aria-label="缩小" :disabled="zoom<=.25 || !!start" @click="zoom=Math.max(.25,zoom/1.25)">−</button><span>{{Math.round(scale*100)}}%</span><button aria-label="放大" :disabled="zoom>=8 || !!start" @click="zoom=Math.min(8,zoom*1.25)">+</button><button :disabled="!!start" @click="zoom=1; fit()">默认大小</button></div>
+    <div ref="viewport" class="image-viewport" tabindex="0" aria-label="图片编辑区域，可滚动查看">
+      <canvas v-if="original" class="mask-board" ref="board" :style="{width:original.naturalWidth*scale+'px',height:original.naturalHeight*scale+'px'}" :width="original.naturalWidth" :height="original.naturalHeight" :aria-label="'待遮挡图片 '+label" @pointerdown="begin" @pointermove="update" @pointerup="finish($event,true)" @pointercancel="finish($event,false)" @lostpointercapture="finish($event,false)"></canvas>
+    </div>
   </div>
 
   <template v-if="original">
-    <div class="tool-actions"><button :disabled="!past.length || !!start || saving" @click="undo">撤销</button><button :disabled="!future.length || !!start || saving" @click="redo">重做</button><button :disabled="!masks.length || !!start || saving" @click="clearAll">清除全部遮挡</button><button class="tool-primary" :disabled="!ready" @click="save">导出遮挡副本</button><span>已遮挡 {{masks.length}} 处</span></div>
-    <details v-if="found.length" class="mask-more"><summary>识别明细（{{found.length}} 处）</summary>
-      <label v-for="(item,i) in found" :key="i"><input type="checkbox" :checked="enabled.includes(item.type) && !dismissed.includes(i)" :disabled="!enabled.includes(item.type) || saving" @change="toggleFound(i)">{{item.kind}}：{{item.preview}}</label>
-    </details>
-    <details class="mask-more"><summary>缩放</summary>
-      <div class="tool-actions"><button :disabled="zoom<=.25 || !!start" @click="zoom=Math.max(.25,zoom/1.25)">缩小</button><span>{{Math.round(scale*100)}}%</span><button :disabled="zoom>=8 || !!start" @click="zoom=Math.min(8,zoom*1.25)">放大</button><button :disabled="!!start" @click="zoom=1; fit()">适应窗口</button></div>
+    <div class="tool-actions"><button class="tool-primary" :disabled="detecting || loading || saving || !!start" @click="detect">{{detecting?'识别中…':detected?'重新识别':'自动识别'}}</button><button :disabled="!past.length || !!start || saving" @click="undo">撤销</button><button :disabled="!future.length || !!start || saving" @click="redo">重做</button><button :disabled="!masks.length || !!start || saving" @click="clearAll">清除全部遮挡</button><button class="tool-primary" :disabled="!ready" @click="save">导出遮挡副本</button><span>已遮挡 {{masks.length}} 处</span></div>
+    <p class="tool-sources">在图上拖动可以补框，点一下黑框可以取消。头像和没写标签的姓名识别不到，请手动框上。</p>
+    <details v-if="found.length" class="mask-more" open><summary>识别明细（{{found.length}} 处）</summary>
+      <label v-for="(item,i) in found" :key="i"><input type="checkbox" :checked="!dismissed.includes(i)" :disabled="saving" @change="toggleFound(i)">{{item.kind}}：{{item.preview}}</label>
     </details>
   </template>
   <p v-if="status" role="status">{{status}}</p>
 </section></template>
 <style scoped>
-.image-viewport { overflow:auto; max-height:70vh; max-width:100%; margin:14px 0; padding:1px; }
+.image-frame { position:relative; margin:14px 0; }
+.image-viewport { overflow:auto; max-height:70vh; max-width:100%; padding:1px; }
 .mask-board { max-width:none; max-height:none; margin:0; cursor:crosshair; }
-.type-switches { border:0; padding:0; margin:12px 0; display:flex; flex-wrap:wrap; gap:8px; }
-.type-switches legend { font-weight:600; margin-bottom:6px; }
-.type-switches label { display:flex; align-items:center; gap:4px; font-weight:400; padding:4px 10px; border:1px solid #c8d2d8; border-radius:999px; }
-.type-switches small { color:#526775; }
+/* 缩放条浮在图片右上角，不随图片滚动 */
+.zoom-bar { position:absolute; top:8px; right:8px; z-index:1; display:flex; align-items:center; gap:4px; padding:4px 6px; background:rgba(255,255,255,.92); border:1px solid #c8d2d8; border-radius:8px; }
+.zoom-bar button { min-width:32px; padding:2px 8px; }
+.zoom-bar span { min-width:44px; text-align:center; font-size:14px; }
 .mask-more { margin-top:10px; }
 .mask-more summary { cursor:pointer; }
 .mask-more > label { display:flex; align-items:center; font-weight:400; }
