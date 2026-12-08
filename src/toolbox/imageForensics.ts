@@ -55,3 +55,132 @@ export function amplify(diff: ImageData, gain: number): ImageData {
   }
   return out
 }
+
+// ---------- 截图尺寸检查 ----------
+// 手机截图的尺寸由屏幕决定，系统截出来就是屏幕原生分辨率。P 图软件、AI 修图导出时常常会缩放，
+// 于是出现「宽高比和某款手机一样，但尺寸更小」的图。
+// 表里只收竖屏截图；横屏截图会先把宽高对调再比较。
+
+export interface ScreenSize { name: string; width: number; height: number }
+
+export const PHONE_SCREENS: ScreenSize[] = [
+  { name: 'iPhone SE（第二、三代）/ 8', width: 750, height: 1334 },
+  { name: 'iPhone 8 Plus', width: 1242, height: 2208 },
+  { name: 'iPhone X / XS / 11 Pro', width: 1125, height: 2436 },
+  { name: 'iPhone XR / 11', width: 828, height: 1792 },
+  { name: 'iPhone XS Max / 11 Pro Max', width: 1242, height: 2688 },
+  { name: 'iPhone 12 / 13 / 14', width: 1170, height: 2532 },
+  { name: 'iPhone 12 mini / 13 mini', width: 1080, height: 2340 },
+  { name: 'iPhone 12 Pro Max / 13 Pro Max / 14 Plus', width: 1284, height: 2778 },
+  { name: 'iPhone 14 Pro / 15 / 15 Pro / 16', width: 1179, height: 2556 },
+  { name: 'iPhone 14 Pro Max / 15 Plus / 15 Pro Max / 16 Plus', width: 1290, height: 2796 },
+  { name: 'iPhone 16 Pro', width: 1206, height: 2622 },
+  { name: 'iPhone 16 Pro Max', width: 1320, height: 2868 },
+  { name: '常见安卓手机（1080 宽）', width: 1080, height: 2400 },
+  { name: '常见安卓手机（1080 宽）', width: 1080, height: 2340 },
+  { name: '常见安卓手机（1080 宽）', width: 1080, height: 2412 },
+  { name: '常见安卓手机（1080 宽）', width: 1080, height: 2460 },
+  { name: '常见安卓手机（1080 宽）', width: 1080, height: 1920 },
+  { name: '常见安卓手机（1080 宽）', width: 1080, height: 2160 },
+  { name: '常见安卓手机（1080 宽）', width: 1080, height: 2244 },
+  { name: '常见安卓手机（1220 宽）', width: 1220, height: 2712 },
+  { name: '常见安卓手机（1224 宽）', width: 1224, height: 2700 },
+  { name: '常见安卓手机（1260 宽）', width: 1260, height: 2800 },
+  { name: '常见安卓手机（1264 宽）', width: 1264, height: 2780 },
+  { name: '常见安卓手机（1440 宽）', width: 1440, height: 3200 },
+  { name: '常见安卓手机（1440 宽）', width: 1440, height: 3120 },
+  { name: '常见安卓手机（1440 宽）', width: 1440, height: 2560 },
+  { name: '常见安卓手机（720 宽）', width: 720, height: 1600 },
+  { name: '常见安卓手机（720 宽）', width: 720, height: 1280 },
+]
+
+// 安卓机型太多，表里没有的高度也很常见；这些宽度基本都是原生截图宽度，只要宽度对上就不判为缩放
+const ANDROID_WIDTHS = [720, 1080, 1200, 1220, 1224, 1236, 1240, 1256, 1260, 1264, 1272, 1280, 1344, 1440]
+
+export type SizeCheck =
+  | { kind: 'native', screen: string }                               // 和某款手机原生尺寸一致
+  | { kind: 'scaled', screen: ScreenSize, percent: number }          // 宽高比一致但尺寸不同：被缩放过
+  | { kind: 'unknown' }                                              // 不像手机截图（照片、裁剪过的图等）
+
+export function checkScreenSize(width: number, height: number): SizeCheck {
+  const w = Math.min(width, height), h = Math.max(width, height)
+  const exact = PHONE_SCREENS.find(s => s.width === w && s.height === h)
+  if (exact) return { kind: 'native', screen: exact.name }
+  if (ANDROID_WIDTHS.includes(w) && h / w > 1.6) return { kind: 'native', screen: `宽度 ${w} 的安卓手机` }
+  // 宽高比误差在 0.2% 以内，认为是同一块屏幕的截图被同比例缩放；有多个候选时取最接近的
+  const ratio = w / h
+  const gap = (s: ScreenSize) => Math.abs(s.width / s.height - ratio) / ratio
+  const match = PHONE_SCREENS.filter(s => gap(s) < 0.002).sort((a, b) => gap(a) - gap(b))[0]
+  if (match) return { kind: 'scaled', screen: match, percent: Math.round(w / match.width * 100) }
+  return { kind: 'unknown' }
+}
+
+// ---------- 纯色背景是否干净 ----------
+// 系统直接画出来的界面，背景色块里每个像素的颜色完全一样；
+// JPG 压缩也不会破坏这一点（8×8 小块里颜色完全一样时，压缩后仍然完全一样）。
+// AI 生成或修图后重新导出的图片，同样的背景里会混进细微的色差（噪点、色块不匀）。
+// 做法：切成 8×8 小块，挑出「自己和周围 5×5 范围内的小块都接近纯色」的背景块，
+// 统计其中有多少块不是绝对纯色。
+
+export const FLAT_BLOCK = 8
+export const NOISE_SUSPICIOUS = 0.02     // 超过 2% 的背景块不纯就算疑点；真截图实测在 0.5% 以下
+export const MIN_BACKGROUND_BLOCKS = 300 // 背景块太少（比如照片）时这一项不适用
+
+export interface NoiseResult {
+  background: number        // 参与统计的背景块数
+  noisy: number             // 其中不是绝对纯色的块数
+  ratio: number             // noisy / background
+  noisyBlocks: number[]     // 不纯背景块的编号（行 × 每行块数 + 列），用于画分布图
+  columns: number           // 每行块数
+}
+
+export function backgroundNoise(pixels: ImageData): NoiseResult {
+  const B = FLAT_BLOCK
+  const columns = Math.floor(pixels.width / B), rows = Math.floor(pixels.height / B)
+  // 每个小块里，三个颜色通道各自「最大值 − 最小值」，取最大的那个
+  const spread = new Uint8Array(columns * rows)
+  for (let by = 0; by < rows; by++) {
+    for (let bx = 0; bx < columns; bx++) {
+      let worst = 0
+      for (let c = 0; c < 3; c++) {
+        let low = 255, high = 0
+        for (let y = by * B; y < by * B + B; y++) {
+          let i = (y * pixels.width + bx * B) * 4 + c
+          for (let x = 0; x < B; x++, i += 4) {
+            const v = pixels.data[i]
+            if (v < low) low = v
+            if (v > high) high = v
+          }
+        }
+        if (high - low > worst) worst = high - low
+      }
+      spread[by * columns + bx] = worst
+    }
+  }
+  const nearFlat = (bx: number, by: number) => bx >= 0 && by >= 0 && bx < columns && by < rows && spread[by * columns + bx] <= 3
+  let background = 0
+  const noisyBlocks: number[] = []
+  for (let by = 0; by < rows; by++) {
+    for (let bx = 0; bx < columns; bx++) {
+      let inside = true
+      for (let dy = -2; dy <= 2 && inside; dy++) {
+        for (let dx = -2; dx <= 2 && inside; dx++) inside = nearFlat(bx + dx, by + dy)
+      }
+      if (!inside) continue
+      background++
+      if (spread[by * columns + bx] > 0) noisyBlocks.push(by * columns + bx)
+    }
+  }
+  return { background, noisy: noisyBlocks.length, ratio: background ? noisyBlocks.length / background : 0, noisyBlocks, columns }
+}
+
+// 读出图片的像素（原尺寸）
+export function readPixels(image: HTMLImageElement): ImageData {
+  const canvas = document.createElement('canvas')
+  canvas.width = image.naturalWidth
+  canvas.height = image.naturalHeight
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('浏览器不支持画布。')
+  ctx.drawImage(image, 0, 0)
+  return ctx.getImageData(0, 0, canvas.width, canvas.height)
+}

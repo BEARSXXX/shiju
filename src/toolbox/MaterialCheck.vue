@@ -1,32 +1,85 @@
 <script setup lang="ts">
-import { nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { readImage } from './localFiles'
-import { amplify, errorLevels, ELA_QUALITY } from './imageForensics'
+import {
+  amplify, backgroundNoise, checkScreenSize, errorLevels, readPixels,
+  ELA_QUALITY, FLAT_BLOCK, MIN_BACKGROUND_BLOCKS, NOISE_SUSPICIOUS,
+  type NoiseResult, type SizeCheck
+} from './imageForensics'
 
-// ---------- 局部 P 图检查（ELA）----------
+// ---------- 图片检查 ----------
+interface Finding { suspicious: boolean; title: string; detail: string }
+type View = 'original' | 'noise' | 'ela'
+
 const picker = ref<HTMLInputElement | null>(null)
 const board = ref<HTMLCanvasElement | null>(null)
 const photo = shallowRef<HTMLImageElement | null>(null)
-const diff = shallowRef<ImageData | null>(null)       // 未放大的误差，切换放大倍数时不用重算
-const fileType = ref('')
-const view = ref<'ela' | 'original'>('ela')
+const size = shallowRef<SizeCheck | null>(null)
+const noise = shallowRef<NoiseResult | null>(null)
+const diff = shallowRef<ImageData | null>(null)       // 误差分析，只有 JPG 有；未放大，切换放大倍数时不用重算
+const view = ref<View>('original')
 const gain = ref(20)
 const status = ref('')
 const busy = ref(false)
 let loadId = 0
 
+// 逐条结论。suspicious 的才算「疑点」
+const findings = computed<Finding[]>(() => {
+  const image = photo.value
+  if (!image) return []
+  const list: Finding[] = []
+  const w = image.naturalWidth, h = image.naturalHeight
+  const s = size.value
+  if (s?.kind === 'native') {
+    list.push({ suspicious: false, title: '截图尺寸正常', detail: `${w}×${h} 与${s.screen}的原始截图尺寸一致。` })
+  } else if (s?.kind === 'scaled') {
+    list.push({
+      suspicious: true, title: '截图被缩放过',
+      detail: `${w}×${h} 不是手机截出来的原始尺寸，但宽高比和 ${s.screen.name}（${s.screen.width}×${s.screen.height}）一样，像是把截图缩小到了 ${s.percent}%。真截图一般保持原始尺寸，P 图软件、AI 修图导出时常常会缩放。`
+    })
+  } else if (s?.kind === 'unknown') {
+    list.push({ suspicious: false, title: '不是常见的手机截图尺寸', detail: `${w}×${h}。如果这是一张截图，说明它被裁剪或缩放过；如果是照片或扫描件，可以忽略这一条。` })
+  }
+  const n = noise.value
+  if (n && n.background < MIN_BACKGROUND_BLOCKS) {
+    list.push({ suspicious: false, title: '纯色背景太少，无法检查', detail: '这项检查针对手机截图的纯色背景，照片、扫描件不适用。' })
+  } else if (n) {
+    const percent = (n.ratio * 100).toFixed(1)
+    list.push(n.ratio >= NOISE_SUSPICIOUS
+      ? { suspicious: true, title: '纯色背景里有色差噪点', detail: `本该是纯色的背景里，有 ${percent}% 的小块混着细微色差（真截图通常低于 0.5%）。这常见于 AI 生成或修图后重新导出的图片。切换到「噪点分布」可以看到它们在哪里。` }
+      : { suspicious: false, title: '纯色背景干净', detail: `背景中只有 ${percent}% 的小块有色差，符合真实截图的特点。` })
+  }
+  return list
+})
+const suspiciousCount = computed(() => findings.value.filter(f => f.suspicious).length)
+
 function paint() {
   const canvas = board.value, image = photo.value
   const ctx = canvas?.getContext('2d')
   if (!canvas || !ctx || !image) return
-  if (view.value === 'ela' && diff.value) ctx.putImageData(amplify(diff.value, gain.value), 0, 0)
-  else ctx.drawImage(image, 0, 0)
+  if (view.value === 'ela' && diff.value) {
+    ctx.putImageData(amplify(diff.value, gain.value), 0, 0)
+    return
+  }
+  ctx.drawImage(image, 0, 0)
+  if (view.value === 'noise' && noise.value) {
+    // 原图调淡一点，不纯的背景块涂成红色
+    ctx.fillStyle = 'rgba(255,255,255,.55)'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = 'rgba(214,40,40,.85)'
+    const { noisyBlocks, columns } = noise.value
+    for (const index of noisyBlocks) {
+      const bx = index % columns, by = Math.floor(index / columns)
+      ctx.fillRect(bx * FLAT_BLOCK, by * FLAT_BLOCK, FLAT_BLOCK, FLAT_BLOCK)
+    }
+  }
 }
 watch([view, gain], paint)
 
 function clear() {
   loadId++
-  photo.value = null; diff.value = null; fileType.value = ''; status.value = ''; busy.value = false; view.value = 'ela'
+  photo.value = null; size.value = null; noise.value = null; diff.value = null
+  status.value = ''; busy.value = false; view.value = 'original'
   if (picker.value) picker.value.value = ''
 }
 
@@ -35,24 +88,18 @@ async function open(event: Event) {
   if (!file) return
   loadId++
   const current = loadId
-  photo.value = null; diff.value = null; view.value = 'ela'
-  busy.value = true; status.value = '正在读取图片…'
+  photo.value = null; size.value = null; noise.value = null; diff.value = null; view.value = 'original'
+  busy.value = true; status.value = '正在检查图片…'
   try {
     const image = await readImage(file)
     if (current !== loadId) return
-    fileType.value = file.type
+    size.value = checkScreenSize(image.naturalWidth, image.naturalHeight)
+    noise.value = backgroundNoise(readPixels(image))
+    // 误差分析只对 JPG 有意义：PNG 是无损格式，没有压缩误差可比
+    if (file.type === 'image/jpeg') diff.value = await errorLevels(image)
+    if (current !== loadId) return
     photo.value = image
-    if (file.type === 'image/jpeg') {
-      status.value = '正在分析压缩误差…'
-      const result = await errorLevels(image)
-      if (current !== loadId) return
-      diff.value = result
-      status.value = ''
-    } else {
-      // PNG 是无损格式，没有 JPEG 的压缩误差可比；WebP 的压缩方式和 JPEG 不同，结果没有参考价值
-      view.value = 'original'
-      status.value = '这张图不是 JPG 格式，误差分析只适用于 JPG。手机截图通常是 PNG，可以在下面的「AI 标识与编辑痕迹」里检查。'
-    }
+    status.value = ''
     await nextTick()
     paint()
   } catch (e) {
@@ -70,32 +117,37 @@ async function open(event: Event) {
     <h2>对方材料核验</h2>
     <p class="tool-sources">对方发来的转账截图、证件、合同，先在这里查一查。全部在本机计算，图片不会发出去。</p>
 
-    <h3>局部 P 图检查</h3>
+    <h3>图片有没有被修改过</h3>
     <div class="edit-row">
       <input ref="picker" aria-label="选择要检查的图片" type="file" accept="image/png,image/jpeg,image/webp" @change="open">
       <button v-if="photo" @click="clear">清空</button>
       <span class="row-gap"></span>
-      <template v-if="diff">
-        <button :aria-pressed="view === 'ela'" :class="{ 'tool-primary': view === 'ela' }" @click="view = 'ela'">误差分析图</button>
+      <template v-if="photo">
         <button :aria-pressed="view === 'original'" :class="{ 'tool-primary': view === 'original' }" @click="view = 'original'">原图</button>
+        <button v-if="noise && noise.background >= MIN_BACKGROUND_BLOCKS" :aria-pressed="view === 'noise'" :class="{ 'tool-primary': view === 'noise' }" @click="view = 'noise'">噪点分布</button>
+        <button v-if="diff" :aria-pressed="view === 'ela'" :class="{ 'tool-primary': view === 'ela' }" @click="view = 'ela'">误差分析图</button>
       </template>
     </div>
-    <label v-if="diff && view === 'ela'" class="gain-row">亮度放大 {{ gain }} 倍<input type="range" min="5" max="60" step="1" v-model.number="gain"></label>
-
-    <div v-if="photo" class="ela-frame">
-      <canvas ref="board" class="ela-board" :width="photo.naturalWidth" :height="photo.naturalHeight" :aria-label="view === 'ela' ? '误差分析图' : '原图'"></canvas>
-    </div>
+    <p v-if="!photo" class="tool-sources">请尽量用对方发来的<b>原图</b>：微信里点开图片选「原图」再保存，或者让对方以文件形式发送。经过压缩、转发的图片会抹掉修改痕迹。</p>
     <p v-if="status" role="status">{{ status }}</p>
 
-    <details v-if="diff" class="ela-help" open>
+    <div v-if="photo" class="tool-result verdict" :class="{ warn: suspiciousCount }" aria-live="polite">
+      <h3>{{ suspiciousCount ? `发现 ${suspiciousCount} 处疑点` : '未发现明显修改痕迹' }}</h3>
+      <article v-for="item in findings" :key="item.title">
+        <h4><span :class="['risk-level', item.suspicious ? 'level-高' : 'level-低']">{{ item.suspicious ? '疑点' : '正常' }}</span>{{ item.title }}</h4>
+        <p>{{ item.detail }}</p>
+      </article>
+      <p class="tool-sources">结果仅供参考。{{ suspiciousCount ? '' : '没发现痕迹不代表一定是真的。' }}图片经过微信压缩、转发、截图再截图以后，修改痕迹会被抹掉，请尽量用原图检查；涉及转账，一定要到对应的 App 里查账。</p>
+    </div>
+
+    <label v-if="photo && view === 'ela'" class="gain-row">亮度放大 {{ gain }} 倍<input type="range" min="5" max="60" step="1" v-model.number="gain"></label>
+    <div v-if="photo" class="ela-frame">
+      <canvas ref="board" class="ela-board" :width="photo.naturalWidth" :height="photo.naturalHeight" :aria-label="{ original: '原图', noise: '噪点分布图', ela: '误差分析图' }[view]"></canvas>
+    </div>
+    <p v-if="photo && view === 'noise'" class="tool-sources">红色小块是本该纯色、却混着色差的背景。真截图里几乎没有红块；成片出现时，说明这一片很可能被重新生成或修改过。</p>
+    <details v-if="photo && view === 'ela'" class="ela-help" open>
       <summary>怎么看误差分析图</summary>
-      <p>图片按 JPG 质量 {{ Math.round(ELA_QUALITY * 100) }} 重新压缩一次，再和原图逐点相减、放大。越亮表示这一处再压缩时变化越大。</p>
-      <ul>
-        <li><b>没改过的图</b>：同一类内容亮度差不多，比如所有文字边缘一样亮，大片纯色背景都偏暗。</li>
-        <li><b>值得怀疑</b>：同样是文字，某一行、某几个数字明显比旁边更亮或更暗；或者一块区域的颜色、噪点和周围不连贯。改过的金额、姓名、日期常常是这样。</li>
-        <li><b>别误会</b>：文字和物体的边缘本来就亮；图片被反复转发、压缩过很多次后，整张图会一起变暗，看不出差别。</li>
-      </ul>
-      <p class="tool-sources">这是辅助人眼判断的线索，不能单独证明图片是假的。</p>
+      <p>图片按 JPG 质量 {{ Math.round(ELA_QUALITY * 100) }} 重新压缩一次，再和原图逐点相减、放大。越亮表示这一处再压缩时变化越大。同样是文字，某一行、某几个数字明显比旁边更亮或更暗，就值得怀疑；文字边缘本来就亮，不用担心。</p>
     </details>
   </section>
 </template>
@@ -104,10 +156,14 @@ async function open(event: Event) {
 .edit-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0; }
 .edit-row input[type=file] { width:auto; flex:0 1 auto; }
 .row-gap { flex:1 1 0; }
+.verdict { margin:12px 0; border-left:5px solid #6f9a87; }
+.verdict.warn { border-left-color:#a95435; background:#fcf2e8; }
+.verdict h3 { margin:0 0 8px; }
+.verdict article { margin-top:10px; }
+.verdict p { margin:4px 0 8px; }
 .gain-row { display:flex; align-items:center; gap:10px; font-weight:400; }
 .gain-row input[type=range] { flex:1 1 auto; max-width:320px; padding:0; border:0; background:none; }
 .ela-frame { border:1px solid #c8d2d8; border-radius:6px; padding:1px; margin:10px 0; }
 .ela-board { display:block; max-width:100%; max-height:70vh; margin:0 auto; }
-.ela-help ul { padding-left:22px; margin:6px 0; }
 .ela-help summary { cursor:pointer; font-weight:600; }
 </style>
