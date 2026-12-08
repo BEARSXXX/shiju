@@ -45,8 +45,6 @@ const masks=computed<Mask[]>(()=>{
 const groups=computed(()=>TYPE_ORDER
   .map(type=>({type,items:found.value.map((item,i)=>({...item,index:i})).filter(item=>item.type===type)}))
   .filter(group=>group.items.length>0))
-// 编辑区的宽度：跟着图片显示宽度走，但不窄于按钮行需要的宽度。上下两行按钮以它的左右边为准对齐
-const editorWidth=computed(()=>original.value?Math.max(original.value.naturalWidth*scale.value+4,560)+'px':'auto')
 const ready=computed(()=>!!original.value && masks.value.length>0 && !start.value && !saving.value && !loading.value)
 const scale=computed(()=>fitScale.value*zoom.value)
 
@@ -251,7 +249,7 @@ function save() {
 }
 </script>
 <template><section ref="panel" class="tool-panel" @dragover.prevent @drop.prevent="drop" @paste="paste"><h2>截图隐私处理</h2>
-  <div class="editor" :style="{width:editorWidth}">
+  <div class="editor">
     <p class="file-caption">选择原图</p>
     <div class="edit-row">
       <input ref="picker" aria-label="选择原图" type="file" accept="image/png,image/jpeg,image/webp" @change="open">
@@ -285,8 +283,8 @@ function save() {
   <p v-if="status" role="status">{{status}}</p>
 </section></template>
 <style scoped>
-/* 编辑区：上方文件行、图片框、下方操作行共用同一个宽度，左右边对齐 */
-.editor { max-width:100%; }
+/* 编辑区：始终占满面板宽度，上方文件行、图片框、下方操作行左右边对齐；图片小于框时居中 */
+.editor { width:100%; }
 .file-caption { margin:12px 0 5px; font-weight:600; }
 .edit-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0; }
 .edit-row input[type=file] { width:auto; flex:0 1 auto; }
