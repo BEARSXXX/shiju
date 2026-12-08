@@ -22,7 +22,8 @@ const CARD_TYPES: Record<string, string> = { DC: '储蓄卡', CC: '信用卡', S
 
 export interface CardInfo {
   digits: string
-  bank: string | null      // 发卡行名称，查不到为 null
+  network: string | null   // 卡组织：银联、Visa、万事达……认不出为 null
+  bank: string | null      // 发卡行名称，查不到为 null（对照表只收国内银联卡）
   type: string | null      // 储蓄卡 / 信用卡 …
   luhn: boolean            // Luhn 校验是否通过
 }
@@ -41,18 +42,34 @@ export function luhn(digits: string): boolean {
   return total % 10 === 0
 }
 
-// 查发卡行：前缀（BIN）和卡号长度都对上的记录里，取前缀最长的那条
+// 卡组织按卡号开头判断，这是各卡组织公开的号段规则，不需要数据库
+const NETWORKS: [RegExp, string][] = [
+  [/^62/, '银联'],
+  [/^4/, 'Visa'],
+  [/^(5[1-5]|222[1-9]|22[3-9]\d|2[3-6]\d\d|27[01]\d|2720)/, '万事达（Mastercard）'],
+  [/^3[47]/, '美国运通（American Express）'],
+  [/^35(2[89]|[3-8]\d)/, 'JCB'],
+  [/^(6011|64[4-9]|65)/, 'Discover'],
+  [/^3(0[0-5]|[689])/, '大来（Diners Club）'],
+]
+export function cardNetwork(digits: string): string | null {
+  return NETWORKS.find(([pattern]) => pattern.test(digits))?.[1] ?? null
+}
+
+// 查发卡行：前缀（BIN）和卡号长度都对上的记录里，取前缀最长的那条。
+// 认得出卡组织的卡号允许 13～19 位（运通卡 15 位，部分 Visa 13 位），其余要求 16～19 位
 export function cardInfo(account: string): CardInfo | null {
   const digits = account.replace(/[\s-]/g, '')
-  if (!/^\d{16,19}$/.test(digits)) return null
+  const network = cardNetwork(digits)
+  if (!(network ? /^\d{13,19}$/ : /^\d{16,19}$/).test(digits)) return null
   let best: (string | number)[] | null = null
   for (const row of bins.bins) {
     const [bin, , , length] = row as [string, string, string, number]
     if (length === digits.length && digits.startsWith(bin) && (!best || bin.length > String(best[0]).length)) best = row
   }
-  if (!best) return { digits, bank: null, type: null, luhn: luhn(digits) }
+  if (!best) return { digits, network, bank: null, type: null, luhn: luhn(digits) }
   const [, code, type] = best as [string, string, string, number]
-  return { digits, bank: (bins.names as Record<string, string>)[code] ?? code, type: CARD_TYPES[type] ?? type, luhn: luhn(digits) }
+  return { digits, network, bank: (bins.names as Record<string, string>)[code] ?? code, type: CARD_TYPES[type] ?? type, luhn: luhn(digits) }
 }
 
 // ---------- 名称 ----------
@@ -112,7 +129,10 @@ export function checkMaterial(input: Material): Check[] {
     if (!card.luhn) {
       checks.push({ level: 'bad', title: '卡号校验不通过', detail: `${card.digits} 没有通过银行卡号的校验算法（Luhn 校验）。绝大多数银联卡都能通过，不通过说明卡号抄错了，或者是编造的。` })
     } else if (card.bank) {
-      checks.push({ level: 'ok', title: `卡号属于${card.bank}`, detail: `前几位对应${card.bank}的${card.type}，卡号格式和校验都正常。注意：格式正常只说明这是一张真实格式的卡，不能说明它属于谁。` })
+      const network = card.network ? `（${card.network}）` : ''
+      checks.push({ level: 'ok', title: `卡号属于${card.bank}`, detail: `前几位对应${card.bank}的${card.type}${network}，卡号格式和校验都正常。注意：格式正常只说明这是一张真实格式的卡，不能说明它属于谁。` })
+    } else if (card.network && card.network !== '银联') {
+      checks.push({ level: 'info', title: `${card.network}卡，发卡行未知`, detail: `卡号格式和校验都正常，是一张${card.network}卡。发卡行对照表只收录国内银联卡，查不到具体银行，它可能是境外银行发的卡，也可能是国内银行的双币信用卡。国内转账收款很少用到这类卡号。` })
     } else {
       checks.push({ level: 'info', title: '查不到发卡行', detail: '卡号格式和校验都正常，但发卡行对照表里没有收录这个前缀，可能是较小的地方银行或新发行的卡。' })
     }
