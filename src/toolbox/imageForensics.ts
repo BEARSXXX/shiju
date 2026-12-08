@@ -99,7 +99,7 @@ const ANDROID_WIDTHS = [720, 1080, 1200, 1220, 1224, 1236, 1240, 1256, 1260, 126
 
 export type SizeCheck =
   | { kind: 'native', screen: string }                               // 和某款手机原生尺寸一致
-  | { kind: 'scaled', screen: ScreenSize, percent: number }          // 宽高比一致但尺寸不同：被缩放过
+  | { kind: 'scaled', screens: ScreenSize[], percent: number }       // 宽高比一致但尺寸不同：被缩放过（可能对得上不止一款）
   | { kind: 'unknown' }                                              // 不像手机截图（照片、裁剪过的图等）
 
 export function checkScreenSize(width: number, height: number): SizeCheck {
@@ -110,8 +110,8 @@ export function checkScreenSize(width: number, height: number): SizeCheck {
   // 宽高比误差在 0.2% 以内，认为是同一块屏幕的截图被同比例缩放；有多个候选时取最接近的
   const ratio = w / h
   const gap = (s: ScreenSize) => Math.abs(s.width / s.height - ratio) / ratio
-  const match = PHONE_SCREENS.filter(s => gap(s) < 0.002).sort((a, b) => gap(a) - gap(b))[0]
-  if (match) return { kind: 'scaled', screen: match, percent: Math.round(w / match.width * 100) }
+  const matches = PHONE_SCREENS.filter(s => gap(s) < 0.002).sort((a, b) => gap(a) - gap(b)).slice(0, 2)
+  if (matches.length) return { kind: 'scaled', screens: matches, percent: Math.round(w / matches[0].width * 100) }
   return { kind: 'unknown' }
 }
 
@@ -123,7 +123,8 @@ export function checkScreenSize(width: number, height: number): SizeCheck {
 // 统计其中有多少块不是绝对纯色。
 
 export const FLAT_BLOCK = 8
-export const NOISE_SUSPICIOUS = 0.02     // 超过 2% 的背景块不纯就算疑点；真截图实测在 0.5% 以下
+export const NOISE_SUSPICIOUS = 0.01     // 超过 1% 的背景块不纯就算疑点。浏览器实测：真截图 0.0%（原图）/ 0.4%（微信压缩），
+                                         // AI 修过的图 7.7%（原图）/ 1.7%（微信压缩）
 export const MIN_BACKGROUND_BLOCKS = 300 // 背景块太少（比如照片）时这一项不适用
 
 export interface NoiseResult {

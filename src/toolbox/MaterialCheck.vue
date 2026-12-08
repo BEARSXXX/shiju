@@ -35,7 +35,7 @@ const findings = computed<Finding[]>(() => {
   } else if (s?.kind === 'scaled') {
     list.push({
       suspicious: true, title: '截图被缩放过',
-      detail: `${w}×${h} 不是手机截出来的原始尺寸，但宽高比和 ${s.screen.name}（${s.screen.width}×${s.screen.height}）一样，像是把截图缩小到了 ${s.percent}%。真截图一般保持原始尺寸，P 图软件、AI 修图导出时常常会缩放。`
+      detail: `${w}×${h} 不是手机截出来的原始尺寸，但宽高比和${s.screens.map(x => `${x.name}（${x.width}×${x.height}）`).join('或')}的截图一样，像是被同比例缩小过。真截图一般保持原始尺寸，P 图软件、AI 修图导出时常常会缩放。`
     })
   } else if (s?.kind === 'unknown') {
     list.push({ suspicious: false, title: '不是常见的手机截图尺寸', detail: `${w}×${h}。如果这是一张截图，说明它被裁剪或缩放过；如果是照片或扫描件，可以忽略这一条。` })
