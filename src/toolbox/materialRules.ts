@@ -1,4 +1,4 @@
-// 官方渠道核验 · 收款信息核对：「材料对不对得上」的规则。界面在 PayeeCheck.vue。
+// 官方渠道核验 · 欺诈风险检测：「材料对不对得上」的规则。界面在 PayeeCheck.vue。
 // 只用本机的数据和计算：卡号校验、发卡行对照表（cardBins.json）、号码规则（channelBook.ts）。
 // 这些规则只能发现「对不上」，不能证明账户真的属于谁；那只有银行能查。
 
@@ -115,6 +115,9 @@ export function checkMaterial(input: Material): Check[] {
       checks.push({ level: 'ok', title: `卡号属于${card.bank}`, detail: `前几位对应${card.bank}的${card.type}，卡号格式和校验都正常。注意：格式正常只说明这是一张真实格式的卡，不能说明它属于谁。` })
     } else {
       checks.push({ level: 'info', title: '查不到发卡行', detail: '卡号格式和校验都正常，但发卡行对照表里没有收录这个前缀，可能是较小的地方银行或新发行的卡。' })
+    }
+    if (card.bank && card.type === '预付卡') {
+      checks.push({ level: 'bad', title: '收款账号是预付卡', detail: '预付卡不是正常的收款账户，发卡时对持卡人的核实也比较宽松。让你往预付卡里转钱，要高度怀疑。' })
     }
     if (card.bank && card.type === '信用卡') {
       checks.push({ level: 'info', title: '收款账号是信用卡', detail: '正常的收款很少要求转到信用卡。如果对方说是「还款」「解冻」「验证流水」，要格外小心。' })

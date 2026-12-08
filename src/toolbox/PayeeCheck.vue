@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 官方渠道核验的第二部分：收款信息核对。
+// 官方渠道核验的第二部分：欺诈风险检测（核对收款信息）。
 // 「对方自称」和上面的号码核验共用一个输入框（父组件用 v-model:claimed 传进来），这里只多问收款信息。
 // 电话号码上面已经判断过，这里不再重复判断。
 import { computed, nextTick, ref, watch } from 'vue'
@@ -45,7 +45,7 @@ function clear() {
 </script>
 
 <template>
-  <h3 class="part-title">收款信息核对</h3>
+  <h3 class="part-title">欺诈风险检测</h3>
   <p class="tool-sources">对方让你转账时，把收款信息填进来，和上面的「对方自称」放在一起看有没有矛盾。</p>
   <div class="two-fields">
     <label>收款户名<input v-model="payee" maxlength="40" placeholder="转账页面上显示的收款人姓名"></label>
