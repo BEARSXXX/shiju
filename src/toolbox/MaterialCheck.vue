@@ -6,7 +6,6 @@ import {
   ELA_QUALITY, FLAT_BLOCK, MIN_BACKGROUND_BLOCKS, NOISE_SUSPICIOUS,
   type MetadataClue, type NoiseResult, type SizeCheck
 } from './imageForensics'
-import { checkMaterial, type Material } from './materialRules'
 
 // ---------- 图片检查 ----------
 interface Finding { suspicious: boolean; title: string; detail: string }
@@ -116,31 +115,13 @@ async function open(event: Event) {
   }
 }
 
-// ---------- 材料对不对得上 ----------
-const emptyMaterial = (): Material => ({ claimed: '', payee: '', account: '', bank: '', phone: '' })
-const material = ref<Material>(emptyMaterial())
-const materialChecked = ref(false)
-const materialResults = computed(() => materialChecked.value ? checkMaterial(material.value) : [])
-const mismatchCount = computed(() => materialResults.value.filter(c => c.level === 'bad').length)
-const hasMaterial = computed(() => Object.values(material.value).some(value => value.trim()))
-const LEVEL_TEXT = { bad: '疑点', info: '提示', ok: '正常' } as const
-const LEVEL_CLASS = { bad: 'level-高', info: 'level-中', ok: 'level-低' } as const
-// 演示用的例子，卡号是符合格式的虚构号码
-const materialExamples: { label: string; value: Material }[] = [
-  { label: '自称客服，让转到个人卡', value: { claimed: '淘宝客服', payee: '李明', account: '6222 0202 0000 0000 006', bank: '建设银行', phone: '170 1234 5678' } },
-  { label: '自称民警，让转到安全账户', value: { claimed: '市公安局民警', payee: '资金清查账户', account: '6217 0000 0000 0000 001', bank: '', phone: '+1 202 555 0100' } },
-  { label: '朋友借钱，信息一致', value: { claimed: '王芳', payee: '王芳', account: '6222 0202 0000 0000 006', bank: '工商银行', phone: '138 1234 5678' } }
-]
-function useExample(value: Material) { material.value = { ...value }; materialChecked.value = true }
-function clearMaterial() { material.value = emptyMaterial(); materialChecked.value = false }
 </script>
 
 <template>
   <section class="tool-panel">
-    <h2>对方材料核验</h2>
-    <p class="tool-sources">对方发来的转账截图、证件、合同，先在这里查一查。全部在本机计算，图片不会发出去。</p>
+    <h2>材料真实性核查</h2>
+    <p class="tool-sources">对方发来的转账截图、证件照片，先在这里查一查有没有被 P 过、是不是 AI 生成的。全部在本机计算，图片不会发出去。</p>
 
-    <h3>图片有没有被修改过</h3>
     <div class="edit-row">
       <input ref="picker" aria-label="选择要检查的图片" type="file" accept="image/png,image/jpeg,image/webp" @change="open">
       <button v-if="photo" @click="clear">清空</button>
@@ -154,6 +135,11 @@ function clearMaterial() { material.value = emptyMaterial(); materialChecked.val
     <p v-if="!photo" class="tool-sources">请尽量用对方发来的<b>原图</b>：微信里点开图片选「原图」再保存，或者让对方以文件形式发送。经过压缩、转发的图片会抹掉修改痕迹。</p>
     <p v-if="status" role="status">{{ status }}</p>
 
+    <label v-if="photo && view === 'ela'" class="gain-row">亮度放大 {{ gain }} 倍<input type="range" min="5" max="60" step="1" v-model.number="gain"></label>
+    <div v-if="photo" class="ela-frame">
+      <canvas ref="board" class="ela-board" :width="photo.naturalWidth" :height="photo.naturalHeight" :aria-label="{ original: '原图', noise: '噪点分布图', ela: '误差分析图' }[view]"></canvas>
+    </div>
+    <p v-if="photo && view === 'noise'" class="tool-sources">红色小块是本该纯色、却混着色差的背景。真截图里几乎没有红块；成片出现时，说明这一片很可能被重新生成或修改过。</p>
     <div v-if="photo" class="tool-result verdict" :class="{ warn: suspiciousCount }" aria-live="polite">
       <h3>{{ suspiciousCount ? `发现 ${suspiciousCount} 处疑点` : '未发现明显修改痕迹' }}</h3>
       <article v-for="(item, i) in findings" :key="i">
@@ -163,40 +149,11 @@ function clearMaterial() { material.value = emptyMaterial(); materialChecked.val
       <p class="tool-sources">结果仅供参考。{{ suspiciousCount ? '' : '没发现痕迹不代表一定是真的。' }}图片经过微信压缩、转发、截图再截图以后，修改痕迹会被抹掉，请尽量用原图检查；涉及转账，一定要到对应的 App 里查账。</p>
     </div>
 
-    <label v-if="photo && view === 'ela'" class="gain-row">亮度放大 {{ gain }} 倍<input type="range" min="5" max="60" step="1" v-model.number="gain"></label>
-    <div v-if="photo" class="ela-frame">
-      <canvas ref="board" class="ela-board" :width="photo.naturalWidth" :height="photo.naturalHeight" :aria-label="{ original: '原图', noise: '噪点分布图', ela: '误差分析图' }[view]"></canvas>
-    </div>
-    <p v-if="photo && view === 'noise'" class="tool-sources">红色小块是本该纯色、却混着色差的背景。真截图里几乎没有红块；成片出现时，说明这一片很可能被重新生成或修改过。</p>
     <details v-if="photo && view === 'ela'" class="ela-help" open>
       <summary>怎么看误差分析图</summary>
       <p>图片按 JPG 质量 {{ Math.round(ELA_QUALITY * 100) }} 重新压缩一次，再和原图逐点相减、放大。越亮表示这一处再压缩时变化越大。同样是文字，某一行、某几个数字明显比旁边更亮或更暗，就值得怀疑；文字边缘本来就亮，不用担心。</p>
     </details>
 
-    <h3 class="part-title">材料对不对得上</h3>
-    <p class="tool-sources">把对方给你的信息填进来，看它们之间有没有矛盾。不知道的可以空着。</p>
-    <div class="two-fields">
-      <label>对方自称<input v-model="material.claimed" @input="materialChecked = false" maxlength="40" placeholder="例如 淘宝客服、房东王芳"></label>
-      <label>收款户名<input v-model="material.payee" @input="materialChecked = false" maxlength="40" placeholder="转账页面上显示的收款人姓名"></label>
-      <label>收款账号<input v-model="material.account" @input="materialChecked = false" maxlength="40" inputmode="numeric" placeholder="银行卡号或对公账号"></label>
-      <label>对方说的开户行<input v-model="material.bank" @input="materialChecked = false" maxlength="40" placeholder="例如 工商银行"></label>
-      <label>联系电话<input v-model="material.phone" @input="materialChecked = false" maxlength="40" inputmode="tel" placeholder="对方打来或留下的号码"></label>
-    </div>
-    <div class="tool-actions">
-      <button class="tool-primary" :disabled="!hasMaterial" @click="materialChecked = true">核对</button>
-      <button v-if="hasMaterial" @click="clearMaterial">清空</button>
-    </div>
-    <div class="channel-examples">试试：<button v-for="e in materialExamples" :key="e.label" @click="useExample(e.value)">{{ e.label }}</button></div>
-
-    <div v-if="materialChecked" class="tool-result verdict" :class="{ warn: mismatchCount }" aria-live="polite">
-      <h3>{{ mismatchCount ? `发现 ${mismatchCount} 处对不上` : '没有发现对不上的地方' }}</h3>
-      <p v-if="!materialResults.length">填的信息太少，没有可以互相比对的内容。</p>
-      <article v-for="(item, i) in materialResults" :key="i">
-        <h4><span :class="['risk-level', LEVEL_CLASS[item.level]]">{{ LEVEL_TEXT[item.level] }}</span>{{ item.title }}</h4>
-        <p>{{ item.detail }}</p>
-      </article>
-      <p class="tool-sources">这些检查只能发现材料之间的矛盾，不能证明账户属于谁。转账前，请用你自己存的联系方式或官方 App 联系对方核实。发卡行数据来自开源项目 bcbc（MIT 许可）。</p>
-    </div>
   </section>
 </template>
 
@@ -214,5 +171,4 @@ function clearMaterial() { material.value = emptyMaterial(); materialChecked.val
 .ela-frame { border:1px solid #c8d2d8; border-radius:6px; padding:1px; margin:10px 0; }
 .ela-board { display:block; max-width:100%; max-height:70vh; margin:0 auto; }
 .ela-help summary { cursor:pointer; font-weight:600; }
-.part-title { margin-top:32px; padding-top:20px; border-top:1px solid #d6e0e3; }
 </style>

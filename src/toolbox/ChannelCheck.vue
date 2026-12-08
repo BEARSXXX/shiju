@@ -3,6 +3,7 @@ import { ref, computed, onActivated } from 'vue'
 import { api } from '@runtime'
 import { checkNumber, checkApp, contacts, type Finding } from './channelBook'
 import { appHandoff } from './handoff'
+import PayeeCheck from './PayeeCheck.vue'
 
 interface Risk { title: string; level: '高' | '中' | '低'; evidence: string; advice: string }
 interface Analysis { risks: Risk[]; summary: string }
@@ -137,6 +138,8 @@ onActivated(() => {
         </template>
       </div>
     </template>
+
+    <PayeeCheck v-model:claimed="claimed" />
 
     <p class="tool-sources">无论号码真假：官方客服不会让你把钱转到“安全账户”，也不会索要验证码或支付密码。</p>
     <details class="channel-book">

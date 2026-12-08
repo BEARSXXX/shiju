@@ -64,6 +64,7 @@
   .toolbox { padding:16px; }
 }
 .level-官方 { background:#3f7a52; color:#fff; }
+.part-title { margin-top:32px; padding-top:20px; border-top:1px solid #d6e0e3; }
 .channel-examples { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:14px; font-size:15px; color:#526775; }
 .channel-examples button { padding:3px 11px; border-radius:999px; font-size:14px; }
 .channel-book { margin-top:18px; }
