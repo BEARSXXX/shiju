@@ -105,7 +105,7 @@ test('遮挡副本在像素中固化，撤销后无法误导出',async ({page})=
     return [i.width,i.height,...ctx.getImageData(10,10,1,1).data,...ctx.getImageData(1,100,1,1).data]
   },bytes.toString('base64'))
   expect(sample).toEqual([174,174,25,30,36,255,255,255,255,255])
-  await page.getByRole('button',{name:'撤销上次遮挡'}).click()
+  await page.getByRole('button',{name:'撤销',exact:true}).click()
   await expect(page.getByRole('button',{name:'导出遮挡副本'})).toBeDisabled()
 })
 test('应急步骤优先，按发生时间导出且保留附件原件',async ({page})=>{
