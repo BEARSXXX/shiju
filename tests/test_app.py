@@ -396,17 +396,52 @@ def test_channel_check_needs_some_input():
 from backend import sensitive_text as _sensitive
 
 
+def _types(texts):
+    """每行给一个假方框，返回识别出的类型代号列表。"""
+    lines = [{'text': text, 'box': [100, 40 * i, 400, 30]} for i, text in enumerate(texts)]
+    return [item['type'] for item in _sensitive.find_sensitive(lines)]
+
+
 def test_sensitive_text_finds_and_locates_items():
     lines = [
         {'text': '手机：13812345678', 'box': [100, 50, 300, 30]},
         {'text': '订单号:202612061234567890', 'box': [100, 90, 400, 30]},
-        {'text': '身份证 110101199003071234', 'box': [100, 130, 400, 30]},
+        {'text': '身份证 110101199003071233', 'box': [100, 130, 400, 30]},
         {'text': '金额 1000.50 今天天气不错', 'box': [100, 170, 400, 30]},
     ]
     items = _sensitive.find_sensitive(lines)
-    assert [item['kind'] for item in items] == ['手机号', '标注的个人信息', '身份证号']
+    assert [item['type'] for item in items] == ['phone', 'long_number', 'id_card']
+    assert items[2]['kind'] == '身份证号'
     phone = items[0]
     # 遮挡框只盖住号码那一段：在整行方框之内，并且不从行首开始
     x, y, width, height = phone['box']
     assert 100 < x and x + width <= 400 and (y, height) == (50, 30)
     assert '5678' not in phone['preview'] and '1234' not in phone['preview']
+
+
+def test_sensitive_text_checksums():
+    # 校验码对的身份证、Luhn 对的银行卡要认出来
+    assert _types(['身份证 110101199003071233']) == ['id_card']
+    assert _types(['转到 6222 0212 3456 7894']) == ['bank_card']
+    # 校验码不对的 18 位数字不是身份证，只算长数字（前端默认不遮）
+    assert _types(['单据 110101199003071234']) == ['long_number']
+    # 写了「卡号：」的即使校验不过也算银行卡，防止 OCR 认错一位就漏遮
+    assert _types(['卡号：6222021234567890']) == ['bank_card']
+
+
+def test_sensitive_text_code_and_address():
+    assert _types(['【某某银行】您的验证码是 482913，5分钟内有效']) == ['code']
+    # 关键词在上一行，数字在下一行
+    assert _types(['您的动态码为', '7391']) == ['code']
+    # 没有关键词的 4 位数字不算验证码
+    assert _types(['我们 2026 年见']) == []
+    assert _types(['收货地址：上海市浦东新区某某路100号']) == ['address']
+    assert _types(['我住在北京市朝阳区建国路88号3单元502室，你来吧']) == ['address']
+    # 只有地名、没有门牌号的不算地址
+    assert _types(['下周去北京市玩']) == []
+
+
+def test_sensitive_text_negative_order_page():
+    # 订单详情页：价格、日期、数量都不该被认成敏感信息
+    texts = ['商品合计 ¥128.00', '下单时间 2026-12-06 14:32:05', '数量 x2', '优惠 -10.00']
+    assert _types(texts) == []
