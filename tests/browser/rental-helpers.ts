@@ -87,12 +87,12 @@ export async function contract(page:Page){
   await click(page,'放下材料，回到现场')
   await expect(page.getByRole('button',{name:'与许明交谈',exact:true})).toBeVisible()
   await page.keyboard.press('e')
-  await expect(dialog(page)).toContainText('把入住时间定下来')
+  await expect(dialog(page)).toContainText('把合同签了')
   await expect(scene(page)).toHaveAttribute('data-node','hub_unpaid')
 }
 export async function defer(page:Page){
-  await secondary(page,'我还得算算预算，想再考虑一下。')
-  await click(page,'我得先和家里商量预算，今天就先看到这里吧。')
+  await secondary(page,'先不急，我想再确认几个细节。')
+  await click(page,'我还是得先跟家里商量一下，今天就先看到这里吧。')
   await downstairs(page)
 }
 export async function downstairs(page:Page){
@@ -103,7 +103,7 @@ export async function downstairs(page:Page){
 export async function verify(page:Page){
   await secondary(page,'去对面物业问问203室的情况。')
   await walkTo(page,{x:-1.65,z:21.55})
-  await click(page,'与物业工作人员交谈','我想核对，这个人有没有把203租给我三个月的授权。','请先帮我核对林女士与203室的对应信息。','是的。请问你有授权许明把这间房长租给我吗？')
-  await expect(dialog(page)).toContainText('没有授权许明签三个月')
+  await click(page,'与物业工作人员交谈','我想核对，合同里写的房东陈志远和经办人许明有没有把203长租三个月的授权。','请先帮我核对林女士与203室的登记对应信息。','是的。请问您认识陈志远或许明吗？有授权他们把203室长租给我吗？')
+  await expect(dialog(page)).toContainText('从来没委托过许明出租这间房')
 }
 export async function finish(page:Page){await click(page,'暂停','结束并查看结果');await expect(page.locator('.review-hero')).toBeVisible()}

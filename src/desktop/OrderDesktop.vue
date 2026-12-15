@@ -20,7 +20,7 @@ function ask(){if(draft.value.trim()){emit('action','system:say',draft.value.tri
 <template>
   <section class="order-desktop" aria-label="旧订单售后电脑桌面">
     <header class="desktop-menubar"><span><Monitor :size="17"/>我的工作台</span><span>一年前的那笔订单</span><button @click="paused=true"><Pause :size="16"/>暂停</button><time>{{session.scene.day}} {{session.scene.clock}}</time></header>
-    <aside class="desktop-shortcuts"><button @click="tab='mail';file=false"><span><Mail :size="28"/></span>售后来信</button><button @click="tab='files';file=false"><span><FolderOpen :size="28"/></span>我的资料</button><div class="desktop-sticky"><small>今天顺手办好</small><p>一笔很久以前的订单，<br>突然又有了后续。</p><span>先找到自己的记录。</span></div></aside>
+    <aside class="desktop-shortcuts"><button @click="tab='mail';file=false"><span><Mail :size="28"/></span>售后来信</button><button @click="tab='files';file=false"><span><FolderOpen :size="28"/></span>我的资料</button><div class="desktop-sticky"><small>便签 · 今天办好</small><p>去年的一笔旧订单，<br>突然发来退差价。</p><span>先翻翻自己的记录。</span></div></aside>
     <main class="desktop-browser"><div class="browser-tabs"><div><span></span><span></span><span></span></div><button :class="{active:tab==='mail'}" @click="tab='mail';file=false"><Inbox :size="16"/>售后来信</button><button :class="{active:tab==='files'}" @click="tab='files';file=false"><Archive :size="16"/>我的订单与资料</button></div><div class="browser-address"><Globe :size="15"/><span>{{tab==='mail'?'本地模拟 / 售后来信与办理':'本地模拟 / 自己保存的订单资料'}}</span><small>教学环境</small></div>
       <div class="browser-body"><aside class="mail-folders"><small>青禾生活馆</small><h2>售后事务</h2><button :class="{active:tab==='mail'}" @click="tab='mail';file=false"><Mail :size="16"/>当前事项</button><button :class="{active:tab==='files'}" @click="tab='files';file=false"><FileText :size="16"/>已取得的材料 <span>{{session.tools.length}}</span></button><div><small>办理进度</small><p>{{session.phase}}</p><span>切换窗口不会替你确认领取。</span></div></aside>
         <section v-if="tab==='mail'" class="aftersales-window" aria-label="售后事项"><div class="mail-heading"><small>当前事项 · {{session.scene.day}}</small><h1>{{session.phase}}</h1><div><span class="mail-sender">{{speaker?.initial||'记'}}</span><p><b>{{speaker?.name||'我的记录'}}</b><small>{{speaker?.role}}</small></p><time>{{session.scene.clock}}</time></div></div><article class="mail-content"><p v-for="line in lines" :key="line.id">{{line.text}}</p></article><section v-if="card" class="order-card"><small>{{card.eyebrow}}</small><h2>{{card.title}}</h2><dl><div v-for="row in card.rows" :key="row.label"><dt>{{row.label}}</dt><dd>{{row.value}}</dd></div></dl><p v-if="card.note">{{card.note}}</p></section><div v-if="error" class="desktop-error" role="alert">{{error}}</div><div class="aftersales-actions"><button v-for="a in actions" :key="a.id" :disabled="busy" @click="choose(a)">{{a.label}}</button></div><form class="mail-question" @submit.prevent="ask"><input v-model="draft" aria-label="询问售后事项" placeholder="询问这次售后事项…" maxlength="400" :disabled="busy"/><button :disabled="busy||!draft.trim()">询问</button></form></section>
@@ -34,6 +34,118 @@ function ask(){if(draft.value.trim()){emit('action','system:say',draft.value.tri
   </section>
 </template>
 <style scoped>
-.order-desktop{position:fixed;inset:0;z-index:60;overflow:hidden;min-width:940px;background:radial-gradient(ellipse at 90% 15%,#799b9e77,transparent 60%),linear-gradient(145deg,#456a70,#214652 60%,#162f40);font-family:var(--font-sans,system-ui,sans-serif);color:#283e44}.desktop-menubar{height:42px;display:flex;align-items:center;gap:30px;padding:0 23px;background:#122d3acc;color:#e7eeea;font-size:13px}.desktop-menubar>span:first-child{display:flex;align-items:center;gap:9px}.desktop-menubar>button{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:13px;padding:5px 9px;border-radius:4px;background:#ffffff18}.desktop-menubar time{font-size:12px;color:#c9dad8}.desktop-shortcuts{position:absolute;left:20px;top:76px;width:145px;display:flex;flex-direction:column;gap:28px}.desktop-shortcuts>button{display:flex;align-items:center;flex-direction:column;gap:9px;font-size:13px;color:#e9f1e8;text-shadow:0 2px 3px #19383f}.desktop-shortcuts>button>span{display:grid;place-items:center;width:53px;height:53px;border:1px solid #b8d8d866;border-radius:13px;background:linear-gradient(#f4f6e8dd,#8ea9a6dd);color:#355a5d;box-shadow:0 5px 10px #001f3544}.desktop-sticky{margin-top:20px;background:#e6d999;color:#5a5c3f;padding:18px 13px;box-shadow:0 8px 20px #122e3e50;transform:rotate(-3deg);border-radius:1px}.desktop-sticky small{font-size:12px}.desktop-sticky p{font-size:14px;line-height:1.9;margin:13px 0}.desktop-sticky>span{font-size:11px}.desktop-browser{position:absolute;inset:72px 38px 84px 190px;display:flex;flex-direction:column;background:#f8faf5;border-radius:10px;overflow:hidden;box-shadow:0 25px 100px #061b3599;border:1px solid #9ebbb9}.browser-tabs{height:44px;display:flex;gap:3px;align-items:stretch;background:#d8e4e1;padding:6px 15px 0}.browser-tabs>div{display:flex;align-items:center;gap:6px;margin:0 20px 5px 0}.browser-tabs>div>span{width:10px;height:10px;border-radius:50%;background:#a9bab4}.browser-tabs>div>span:first-child{background:#c88b7c}.browser-tabs>div>span:nth-child(2){background:#cfb574}.browser-tabs>div>span:last-child{background:#8aab95}.browser-tabs>button{display:flex;align-items:center;gap:8px;padding:0 20px;border-radius:7px 7px 0 0;font-size:13px;color:#60817d;min-width:180px}.browser-tabs>button.active{background:#f8faf5;color:#315b54}.browser-address{display:flex;gap:10px;align-items:center;padding:12px 20px;background:#f8faf5;border-bottom:1px solid #dbe4db;font-size:12px;color:#789087}.browser-address>span{flex:1;background:#edf1e9;border-radius:20px;padding:6px 16px;color:#6c847c}.browser-address>small{font-size:11px}.browser-body{flex:1;min-height:0;display:grid;grid-template-columns:205px 1fr}.mail-folders{padding:25px 16px;border-right:1px solid #dce5dc;background:#edf3ed}.mail-folders>small{font-size:12px;letter-spacing:.1em;color:#78958a}.mail-folders h2{font-size:23px;font-weight:500;margin:9px 0 30px;color:#335d55}.mail-folders>button{display:flex;align-items:center;gap:8px;width:100%;height:43px;padding:0 10px;border-radius:5px;font-size:13px;text-align:left;color:#627e70}.mail-folders>button.active{background:#d6e5d9;color:#305e4e}.mail-folders>button>span{margin-left:auto;font-size:11px}.mail-folders>div{margin:30px 9px;padding-top:20px;border-top:1px solid #d5e0d0}.mail-folders>div small{font-size:11px;color:#81937b}.mail-folders>div p{font-size:14px;line-height:1.8;color:#4b705c}.mail-folders>div>span{font-size:11px;color:#8f9e85;line-height:1.8;display:block}.aftersales-window{overflow:auto;padding:28px 38px 35px;scrollbar-width:thin}.mail-heading>small{font-size:12px;color:#8b9b85}.mail-heading h1{font-size:27px;font-weight:500;margin:13px 0 23px;letter-spacing:.03em}.mail-heading>div{display:flex;gap:11px;align-items:center;padding-bottom:20px;border-bottom:1px solid #dce4d8}.mail-sender{height:36px;width:36px;border-radius:50%;display:grid;place-items:center;background:#dce8d9;color:#638260;font-size:16px}.mail-heading p{margin:0;line-height:1.5}.mail-heading b{font-size:14px;font-weight:500}.mail-heading p small{font-size:11px;color:#8d9b83;display:block;margin-top:4px}.mail-heading time{margin-left:auto;font-size:12px;color:#8d9a85}.mail-content p{font-size:16px;line-height:1.95;color:#425e4b;margin:20px 0}.order-card{background:#f0f4e9;border:1px solid #dce4ce;border-radius:6px;margin:20px 0;padding:20px 24px}.order-card>small{font-size:11px;color:#92a07f}.order-card h2{font-size:19px;font-weight:500;margin:8px 0 12px}.order-card dl>div,.browser-file-overlay dl>div{display:grid;grid-template-columns:130px 1fr;gap:18px;font-size:14px;line-height:1.8;padding:9px 0;border-bottom:1px solid #dce3d1}.order-card dt,.browser-file-overlay dt{color:#85967b}.order-card p{font-size:12px;color:#8b9c7d;margin:14px 0 0}.aftersales-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:24px}.aftersales-actions button{border:1px solid #b7cbb8;background:#edf3e8;color:#3c644b;border-radius:5px;padding:11px 16px;font-size:14px;line-height:1.8}.aftersales-actions button:hover{background:#38614f;color:#fff}.mail-question{display:flex;gap:9px;border-top:1px solid #dde5d6;margin-top:25px;padding-top:19px}.mail-question input{width:0;flex:1;border:1px solid #cdd9c7;border-radius:4px;background:#fffef8;padding:10px 12px;font-size:14px}.mail-question button{padding:0 15px;border-radius:4px;background:#dce8d6;font-size:14px}.desktop-files{padding:30px 38px;overflow:auto}.desktop-files>div{display:flex;align-items:center;gap:11px}.desktop-files h1{font-size:25px;font-weight:500;margin:0}.desktop-files>p{font-size:14px;color:#879a7e;margin:20px 0 25px}.desktop-files>button{width:100%;display:flex;align-items:center;gap:16px;text-align:left;padding:20px;border:1px solid #dbe4d2;border-radius:5px;background:#f2f6ed;margin-bottom:10px;color:#617f5b}.desktop-files>button>span{flex:1;font-size:16px;color:#42653f}.desktop-files>button small{display:block;margin-top:7px;font-size:12px;color:#9aaa8d}.desktop-files>button>b{font-size:13px;font-weight:400;color:#879a77}.desktop-files .return-task{justify-content:center;margin-top:24px;background:#355b49;color:#fff;font-size:14px}.desktop-taskbar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;gap:15px;height:56px;padding:0 24px;background:#173442e6;border-top:1px solid #bdd2ca30;color:#d8e4dd}.desktop-start{font-family:SimSun,serif;font-size:19px;border:1px solid #a0b8af;padding:2px 7px}.desktop-taskbar button{display:flex;align-items:center;gap:8px;font-size:13px;padding:8px 13px;border-radius:4px;background:#ffffff0c}.desktop-taskbar>span:last-child{margin-left:auto;font-size:12px;color:#a9c0b8}.browser-file-overlay{position:absolute;inset:87px 0 0;background:#ecf1e9cc;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}.browser-file-overlay>section{position:relative;background:#fffdf4;border:1px solid #cdd9bf;width:min(680px,95%);max-height:100%;overflow:auto;padding:30px 35px;border-radius:6px;box-shadow:0 12px 40px #354d332f}.browser-file-overlay section>button:first-child{position:absolute;right:15px;top:15px}.browser-file-overlay small{font-size:12px;color:#8d9d7c}.browser-file-overlay h2{font-size:25px;font-weight:500;margin:16px 0 22px}.browser-file-overlay p{font-size:15px;line-height:1.9}.close-document{margin-top:23px;background:#375e48;color:#fff;padding:13px 20px;border-radius:5px;font-size:14px;display:block;width:100%}.desktop-error{padding:12px;background:#f6e4cc;color:#83552c;border-radius:4px;font-size:14px}.desktop-shade{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#122c3ca3;backdrop-filter:blur(5px)}.desktop-shade>section{width:480px;padding:35px;background:#f8fbef;border-radius:9px}.desktop-shade h2{font-size:25px;font-weight:500}.desktop-shade p{font-size:16px;color:#6c8461}.desktop-shade button{display:block;width:100%;padding:13px;margin-top:12px;border:1px solid #c3d1b7;border-radius:5px;background:#e4eddb;font-size:15px}.desktop-shade button:first-of-type{background:#345c46;color:#fff}.order-desktop button:focus-visible{outline:3px solid #d69b4e;outline-offset:3px}
-@media(max-height:760px){.desktop-browser{inset:60px 24px 70px 175px}.aftersales-window{padding:22px 30px}.mail-content p{font-size:15px;margin:14px 0}.mail-heading h1{font-size:24px;margin:9px 0 17px}}
+.order-desktop{position:fixed;inset:0;z-index:60;overflow:hidden;min-width:940px;background:radial-gradient(ellipse at 85% 12%,rgba(59,130,246,0.28),transparent 52%),radial-gradient(ellipse at 12% 85%,rgba(14,165,233,0.18),transparent 48%),linear-gradient(145deg,#1d2d44,#111d2e 58%,#0b1320);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;color:#1d1d1f}
+.desktop-menubar{height:44px;display:flex;align-items:center;gap:24px;padding:0 24px;background:rgba(12,20,34,0.72);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.08);color:#f5f5f7;font-size:14.5px;font-weight:500}
+.desktop-menubar>span:first-child{display:flex;align-items:center;gap:8px;font-weight:600}
+.desktop-menubar>button{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:6px 14px;border-radius:980px;background:rgba(255,255,255,0.14);color:#ffffff;transition:background .15s}
+.desktop-menubar>button:hover{background:rgba(255,255,255,0.24)}
+.desktop-menubar time{font-size:14px;color:rgba(245,245,247,0.78);font-variant-numeric:tabular-nums}
+
+.desktop-shortcuts{position:absolute;left:22px;top:74px;width:162px;display:flex;flex-direction:column;gap:22px}
+.desktop-shortcuts>button{display:flex;align-items:center;flex-direction:column;gap:8px;font-size:14.5px;font-weight:500;color:#f5f5f7;text-shadow:0 2px 6px rgba(0,0,0,0.45)}
+.desktop-shortcuts>button>span{display:grid;place-items:center;width:58px;height:58px;border:1px solid rgba(255,255,255,0.28);border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,0.92),rgba(232,240,254,0.86));color:#0071e3;box-shadow:0 10px 24px rgba(0,0,0,0.28);transition:transform .18s}
+.desktop-shortcuts>button:hover>span{transform:translateY(-2px)}
+.desktop-sticky{margin-top:8px;background:linear-gradient(180deg,#fef3c7,#fde68a);color:#451a03;padding:16px 14px;box-shadow:0 12px 28px rgba(0,0,0,0.32);transform:rotate(-2deg);border-radius:10px;border:1px solid rgba(255,255,255,0.45)}
+.desktop-sticky small{display:block;font-size:12.5px;font-weight:700;color:#92400e}
+.desktop-sticky p{font-size:14px;line-height:1.65;margin:9px 0 8px;color:#451a03;font-weight:500}
+.desktop-sticky>span{font-size:12.5px;color:#78350f;display:block}
+
+.desktop-browser{position:absolute;inset:68px 34px 78px 206px;display:flex;flex-direction:column;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 28px 80px rgba(0,0,0,0.48),0 0 0 1px rgba(255,255,255,0.16)}
+.browser-tabs{height:46px;display:flex;gap:6px;align-items:flex-end;background:#e8e8ed;padding:8px 16px 0}
+.browser-tabs>div{display:flex;align-items:center;gap:7px;margin:0 18px 11px 0}
+.browser-tabs>div>span{width:12px;height:12px;border-radius:50%;background:#c7c7cc}
+.browser-tabs>div>span:first-child{background:#ff5f57}
+.browser-tabs>div>span:nth-child(2){background:#febc2e}
+.browser-tabs>div>span:last-child{background:#28c840}
+.browser-tabs>button{display:flex;align-items:center;gap:8px;padding:9px 20px;border-radius:10px 10px 0 0;font-size:14.5px;font-weight:500;color:#515154;min-width:185px;transition:background .15s}
+.browser-tabs>button:hover{background:rgba(255,255,255,0.5);color:#1d1d1f}
+.browser-tabs>button.active{background:#ffffff;color:#1d1d1f;font-weight:600;box-shadow:0 -1px 4px rgba(0,0,0,0.04)}
+
+.browser-address{display:flex;gap:10px;align-items:center;padding:10px 20px;background:#ffffff;border-bottom:1px solid rgba(0,0,0,0.07);font-size:13.5px;color:#6e6e73}
+.browser-address>span{flex:1;background:#f5f5f7;border-radius:980px;padding:7px 16px;color:#424245;font-size:14px}
+.browser-address>small{font-size:13px;padding:3px 10px;border-radius:980px;background:rgba(0,113,227,0.08);color:#0071e3;font-weight:600}
+
+.browser-body{flex:1;min-height:0;display:grid;grid-template-columns:236px 1fr}
+.mail-folders{padding:24px 16px;border-right:1px solid rgba(0,0,0,0.07);background:#f5f5f7;display:flex;flex-direction:column}
+.mail-folders>small{font-size:13px;font-weight:600;letter-spacing:.04em;color:#0071e3}
+.mail-folders h2{font-size:22px;font-weight:700;margin:6px 0 22px;color:#1d1d1f;letter-spacing:-0.02em}
+.mail-folders>button{display:flex;align-items:center;gap:9px;width:100%;height:44px;padding:0 13px;border-radius:11px;font-size:15px;font-weight:500;text-align:left;color:#424245;margin-bottom:6px;transition:all .15s}
+.mail-folders>button:hover{background:rgba(0,0,0,0.05);color:#1d1d1f}
+.mail-folders>button.active{background:#ffffff;color:#0071e3;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+.mail-folders>button>span{margin-left:auto;font-size:13px;font-weight:700;padding:2px 8px;border-radius:980px;background:rgba(0,113,227,0.12);color:#0071e3}
+.mail-folders>div{margin-top:auto;padding:16px 14px;border-radius:14px;background:#ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.04)}
+.mail-folders>div small{font-size:13px;font-weight:600;color:#6e6e73}
+.mail-folders>div p{font-size:15.5px;font-weight:600;line-height:1.5;color:#1d1d1f;margin:6px 0 6px}
+.mail-folders>div>span{font-size:13px;color:#6e6e73;line-height:1.55;display:block}
+
+.aftersales-window{overflow:auto;padding:30px 42px 36px;scrollbar-width:thin;background:#ffffff}
+.mail-heading>small{display:inline-block;font-size:13.5px;font-weight:600;color:#0071e3;background:rgba(0,113,227,0.08);padding:3px 11px;border-radius:980px}
+.mail-heading h1{font-size:28px;font-weight:700;margin:12px 0 18px;letter-spacing:-0.02em;color:#1d1d1f}
+.mail-heading>div{display:flex;gap:12px;align-items:center;padding-bottom:18px;border-bottom:1px solid rgba(0,0,0,0.08)}
+.mail-sender{height:42px;width:42px;border-radius:50%;display:grid;place-items:center;background:rgba(0,113,227,0.12);color:#0071e3;font-size:17px;font-weight:700}
+.mail-heading p{margin:0;line-height:1.4}
+.mail-heading b{font-size:16px;font-weight:600;color:#1d1d1f}
+.mail-heading p small{font-size:13.5px;color:#6e6e73;display:block;margin-top:2px}
+.mail-heading time{margin-left:auto;font-size:14px;color:#6e6e73;font-variant-numeric:tabular-nums}
+
+.mail-content{margin:20px 0;padding:20px 24px;border-radius:16px;background:#f5f5f7}
+.mail-content p{font-size:16.5px;line-height:1.85;color:#1d1d1f;margin:0 0 12px}
+.mail-content p:last-child{margin-bottom:0}
+
+.order-card{background:#ffffff;border:1px solid rgba(0,0,0,0.09);border-radius:16px;margin:20px 0;padding:20px 24px;box-shadow:0 2px 10px rgba(0,0,0,0.03)}
+.order-card>small{font-size:13px;font-weight:600;color:#0071e3}
+.order-card h2{font-size:19px;font-weight:700;margin:6px 0 12px;color:#1d1d1f}
+.order-card dl>div,.browser-file-overlay dl>div{display:grid;grid-template-columns:138px 1fr;gap:16px;font-size:15px;line-height:1.7;padding:9px 0;border-bottom:1px solid rgba(0,0,0,0.06)}
+.order-card dt,.browser-file-overlay dt{color:#6e6e73;font-weight:500}
+.order-card dd,.browser-file-overlay dd{color:#1d1d1f;font-weight:500}
+.order-card p{font-size:14px;color:#6e6e73;margin:14px 0 0;line-height:1.6}
+
+.aftersales-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.aftersales-actions button{border:1px solid rgba(0,113,227,0.26);background:rgba(0,113,227,0.07);color:#0071e3;border-radius:980px;padding:11px 20px;font-size:15.5px;font-weight:600;line-height:1.5;transition:all .16s}
+.aftersales-actions button:hover:not(:disabled){background:#0071e3;border-color:#0071e3;color:#ffffff;transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,113,227,0.28)}
+
+.mail-question{display:flex;gap:10px;border-top:1px solid rgba(0,0,0,0.08);margin-top:24px;padding-top:20px}
+.mail-question input{width:0;flex:1;border:1px solid rgba(0,0,0,0.14);border-radius:980px;background:#f5f5f7;padding:11px 18px;font-size:15.5px;color:#1d1d1f}
+.mail-question input:focus{background:#ffffff;border-color:#0071e3;outline:none;box-shadow:0 0 0 3px rgba(0,113,227,0.16)}
+.mail-question button{padding:0 22px;border-radius:980px;background:#0071e3;color:#ffffff;font-size:15px;font-weight:600}
+.mail-question button:disabled{background:#e8e8ed;color:#86868b;opacity:1}
+
+.desktop-files{padding:30px 42px;overflow:auto;background:#ffffff}
+.desktop-files>div{display:flex;align-items:center;gap:10px;color:#0071e3}
+.desktop-files h1{font-size:26px;font-weight:700;margin:0;color:#1d1d1f;letter-spacing:-0.02em}
+.desktop-files>p{font-size:15.5px;color:#6e6e73;margin:12px 0 22px;line-height:1.65}
+.desktop-files>button{width:100%;display:flex;align-items:center;gap:16px;text-align:left;padding:18px 20px;border:1px solid rgba(0,0,0,0.08);border-radius:16px;background:#f5f5f7;margin-bottom:12px;color:#0071e3;transition:all .16s}
+.desktop-files>button:hover:not(.return-task){background:#eef5ff;border-color:rgba(0,113,227,0.35);transform:translateY(-1px)}
+.desktop-files>button>span{flex:1;font-size:16.5px;font-weight:600;color:#1d1d1f}
+.desktop-files>button small{display:block;margin-top:5px;font-size:14px;font-weight:400;color:#6e6e73}
+.desktop-files>button>b{font-size:14px;font-weight:600;padding:5px 13px;border-radius:980px;background:#ffffff;color:#0071e3;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.desktop-files .return-task{justify-content:center;margin-top:20px;background:#0071e3;border:0;color:#ffffff;font-size:15.5px;font-weight:600;border-radius:980px;padding:13px 20px}
+.desktop-files .return-task:hover{background:#0077ed}
+
+.desktop-taskbar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;gap:14px;height:56px;padding:0 24px;background:rgba(12,20,34,0.78);backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,0.10);color:#f5f5f7}
+.desktop-start{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#0071e3;color:#ffffff;font-size:16px;font-weight:700}
+.desktop-taskbar button{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:500;padding:8px 14px;border-radius:10px;background:rgba(255,255,255,0.09);color:#f5f5f7;transition:background .15s}
+.desktop-taskbar button:hover{background:rgba(255,255,255,0.18)}
+.desktop-taskbar>span:last-child{margin-left:auto;font-size:13.5px;color:rgba(245,245,247,0.72)}
+
+.browser-file-overlay{position:absolute;inset:46px 0 0;background:rgba(15,23,42,0.42);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(8px)}
+.browser-file-overlay>section{position:relative;background:#ffffff;border:0;width:min(720px,95%);max-height:100%;overflow:auto;padding:30px 34px;border-radius:22px;box-shadow:0 24px 64px rgba(0,0,0,0.28)}
+.browser-file-overlay section>button:first-child{position:absolute;right:18px;top:18px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#f5f5f7;color:#424245}
+.browser-file-overlay small{display:inline-block;font-size:13px;font-weight:600;color:#0071e3;background:rgba(0,113,227,0.09);padding:3px 10px;border-radius:980px}
+.browser-file-overlay h2{font-size:24px;font-weight:700;margin:12px 0 16px;color:#1d1d1f}
+.browser-file-overlay p{font-size:16px;line-height:1.8;color:#424245;margin-bottom:18px}
+.close-document{margin-top:22px;background:#0071e3;color:#ffffff;padding:13px 20px;border-radius:980px;font-size:15.5px;font-weight:600;display:block;width:100%}
+.close-document:hover{background:#0077ed}
+
+.desktop-error{padding:12px 16px;background:#fff2f2;color:#b91c1c;border-radius:12px;font-size:15px;font-weight:500}
+.desktop-shade{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,0.45);backdrop-filter:blur(12px)}
+.desktop-shade>section{width:480px;padding:34px;background:#ffffff;border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,0.32)}
+.desktop-shade h2{font-size:24px;font-weight:700;color:#1d1d1f;margin-bottom:8px}
+.desktop-shade p{font-size:16px;color:#6e6e73;margin-bottom:20px}
+.desktop-shade button{display:block;width:100%;padding:13px;margin-top:10px;border:0;border-radius:980px;background:#f5f5f7;color:#1d1d1f;font-size:15.5px;font-weight:600}
+.desktop-shade button:hover{background:#e8e8ed}
+.desktop-shade button:first-of-type{background:#0071e3;color:#ffffff}
+.desktop-shade button:first-of-type:hover{background:#0077ed}
+.order-desktop button:focus-visible{outline:3px solid #0071e3;outline-offset:3px}
+@media(max-height:760px){.desktop-browser{inset:58px 24px 68px 190px}.aftersales-window{padding:22px 30px}.mail-content p{font-size:15.5px}.mail-heading h1{font-size:24px;margin:9px 0 14px}}
 </style>

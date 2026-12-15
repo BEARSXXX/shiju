@@ -1,10 +1,10 @@
 // Browser implementation of backend/engine.py. Differential tests keep both in sync.
-import type { Actor, Card, CaseInfo, Scene, Message, TrainingResult, Verdict, ResultPresentation } from '../types'
+import type { Actor, Card, CaseInfo, Scene, Message, TrainingResult, Verdict, ResultPresentation, FormalDocument } from '../types'
 
 interface Choice { id:string; label:string; target:string; requires?:string[]; sets?:string[]; nodes?:string[]; kind?:string; confirm?:string; utterance?:string|null; utterance_channel?:string; typed_questions?:string[] }
 interface Node { phase:string; actor:string; messages:string[]; actions?:Choice[]; scene?:Scene; sets?:string[]; card?:Card; outcome?:string; message_channel?:string; stop_target?:string; reply?:string }
 interface Row { label:string; value:string; time_from_channel?:string }
-interface Tool { title:string; subtitle:string; icon:string; requires?:string[]; sets?:string[]; rows:Row[]; preview_row?:string; source_label:string; finding:string; body:string }
+interface Tool { title:string; subtitle:string; icon:string; requires?:string[]; sets?:string[]; rows:Row[]; preview_row?:string; source_label:string; finding:string; body:string; document?:FormalDocument }
 export interface CasePack extends CaseInfo {
   start:string; nodes:Record<string,Node>; tools:Record<string,Tool>; actors:Record<string,Actor>; global_actions:Choice[];
   outcomes:Record<string,{title:string; summary:string; consequence?:string; consequence_rules?:{when_any:string[]; text:string}[]; score_rules?:{when_any:string[]; score:number; reason:string}[]; verdict?:Verdict; score:number; score_reason:string; result_label?:string}>;

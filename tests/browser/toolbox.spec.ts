@@ -54,9 +54,14 @@ test('从消息打开官方渠道核验，并按完整英文软件名匹配与�
   await page.getByRole('button', {name:'核验', exact:true}).click()
   await expect(page.getByRole('heading', {name:'没有收录这个软件'})).toBeVisible()
 
-  await page.getByRole('button', {name:'真官方号码', exact:true}).click()
+  await page.getByLabel('对方自称').fill('支付宝')
+  await page.getByLabel('来电或短信号码').fill('95188')
+  await appName.fill('')
+  await page.getByRole('button', {name:'核验', exact:true}).click()
   await expect(page.getByRole('heading', {name:/官方号码：支付宝/})).toBeVisible()
-  await page.getByRole('button', {name:'自称工行，境外号码', exact:true}).click()
+  await page.getByLabel('对方自称').fill('工商银行客服')
+  await page.getByLabel('来电或短信号码').fill('+1 95588 0123')
+  await page.getByRole('button', {name:'核验', exact:true}).click()
   await expect(page.getByRole('heading', {name:/境外号码/})).toBeVisible()
 
   await openTool(page, '消息疑点检查')

@@ -7,11 +7,13 @@
 """
 import base64
 import binascii
+import io
 import json
 import os
 import re
 
 import httpx
+from PIL import Image, ImageDraw, ImageFont
 
 KEY_ENV = 'SHIJU_VISION_API_KEY'
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
@@ -19,22 +21,27 @@ LEVELS = ('高', '中', '低')
 
 # 两种输入共用的分析要求
 ANALYSIS = (
-    '找出对话里可能是诈骗的地方，例如：索要验证码或密码、要求共享屏幕或下载陌生应用、'
-    '要求转账到个人账户或「安全账户」、先交保证金或解冻费、冒充客服或公检法、刷单返利、'
-    '诱导点击链接或扫码、引导添加陌生客服、制造紧迫感或要求保密。\n'
-    '每个风险点给出：title（不超过 16 字的名称）、level（只能是 高、中、低 之一）、'
-    'evidence（对话中对应的原话，照抄）、advice（一句具体的核实或应对建议）。\n'
-    '没有发现风险就返回空数组，不要硬凑。\n'
-    '最后用一两句话写 summary，说明整体判断，并点明它最像哪一类常见骗局（如果像的话）。\n'
+    '找出对话里可能是诈骗的风险点，重点关注：\n'
+    '1. 资金与凭据诱骗：索要短信验证码/支付密码、要求转账到个人账户或「安全账户」、先交保证金/解冻费/认证金；\n'
+    '2. 设备接管与外链诱导：要求下载远程控制/会议软件（如腾讯会议、向日葵、ToDesk、银联会议等）或开启屏幕共享、诱导点击非官方链接/扫码；\n'
+    '3. 身份冒充与话术套路：冒充公检法/银行/快递理赔/电商客服/熟人借钱、刷单返利、高收益投资、注销校园贷/修复征信；\n'
+    '4. 心理操控与隔离：制造限时冻结/影响征信等紧迫感，或要求「切勿告诉家人/保密」。\n'
+    '补充约束：\n'
+    '- 输入中若出现「[已脱敏手机号]」「[已脱敏银行卡号]」「[已脱敏验证码]」「[已脱敏身份证号]」「[已脱敏虚拟号段xxx手机号]」等占位符，'
+    '是系统在本地为保护用户隐私所做的脱敏替换，请按对应正常字段语义进行分析，不要将其当成乱码或格式错误。\n'
+    '- 若内容明显是正常通知、普通聊天或反诈科普提醒（如“警惕骗子索要验证码”“切勿向陌生人转账”），请勿误报，risks 返回空数组。\n'
+    '- 每个风险点必须包含：title（不超过 16 字的名称）、level（只能是 高、中、低 之一）、'
+    'evidence（照抄原文对应句子）、advice（一句具体可执行的核实或止损建议，绝不编造不确定的客服电话）。\n'
+    '- 最后用一两句话写 summary，给出明确结论，若疑似诈骗请点明它最接近哪一类高发骗局。\n'
 )
 
 IMAGE_PROMPT = (
     '你是反诈工具里的聊天分析助手。用户上传了一张聊天或短信截图。\n'
-    '第一步，按从上到下的顺序抄录截图里的对话文字，每条消息一行，'
-    '能分辨发送方时在行首写「对方：」或「我：」。看不清的字用「□」代替，不要猜测补全。\n'
+    '第一步，完整抄录截图里所有对话气泡与正文文字（必须包含全部消息正文，不要只抄顶部联系人名称或时间栏），'
+    '按从上到下的顺序每条消息一行，能分辨发送方时在行首写「对方：」或「我：」。看不清的字用「□」代替，不要猜测补全。\n'
     '第二步，' + ANALYSIS +
     '只输出一个 JSON 对象，不要输出其他文字，格式为：\n'
-    '{"text": "抄录的对话", "risks": [{"title": "", "level": "", "evidence": "", "advice": ""}], "summary": ""}'
+    '{"text": "完整抄录的全部对话内容", "risks": [{"title": "", "level": "", "evidence": "", "advice": ""}], "summary": ""}'
 )
 
 TEXT_PROMPT = (
@@ -137,7 +144,7 @@ def _ask_model(settings: dict, content: list) -> dict:
         'model': settings['model'],
         'messages': [{'role': 'user', 'content': content}],
         'temperature': 0.2,
-        'max_tokens': 2000,
+        'max_tokens': int(settings.get('max_tokens', 1024)),
     }
     try:
         with httpx.Client(timeout=float(settings.get('timeout_seconds', 40))) as client:
@@ -163,8 +170,51 @@ def _ask_model(settings: dict, content: list) -> dict:
         raise AnalysisError(502, '模型没有按约定格式返回结果，请再试一次。')
 
 
+def _stitch_images(parsed: list[tuple[str, bytes]]) -> tuple[str, bytes]:
+    """把多张连续聊天截图按顺序纵向拼接成一张清晰长图（附带编号分隔条），兼容所有单图视觉模型。"""
+    pil_images: list[Image.Image] = []
+    for _, raw in parsed:
+        with Image.open(io.BytesIO(raw)) as im:
+            pil_images.append(im.convert('RGB'))
+
+    target_w = min(900, max(im.width for im in pil_images))
+    resized: list[Image.Image] = []
+    for im in pil_images:
+        if im.width != target_w:
+            new_h = max(1, round(im.height * target_w / im.width))
+            im = im.resize((target_w, new_h), Image.Resampling.LANCZOS)
+        resized.append(im)
+
+    bar_h = 40
+    total_h = sum(im.height for im in resized) + bar_h * len(resized)
+    canvas = Image.new('RGB', (target_w, total_h), (245, 245, 247))
+    draw = ImageDraw.Draw(canvas)
+    try:
+        font = ImageFont.truetype(r'C:\Windows\Fonts\msyhbd.ttc', 20)
+    except OSError:
+        font = ImageFont.load_default()
+
+    y = 0
+    for idx, im in enumerate(resized, start=1):
+        draw.rectangle([0, y, target_w, y + bar_h], fill=(232, 232, 237))
+        draw.text((16, y + 8), f'--- Chat Screenshot #{idx} / {len(resized)} ---', fill=(29, 29, 31), font=font)
+        y += bar_h
+        canvas.paste(im, (0, y))
+        y += im.height
+
+    # 控制总高度，确保视觉大模型清晰识字且不超传输体积限制
+    max_total_h = 3400
+    if canvas.height > max_total_h:
+        scale = max_total_h / canvas.height
+        canvas = canvas.resize((max(1, round(canvas.width * scale)), max_total_h), Image.Resampling.LANCZOS)
+
+    buf = io.BytesIO()
+    canvas.save(buf, format='JPEG', quality=88, optimize=True)
+    return 'image/jpeg', buf.getvalue()
+
+
 def check_screenshot(settings: dict, data_url: str) -> dict:
-    """截图：检查图片 → 模型抄录并分析 → 整理结果。"""
+    """单张截图：检查图片 → 模型抄录并分析 → 整理结果。"""
     mime, raw = parse_image(data_url)
     image_url = f'data:{mime};base64,' + base64.b64encode(raw).decode('ascii')
     result = _ask_model(settings, [
@@ -177,12 +227,43 @@ def check_screenshot(settings: dict, data_url: str) -> dict:
     return report
 
 
+def check_screenshots(settings: dict, data_urls: list[str]) -> dict:
+    """支持 1～5 张连续聊天截图：多张自动按顺序拼接为长图并结合前后文演变做整体反诈拆解。"""
+    cleaned = [u for u in data_urls if isinstance(u, str) and u.strip()]
+    if not cleaned:
+        raise AnalysisError(400, '请先上传至少一张聊天截图。')
+    if len(cleaned) > 5:
+        raise AnalysisError(400, '单次最多同时分析 5 张连续聊天截图，请分批上传。')
+    if len(cleaned) == 1:
+        return check_screenshot(settings, cleaned[0])
+
+    parsed = [parse_image(u) for u in cleaned]
+    mime, stitched = _stitch_images(parsed)
+    image_url = f'data:{mime};base64,' + base64.b64encode(stitched).decode('ascii')
+    multi_prompt = (
+        f'你是反诈工具里的聊天分析助手。下面是由用户按时间顺序上传的 {len(cleaned)} 张连续聊天截图纵向拼接而成的长图（每张之间有 #1/#2/... 编号分隔条）。\n'
+        '第一步，按从第 1 张到最后一张的时间顺序，完整抄录所有对话气泡与正文文字（必须包含其中出现的网址、手机号、银行卡号、软件名与金额，不要只抄顶部标题栏），'
+        '每条消息一行，能分辨发送方时在行首写「对方：」或「我：」。\n'
+        '第二步，结合多张截图的前后文套路演变，' + ANALYSIS +
+        '只输出一个 JSON 对象，不要输出其他文字，格式为：\n'
+        '{"text": "完整抄录的全部连续对话内容", "risks": [{"title": "", "level": "", "evidence": "", "advice": ""}], "summary": ""}'
+    )
+    result = _ask_model(settings, [
+        {'type': 'text', 'text': multi_prompt},
+        {'type': 'image_url', 'image_url': {'url': image_url}},
+    ])
+    report = normalize(result, result.get('text'))
+    if not report['text']:
+        raise AnalysisError(422, '没有从这组截图里读到文字，请换更清晰的聊天截图。')
+    return report
+
+
 def check_channel(settings: dict, claimed: str, number: str, app: str, rule: str) -> dict:
-    """官方渠道核验：把自称身份、号码、软件和本地规则的结论一起交给模型综合判断。"""
-    fields = [('对方自称', claimed), ('联系号码', number), ('要求安装的软件', app), ('本地号码规则判断', rule)]
+    """官方渠道核验：把自称身份、号码、软件和本地规则的结论（含脱敏收款与域名信息）交给模型补充研判。"""
+    fields = [('对方自称', claimed), ('联系号码', number), ('要求安装的软件', app), ('本地交叉核验与补充线索', rule)]
     lines = [f'{label}：{value.strip()}' for label, value in fields if value.strip()]
-    if not any(value.strip() for label, value in fields[:3]):
-        raise AnalysisError(400, '请至少填写对方自称的身份、号码或软件名中的一项。')
+    if not lines:
+        raise AnalysisError(400, '请至少填写对方自称的身份、号码、软件或收款线索中的一项。')
     result = _ask_model(settings, [{'type': 'text', 'text': CHANNEL_PROMPT + '\n'.join(lines)}])
     return normalize(result, '')
 

@@ -4,6 +4,11 @@ import type {AgentStage} from './world'
 import {PLACES,distance,type Place,type Point} from './navigation'
 
 export const WALKING_NODES=new Set(['walk_up','inspect_room','walk_down','walk_property'])
+export const FREE_WALK_NODES=new Set(['inspect_room','walk_down','walk_property'])
+export function actionTarget(currentNode:string,actionId:string):string|null{
+  const entry=(data.nodes as Record<string,{actions?:{id:string;target?:string}[]}>)[currentNode]
+  return entry?.actions?.find(a=>a.id===actionId)?.target||null
+}
 export function nodeId(session:Session):string{
   return [...session.messages].reverse().find(m=>m.role==='actor'&&m.node&&m.node in data.nodes)?.node||'notice'
 }

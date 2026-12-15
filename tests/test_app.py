@@ -445,3 +445,100 @@ def test_sensitive_text_negative_order_page():
     # 订单详情页：价格、日期、数量都不该被认成敏感信息
     texts = ['商品合计 ¥128.00', '下单时间 2026-12-06 14:32:05', '数量 x2', '优惠 -10.00']
     assert _types(texts) == []
+
+
+def test_sensitive_text_masked_numbers_passports_plates_and_au_phone():
+    assert _types(['手机 138****5678']) == ['phone']
+    assert _types(['联系电话 +61 412 345 678']) == ['phone']
+    assert _types(['证件 310***********1234']) == ['id_card']
+    assert _types(['尾号 6222 **** **** 1234']) == ['bank_card']
+    assert _types(['护照 EA1234567']) == ['passport']
+    assert _types(['车牌 京A·12345 和 粤B12345D']) == ['plate', 'plate']
+
+
+def test_sensitive_text_two_column_receipt_and_multiline_address():
+    # 模拟支付宝/银行回执的“左标签、右数值”分栏 OCR 框
+    lines = [
+        {'text': '交易金额', 'box': [40, 40, 120, 30]},
+        {'text': '¥3,600.00', 'box': [320, 40, 140, 30]},
+        {'text': '收款人', 'box': [40, 90, 90, 30]},
+        {'text': '王小明', 'box': [320, 92, 90, 30]},
+        {'text': '收款账号', 'box': [40, 140, 120, 30]},
+        {'text': '6222 **** **** 8899', 'box': [280, 142, 240, 30]},
+        {'text': '北京市海淀区中关村大街', 'box': [40, 210, 300, 28]},
+        {'text': '27号院3号楼502室', 'box': [40, 246, 220, 28]},
+    ]
+    items = _sensitive.find_sensitive(lines)
+    by_type = [(item['type'], item['box']) for item in items]
+    # 交易金额不该误遮；收款人（跨列）、收款账号（星号卡号）、跨两行地址都应命中
+    assert ('account', [320, 92, 90, 30]) in by_type
+    assert any(t == 'bank_card' for t, _ in by_type)
+    assert ('address', [40, 210, 300, 28]) in by_type
+    assert ('address', [40, 246, 220, 28]) in by_type
+    assert all(box != [320, 40, 140, 30] for _, box in by_type)
+
+
+def test_prepare_ocr_image_scales_large_image_and_preserves_ratio():
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new('RGB', (3300, 1650), color=(255, 255, 255)).save(buf, format='PNG')
+    out_bytes, orig_w, orig_h, sx, sy = _sensitive._prepare_ocr_image(buf.getvalue())
+    assert (orig_w, orig_h) == (3300, 1650)
+    with Image.open(io.BytesIO(out_bytes)) as scaled:
+        assert max(scaled.size) == 2200
+        assert round(scaled.width * sx) == 3300
+        assert round(scaled.height * sy) == 1650
+
+
+from backend import ai_media_detect as _ai_detect
+
+
+def test_ai_detect_validates_frame_count():
+    with pytest.raises(_shot.AnalysisError) as err:
+        _ai_detect.detect_ai_images([])
+    assert err.value.status == 400
+    with pytest.raises(_shot.AnalysisError) as err2:
+        _ai_detect.detect_ai_images([_PNG] * 9)
+    assert err2.value.status == 400
+
+
+def test_ai_detect_dual_ensemble_and_api(client, monkeypatch):
+    import base64
+    import io
+    import numpy as np
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new('RGB', (32, 32), color=(120, 140, 160)).save(buf, format='PNG')
+    valid_png = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+
+    class FakeSess:
+        def __init__(self, logits):
+            self._logits = logits
+        def run(self, _out, feed):
+            n = next(iter(feed.values())).shape[0]
+            return [np.tile(np.array(self._logits, dtype=np.float32), (n, 1))]
+
+    # 模拟双模型一致判为高度疑似 AI（vit_distilled: index 0=fake, deepfake_v2: index 1=Deepfake）
+    fake_ai = [
+        (_ai_detect.MODEL_SPECS[0], FakeSess([1.2, 0.2]), 'pixel_values'),
+        (_ai_detect.MODEL_SPECS[1], FakeSess([-0.5, 1.4]), 'pixel_values'),
+    ]
+    monkeypatch.setattr(_ai_detect, '_get_sessions', lambda: fake_ai)
+    resp = client.post('/api/tools/ai-detect', json={'images': [valid_png, valid_png]})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body['verdict'] == 'likely_ai'
+    assert body['frame_count'] == 2 and len(body['per_frame']) == 2
+    assert len(body['models']) == 2 and body['ai_score'] >= 0.7
+
+    # 模拟双模型判为正常真实画面
+    fake_real = [
+        (_ai_detect.MODEL_SPECS[0], FakeSess([-1.2, 0.4]), 'pixel_values'),
+        (_ai_detect.MODEL_SPECS[1], FakeSess([0.1, 0.2]), 'pixel_values'),
+    ]
+    monkeypatch.setattr(_ai_detect, '_get_sessions', lambda: fake_real)
+    resp2 = client.post('/api/tools/ai-detect', json={'images': [valid_png]})
+    assert resp2.status_code == 200
+    assert resp2.json()['verdict'] == 'likely_real'

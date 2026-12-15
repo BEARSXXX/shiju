@@ -1,0 +1,662 @@
+/* 识局 · 纯正 Apple 官网美学系统（Apple Human Interface Guidelines）
+   - 全局画布：#F5F5F7（Apple 经典纯净浅灰）
+   - 悬浮表面：#FFFFFF（无边框大圆角 + 极柔和多层弥散阴影）
+   - 排版系统：无衬线现代黑体（SF Pro / PingFang SC），克制字距与高对比层级
+   - 唯一强调色：Apple Blue #0071E3（胶囊按钮与轻量链接，绝不滥用）
+*/
+
+:root {
+  --apple-bg: #f5f5f7;
+  --apple-surface: #ffffff;
+  --apple-fill: #e8e8ed;
+  --apple-fill-soft: #f2f2f5;
+  --apple-ink: #1d1d1f;
+  --apple-ink-2: #6e6e73;
+  --apple-ink-3: #86868b;
+  --apple-blue: #0071e3;
+  --apple-blue-hover: #0077ed;
+  --apple-blue-soft: rgba(0, 113, 227, 0.08);
+  --apple-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --apple-shadow-md: 0 4px 24px rgba(0, 0, 0, 0.045), 0 1px 3px rgba(0, 0, 0, 0.025);
+  --apple-shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.085), 0 4px 12px rgba(0, 0, 0, 0.03);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif !important;
+  color: #1d1d1f !important;
+  background: #f5f5f7 !important;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif !important;
+  color: #1d1d1f;
+  background: #f5f5f7;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.16); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.28); }
+
+/* ==================== 全站统一纯净 #F5F5F7 画布（首页与工具箱无缝通透） ==================== */
+.app-shell,
+.app-shell.at-home {
+  background: #f5f5f7 !important;
+  color: #1d1d1f !important;
+}
+
+/* ==================== Apple 标志性通透磨砂吸顶顶栏 ==================== */
+.sidebar,
+.at-home .sidebar {
+  position: sticky !important;
+  top: 0;
+  width: 100% !important;
+  height: 60px !important;
+  padding: 0 clamp(20px, 4vw, 56px) !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: none !important;
+  z-index: 50;
+}
+.brand,
+.at-home .brand {
+  font-family: inherit !important;
+  font-size: 21px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  gap: 10px;
+  color: #1d1d1f !important;
+}
+.brand small,
+.at-home .brand small {
+  font-size: 9px !important;
+  letter-spacing: 0.16em !important;
+  font-weight: 600;
+  color: #86868b !important;
+}
+.brand-mark,
+.at-home .brand-mark {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 9px !important;
+  background: #1d1d1f !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14) !important;
+}
+.brand-mark svg { width: 20px; height: 20px; }
+
+/* Apple iOS/macOS 悬浮白胶囊分段导航 */
+.sidebar nav,
+.at-home .sidebar nav {
+  gap: 2px !important;
+  padding: 3px;
+  border-radius: 980px;
+  background: rgba(0, 0, 0, 0.055) !important;
+  border: 0 !important;
+}
+.sidebar nav button,
+.at-home .sidebar nav button {
+  border-radius: 980px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 16px !important;
+  font-size: 13px !important;
+  font-weight: 500;
+  color: #515154 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.sidebar nav button:hover,
+.at-home .sidebar nav button:hover {
+  color: #1d1d1f !important;
+  background: rgba(255, 255, 255, 0.5) !important;
+}
+.sidebar nav button.active,
+.at-home .sidebar nav button.active {
+  background: #ffffff !important;
+  color: #1d1d1f !important;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09), 0 0.5px 1px rgba(0, 0, 0, 0.05) !important;
+}
+.nav-dot,
+.at-home .nav-dot {
+  background: #0071e3 !important;
+  width: 5px !important;
+  height: 5px !important;
+  box-shadow: none !important;
+}
+
+/* ==================== 情境演练首页：纯正 Apple 官网明亮策展美学 ==================== */
+.new-home {
+  max-width: 1200px !important;
+  padding: 56px clamp(20px, 4vw, 48px) 64px !important;
+  color: #1d1d1f !important;
+}
+.home-intro {
+  margin-bottom: 44px !important;
+  align-items: center !important;
+}
+.home-kicker {
+  display: inline-flex !important;
+  padding: 5px 14px;
+  border-radius: 980px;
+  background: rgba(0, 113, 227, 0.08) !important;
+  border: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 600;
+  letter-spacing: 0.04em !important;
+  color: #0071e3 !important;
+}
+.home-kicker i {
+  width: 6px !important;
+  height: 6px !important;
+  background: #0071e3 !important;
+  box-shadow: none !important;
+}
+.home-intro h1 {
+  font-family: inherit !important;
+  font-size: clamp(38px, 4.6vw, 56px) !important;
+  font-weight: 700 !important;
+  line-height: 1.14 !important;
+  letter-spacing: -0.03em !important;
+  margin: 18px 0 18px !important;
+  background: none !important;
+  -webkit-text-fill-color: #1d1d1f !important;
+  color: #1d1d1f !important;
+}
+.home-intro h1 > span {
+  -webkit-text-fill-color: #0071e3 !important;
+  color: #0071e3 !important;
+}
+.home-intro p {
+  font-size: clamp(16px, 1.4vw, 19px) !important;
+  line-height: 1.65 !important;
+  font-weight: 400;
+  color: #6e6e73 !important;
+  max-width: 620px;
+}
+
+/* 右侧 Apple 精致磨砂白徽章 */
+.home-index {
+  padding: 20px !important;
+  border-radius: 50%;
+  width: 192px;
+  height: 192px;
+  justify-content: center;
+  text-align: center;
+  gap: 8px !important;
+  transform: rotate(0deg) !important;
+  background: #ffffff !important;
+  border: 0 !important;
+  box-shadow: var(--apple-shadow-md) !important;
+  color: #1d1d1f !important;
+}
+.home-index svg { color: #0071e3 !important; stroke-width: 1.25 !important; }
+.home-index > span {
+  font-size: 12.5px !important;
+  font-weight: 600;
+  letter-spacing: 0.1em !important;
+  color: #1d1d1f !important;
+  white-space: nowrap;
+}
+.home-index small {
+  font-size: 9px !important;
+  letter-spacing: 0.16em !important;
+  color: #86868b !important;
+  white-space: nowrap;
+}
+
+/* 总分卡：无边框纯白 Apple Bento 浮雕卡片 */
+.score-summary,
+.score-summary.dark {
+  background: #ffffff !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  box-shadow: var(--apple-shadow-md) !important;
+  color: #1d1d1f !important;
+  margin-bottom: 42px !important;
+}
+.score-summary.dark .total-score-label { color: #6e6e73 !important; font-weight: 500; }
+.score-summary.dark .total-score-value { color: #1d1d1f !important; font-weight: 700; letter-spacing: -0.03em; }
+.score-summary.dark .score-progress,
+.score-summary.dark .earned-title span:not(.rank-symbol),
+.score-summary.dark .earned-title p { color: #6e6e73 !important; }
+.score-summary.dark .earned-title strong,
+.score-summary.dark .not-earned strong { color: #1d1d1f !important; }
+.score-summary.dark .rank-symbol {
+  background: rgba(0, 113, 227, 0.08) !important;
+  border: 0 !important;
+  color: #0071e3 !important;
+}
+.score-summary.dark .not-earned .rank-symbol {
+  background: #f5f5f7 !important;
+  border: 0 !important;
+  color: #86868b !important;
+}
+.score-summary.dark .score-rules {
+  border-top: 1px solid rgba(0, 0, 0, 0.06) !important;
+  color: #6e6e73 !important;
+}
+.score-summary.dark .score-rules summary { color: #1d1d1f !important; font-weight: 500; }
+.score-summary.dark .title-levels li {
+  border: 0 !important;
+  background: #f5f5f7 !important;
+  border-radius: 14px !important;
+  color: #1d1d1f !important;
+}
+.score-summary.dark .title-levels span,
+.score-summary.dark .title-levels small { color: #6e6e73 !important; }
+.score-summary.dark .title-levels .earned {
+  background: rgba(0, 113, 227, 0.10) !important;
+  color: #0071e3 !important;
+}
+
+.story-section-title {
+  margin: 0 0 20px !important;
+  padding-bottom: 0;
+  border: 0 !important;
+  color: #1d1d1f !important;
+}
+.story-section-title > span {
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  color: #1d1d1f !important;
+}
+.story-section-title small {
+  font-size: 13.5px !important;
+  color: #6e6e73 !important;
+  letter-spacing: 0 !important;
+}
+
+/* 故事体验卡：纯正 Apple 无边框 26px 纯白大卡片 + 苹果蓝胶囊主按钮 */
+.featured-story {
+  border: 0 !important;
+  border-radius: 26px !important;
+  background: #ffffff !important;
+  box-shadow: var(--apple-shadow-md) !important;
+  transition: transform .32s cubic-bezier(.22, 1, .36, 1), box-shadow .32s ease !important;
+}
+.featured-story:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--apple-shadow-lg) !important;
+}
+.cover-scene::after { display: none !important; }
+.cover-scene img { transition: transform .55s cubic-bezier(.22, 1, .36, 1); }
+.featured-story:hover .cover-scene img { transform: scale(1.035) !important; }
+.story-description { padding: 38px 44px !important; }
+.story-meta > span:first-child {
+  padding: 4px 12px;
+  border-radius: 980px;
+  background: #f5f5f7 !important;
+  border: 0 !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  color: #6e6e73 !important;
+  letter-spacing: 0 !important;
+}
+.story-meta > span:last-child {
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 600;
+  color: #86868b !important;
+}
+.story-description h2 {
+  font-family: inherit !important;
+  font-size: clamp(26px, 2.6vw, 34px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  color: #1d1d1f !important;
+  margin: 16px 0 12px !important;
+}
+.story-description > p {
+  font-size: 15.5px !important;
+  line-height: 1.7 !important;
+  color: #6e6e73 !important;
+  margin-bottom: 24px !important;
+}
+.enter-story {
+  width: auto !important;
+  align-self: flex-start;
+  display: inline-flex !important;
+  gap: 8px !important;
+  background: #0071e3 !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 980px !important;
+  padding: 12px 24px !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+.enter-story:hover {
+  background: #0077ed !important;
+  transform: scale(1.015);
+  box-shadow: 0 8px 20px -6px rgba(0, 113, 227, 0.42) !important;
+}
+.story-duration {
+  font-size: 13px !important;
+  color: #86868b !important;
+  margin-top: 16px !important;
+}
+
+/* 待添加占位卡 + 底部三栏 Apple Bento 卡片 */
+.pending-story {
+  background: #ffffff !important;
+  border: 1.5px dashed rgba(0, 0, 0, 0.12) !important;
+  border-radius: 22px !important;
+  color: #6e6e73 !important;
+}
+.pending-story h3 { color: #1d1d1f !important; }
+.pending-story p, .pending-meta, .pending-meta svg { color: #86868b !important; }
+
+.home-principles { gap: 18px !important; margin: 44px 0 36px !important; }
+.home-principles > div {
+  padding: 26px 26px 24px !important;
+  border: 0 !important;
+  border-radius: 22px;
+  background: #ffffff !important;
+  box-shadow: var(--apple-shadow-sm) !important;
+}
+.home-principles > div > span {
+  color: #0071e3 !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  letter-spacing: 0.04em !important;
+}
+.home-principles h3 {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.015em;
+  color: #1d1d1f !important;
+  margin: 10px 0 8px !important;
+}
+.home-principles p {
+  font-size: 14px !important;
+  color: #6e6e73 !important;
+  line-height: 1.65 !important;
+}
+.new-home-footer {
+  border-top: 1px solid rgba(0, 0, 0, 0.08) !important;
+  color: #86868b !important;
+  font-size: 12px !important;
+}
+
+/* ==================== 跨 6 大工具统一纯正 Apple HIG 控件材质 ==================== */
+/* Apple iOS/macOS 分段控件：浅灰滑槽 + 纯白悬浮激活胶囊！ */
+.safety-tabs,
+.incident-stages,
+.msg-tabs {
+  background: #e8e8ed !important;
+  border: 0 !important;
+  border-radius: 13px !important;
+  padding: 4px !important;
+}
+.safety-tabs button,
+.incident-stages button,
+.msg-tabs button {
+  border-radius: 10px !important;
+  color: #515154 !important;
+  font-weight: 500 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.safety-tabs button:hover,
+.incident-stages button:hover,
+.msg-tabs button:hover {
+  color: #1d1d1f !important;
+  background: rgba(255, 255, 255, 0.45) !important;
+}
+.safety-tabs [aria-selected=true],
+.incident-stages [aria-current],
+.msg-tabs button[aria-selected=true] {
+  background: #ffffff !important;
+  border: 0 !important;
+  color: #1d1d1f !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09), 0 0.5px 1px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Apple 标志性 #0071E3 胶囊主按钮（克制、通透、绝不厚重） */
+.org-chip.active,
+.sb-tabs button.active,
+.pager-btns button.active,
+.preview-web-btn,
+.tb-trigger-btn,
+.render-pdf-btn,
+.intel-btn:not(.secondary),
+.tb-ext-btn:not(.secondary) {
+  background: #0071e3 !important;
+  border: 0 !important;
+  color: #ffffff !important;
+  border-radius: 980px !important;
+  box-shadow: none !important;
+}
+.preview-web-btn:hover:not(:disabled),
+.tb-trigger-btn:hover:not(:disabled),
+.render-pdf-btn:hover:not(:disabled),
+.intel-btn:not(.secondary):hover,
+.tb-ext-btn:not(.secondary):hover {
+  background: #0077ed !important;
+  filter: none !important;
+}
+
+/* 辅助轻量按钮：Apple 淡灰/极浅蓝胶囊 */
+.handoff-btn,
+.intel-host-btn,
+.preview-btn,
+.copy-script-btn,
+.tb-ext-btn.secondary,
+.intel-btn.secondary {
+  background: #f5f5f7 !important;
+  border: 0 !important;
+  color: #0071e3 !important;
+  border-radius: 980px !important;
+}
+.handoff-btn:hover,
+.intel-host-btn:hover:not(:disabled),
+.preview-btn:hover:not(:disabled),
+.copy-script-btn:hover,
+.tb-ext-btn.secondary:hover,
+.intel-btn.secondary:hover {
+  background: #e8e8ed !important;
+}
+
+/* 次级内嵌卡片：无边框柔和浅灰 #F5F5F7 */
+.report-card,
+.report-shell,
+.org-picker,
+.cmd-card,
+.summary-card,
+.evidence,
+.compare-card,
+.progress-card,
+.tb-hub {
+  background: #f5f5f7 !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+}
+.tb-q-item {
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+}
+.tb-hub-title, .tb-hub-title strong, .tb-q-nums b { color: #1d1d1f !important; }
+.tb-hub-title svg { color: #0071e3 !important; }
+.tb-guide {
+  background: #ffffff !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+}
+.tb-guide summary { color: #0071e3 !important; }
+
+.drop-card,
+.file-drop {
+  background: #f5f5f7 !important;
+  border: 1.5px dashed rgba(0, 0, 0, 0.14) !important;
+  border-radius: 18px !important;
+}
+.drop-card:hover,
+.drop-card.dragging,
+.file-drop:hover,
+.file-drop.dragging {
+  border-color: #0071e3 !important;
+  background: rgba(0, 113, 227, 0.04) !important;
+}
+.drop-card .drop-icon,
+.file-drop .drop-icon {
+  background: #ffffff !important;
+  color: #0071e3 !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+.empty-head svg, .sum-head svg, .cmd-head svg, .org-picker-head svg { color: #0071e3 !important; }
+.cap-bar { background: #e8e8ed !important; }
+.cap-bar span { background: #0071e3 !important; }
+progress { accent-color: #0071e3; }
+
+/* ==================== Apple 风格毛玻璃弹窗与演练复盘 ==================== */
+.modal-backdrop {
+  background: rgba(0, 0, 0, 0.38) !important;
+  backdrop-filter: blur(16px) !important;
+}
+.modal {
+  border-radius: 26px !important;
+  border: 0 !important;
+  background: #ffffff !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.22) !important;
+  animation: apple-pop .24s cubic-bezier(.22, 1, .36, 1);
+}
+.modal-symbol {
+  background: rgba(0, 113, 227, 0.09) !important;
+  color: #0071e3 !important;
+  border-radius: 16px !important;
+}
+.modal .primary {
+  background: #0071e3 !important;
+  border-radius: 980px !important;
+  padding: 13px 24px !important;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+.modal .primary:hover:not(:disabled) { background: #0077ed !important; }
+
+/* 演练结果复盘页：严格居中对齐的 Apple 单栏卡片流（彻底消除左右错位与无内边距问题） */
+.page.review-page {
+  max-width: 980px !important;
+  margin: 0 auto !important;
+  padding: 36px clamp(20px, 4vw, 40px) 64px !important;
+  display: grid !important;
+  gap: 22px !important;
+}
+.review-page > .review-hero,
+.review-page > .warning-signs,
+.review-page > .score-details,
+.review-page > .score-summary {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+.review-hero {
+  border-radius: 26px !important;
+  border: 0 !important;
+  padding: 34px 40px !important;
+  background: #ffffff !important;
+  box-shadow: var(--apple-shadow-md) !important;
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 8px !important;
+}
+.review-hero.success { box-shadow: inset 5px 0 0 #248a3d, var(--apple-shadow-md) !important; }
+.review-hero.partial { box-shadow: inset 5px 0 0 #d97706, var(--apple-shadow-md) !important; }
+.review-hero.failure { box-shadow: inset 5px 0 0 #dc2626, var(--apple-shadow-md) !important; }
+.review-hero .result-label { font-size: 14.5px !important; font-weight: 600 !important; color: #6e6e73 !important; }
+.review-hero .score-value { font-size: clamp(42px, 5vw, 58px) !important; font-weight: 700 !important; letter-spacing: -0.03em !important; color: #1d1d1f !important; line-height: 1.1 !important; margin: 2px 0 4px !important; }
+.review-hero .score-value small { font-size: 20px !important; font-weight: 500 !important; color: #6e6e73 !important; }
+.review-hero h1 { font-size: clamp(24px, 2.5vw, 30px) !important; margin: 4px 0 6px !important; font-weight: 700 !important; }
+.review-hero > p { margin: 0 !important; font-size: 16px !important; line-height: 1.75 !important; color: #424245 !important; max-width: none !important; }
+.review-hero > p strong { color: #1d1d1f !important; margin-bottom: 4px !important; }
+
+.warning-signs {
+  border-radius: 24px !important;
+  border: 0 !important;
+  padding: 30px 36px !important;
+  background: #ffffff !important;
+  box-shadow: var(--apple-shadow-md) !important;
+}
+.warning-signs h2 { font-size: 21px !important; font-weight: 700 !important; color: #1d1d1f !important; margin: 0 0 8px !important; }
+.warning-signs .warning-intro { font-size: 15.5px !important; line-height: 1.7 !important; color: #6e6e73 !important; margin: 0 0 20px !important; }
+.warning-signs ol { gap: 14px !important; }
+.warning-signs li {
+  padding: 18px 20px !important;
+  border-radius: 16px !important;
+  border: 0 !important;
+  background: #f5f5f7 !important;
+  box-shadow: none !important;
+  align-items: flex-start !important;
+}
+.warning-signs .warning-index {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  background: rgba(0, 113, 227, 0.11) !important;
+  color: #0071e3 !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  flex: none !important;
+}
+.warning-signs h3 { font-size: 17px !important; font-weight: 600 !important; color: #1d1d1f !important; margin: 2px 0 6px !important; }
+.warning-signs li p { font-size: 15.5px !important; line-height: 1.7 !important; color: #424245 !important; }
+.warning-signs li .warning-source { margin-top: 8px !important; font-size: 14px !important; color: #6e6e73 !important; }
+
+.score-details {
+  padding: 28px 36px !important;
+  border-radius: 24px !important;
+  border: 0 !important;
+  background: #ffffff !important;
+  box-shadow: var(--apple-shadow-md) !important;
+  display: grid !important;
+  gap: 10px !important;
+}
+.score-details h2 { margin: 0 0 4px !important; font-size: 20px !important; font-weight: 700 !important; color: #1d1d1f !important; }
+.score-details p,
+.score-details li { margin: 0 !important; font-size: 16px !important; line-height: 1.78 !important; color: #424245 !important; }
+.score-details ul { margin: 0 !important; display: grid !important; gap: 8px !important; }
+.score-details a { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; color: #0071e3 !important; font-size: 15.5px !important; font-weight: 600; }
+.score-details a:hover { text-decoration: underline; }
+
+.review-page > button.primary {
+  justify-self: center !important;
+  margin-top: 8px !important;
+  padding: 13px 32px !important;
+  border-radius: 980px !important;
+  background: #0071e3 !important;
+  color: #ffffff !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  box-shadow: 0 6px 18px rgba(0, 113, 227, 0.28) !important;
+}
+.review-page > button.primary:hover:not(:disabled) {
+  background: #0077ed !important;
+  transform: translateY(-1px) !important;
+}
+
+@keyframes apple-pop {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@media (max-width: 680px) {
+  .home-index { display: none !important; }
+  .sidebar { height: auto !important; padding-block: 10px !important; }
+  .sidebar nav button { padding: 0 12px !important; height: 30px !important; min-height: 30px !important; }
+}

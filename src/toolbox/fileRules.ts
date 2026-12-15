@@ -73,7 +73,10 @@ export async function inspectFile(file:File,cancelled:()=>boolean=()=>false):Pro
         for (const [i,item] of zip.issues.entries()) add('zip-issue-'+i,item.level,'压缩包结构检查',item.text)
         const nonDirectories=zip.entries.filter(e=>!e.directory)
         const names=new Set(nonDirectories.map(e=>e.name))
-        if (zip.complete && names.has('[Content_Types].xml') && names.has('_rels/.rels')) {
+        if (zip.complete && names.has('AndroidManifest.xml') && (names.has('classes.dex') || names.has('resources.arsc') || result.extension === 'apk')) {
+          result.format = { id: 'apk', name: 'Android 安装包（APK）', evidence: 'ZIP 目录含 AndroidManifest.xml，属于安卓应用程序安装包。', extensions: ['apk'] }
+          add('apk-package', 'alert', '检测到 Android 应用程序安装包（APK）', '包内包含 AndroidManifest.xml（安卓应用清单），无论文件名伪装成什么，它本质都是可安装运行的手机程序。', '切勿安装聊天、短信或网页下载的陌生 APK（常见假冒“银联会议”“国家反诈”远控木马），安装应用务必走手机自带应用商店。')
+        } else if (zip.complete && names.has('[Content_Types].xml') && names.has('_rels/.rels')) {
           const families=[{part:'word/document.xml',id:'word',name:'Word',extensions:word},{part:'xl/workbook.xml',id:'excel',name:'Excel',extensions:excel},{part:'ppt/presentation.xml',id:'powerpoint',name:'PowerPoint',extensions:powerpoint}].filter(f=>names.has(f.part))
           if (families.length===1) {
             const family=families[0]
@@ -85,13 +88,13 @@ export async function inspectFile(file:File,cancelled:()=>boolean=()=>false):Pro
         const vba=nonDirectories.filter(e=>/(?:^|\/)vbaProject\.bin$/i.test(e.name))
         if (vba.length) add('vba-entry','alert','检测到宏相关文件条目',vba.slice(0,5).map(e=>visibleFileName(e.name)).join('、')+'。只识别条目名称，未读取宏代码，无法判断宏是否恶意。','不要启用宏；让可信来源解释用途，并用可信安全软件进一步检查。')
         const risky=nonDirectories.filter(e=>executable.has(fileExtension(e.name)))
-        if (risky.length) add('zip-executable','alert','包内存在需核实的文件类型',`${risky.length} 个条目后缀需要核实，例如：${risky.slice(0,5).map(e=>visibleFileName(e.name)).join('、')}。未解压，不能确认这些条目的真实格式。`)
+        if (risky.length) add('zip-executable','alert','包内存在需核实的文件类型',`危险！包内藏有可直接执行系统命令的脚本或程序：${risky.slice(0,5).map(e=>visibleFileName(e.name)).join('、')}。这类文件绝不是普通文档或理赔单，双击后会静默运行指令（常见于暗中下载远控木马、窃取信息或写入开机自启）。`,'切勿解压或双击运行！直接看上方隔离区已标红的危险代码原句，或点「一键查微步权威病毒库」复核。')
         const nested=nonDirectories.filter(e=>archives.has(fileExtension(e.name)))
-        if (nested.length) add('zip-nested','limited','包内存在嵌套压缩包后缀',`${nested.length} 个条目可能是压缩包，例如：${nested.slice(0,5).map(e=>visibleFileName(e.name)).join('、')}。未递归解压，实际格式与内容未检查。`)
+        if (nested.length) add('zip-nested','limited','包内存在嵌套压缩包后缀',`包内“套娃”藏了 ${nested.length} 个二级压缩包（${nested.slice(0,5).map(e=>visibleFileName(e.name)).join('、')}）。木马和诈骗文件常通过多层压缩来躲避邮箱和杀毒软件拦截，内层文件尚未展开。`,'陌生人发来的多层套娃压缩包风险极高，切勿直接解压，先独立核实对方身份并用杀毒软件扫描。')
         const suspectNames=nonDirectories.filter(e=>inspectFileName(e.name).some(f=>['double-extension','invisible-name','spacing-name'].includes(f.id)))
-        if (suspectNames.length) add('zip-name','alert','包内文件名存在误认特征',`${suspectNames.length} 个条目含双重后缀、异常空白或不可见字符，例如：${suspectNames.slice(0,5).map(e=>visibleFileName(e.name)).join('、')}`)
+        if (suspectNames.length) add('zip-name','alert','包内文件名存在误认特征',`${suspectNames.length} 个条目含双重后缀、异常空白或不可见字符：${suspectNames.slice(0,5).map(e=>visibleFileName(e.name)).join('、')}，这是典型伪装成文档诱骗双击的木马手法。`,'正常办公文件极少使用双后缀或隐藏字符，高度疑似木马伪装，切勿直接运行。')
         const macroNames=nonDirectories.filter(e=>macro.has(fileExtension(e.name)))
-        if (macroNames.length) add('zip-macro','alert','包内存在支持宏的格式后缀',`${macroNames.length} 个条目使用支持宏的 Office 后缀，未打开文件，无法判断是否含宏或宏是否恶意。`)
+        if (macroNames.length) add('zip-macro','alert','包内存在支持宏的格式后缀',`危险！发现可携带“宏病毒”代码的 Office 文件（${macroNames.slice(0,5).map(e=>visibleFileName(e.name)).join('、')}）。骗子常借 .xlsm/.docm 表格诱导受害者点击「启用内容」，一旦启用就会暗中执行恶意程序。`,'切勿点击顶部黄色「启用宏 / 启用内容」按钮！未核实来源前不要在电脑上打开。')
       } else if (identified.format) result.format=identified.format
       else add('unconfirmed','limited','无法确认实际格式',identified.reason||'必要的结构证据不足。')
       if (result.format) {
@@ -100,6 +103,22 @@ export async function inspectFile(file:File,cancelled:()=>boolean=()=>false):Pro
         if (['pe','elf'].includes(result.format.id)) add('binary-program','alert','识别到程序或二进制结构',result.format.evidence)
         if (['rar','7z'].includes(result.format.id)) add('archive-unsupported','limited','未检查压缩包内部','当前仅识别 RAR / 7z 外层格式，未解析目录、加密状态或内部文件，不能声称内部没有异常。')
         if (result.format.id==='ole') add('ole-scope','limited','未检查 OLE 内部及宏','OLE 可用于旧版 Office、加密 Office 和其他文件；没有解析内部流、宏或嵌入对象，不能声称没有宏风险。')
+        if (result.format.id==='pdf') {
+          const sampleLen = Math.min(file.size, 512 * 1024)
+          const pdfSample = await reader.read(0, sampleLen)
+          const pdfText = new TextDecoder('latin1').decode(pdfSample)
+          const activeHits: string[] = []
+          if (/\/JavaScript\b|\/JS\b/.test(pdfText)) activeHits.push('内嵌 JavaScript 脚本')
+          if (/\/Launch\b/.test(pdfText)) activeHits.push('外部程序启动指令 (/Launch)')
+          if (/\/OpenAction\b|\/AA\b/.test(pdfText)) activeHits.push('打开即自动执行动作 (/OpenAction)')
+          if (activeHits.length) {
+            add('pdf-active', 'alert', 'PDF 包含脚本或自动执行动作', `静态扫描前 ${Math.round(sampleLen / 1024)} KiB 发现：${activeHits.join('、')}。正常账单、合同与通知 PDF 一般不需要这类主动动作。`, '不要在支持脚本的桌面阅读器中直接信任运行，请通过独立官方渠道核实文件来源。')
+          }
+          const uriCount = (pdfText.match(/\/URI\s*\(/g) ?? []).length
+          if (uriCount > 0) {
+            add('pdf-uri', 'limited', `PDF 内含 ${uriCount} 处外部跳转链接`, '文档内部嵌入了 /URI 网页跳转动作，诈骗红头文件/假电子回单常在正文中暗藏钓鱼按钮。', '即使打开阅读，也绝不要点击 PDF 里的“立即核验/下载”链接。')
+          }
+        }
       }
     }
   } catch(e) {

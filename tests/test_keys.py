@@ -20,7 +20,7 @@ DEFER=[*CONTRACT,'u_defer','insist_delay','arrive_ground','say_goodbye']
 PROPERTY=[*DEFER,'visit_property','u_contact_desk']
 CHECKED=[*PROPERTY,'u_request_owner','u_check_identity','u_check_scope']
 PAID=[*CONTRACT,'u_open_signing','confirm_sign_pay']
-DOUBT=[*CONTRACT,'u_ask_rights']
+DOUBT=[*CONTRACT,'u_defer','u_ask_rights']
 DOCUMENTS=[*DOUBT,'ask_authorization','insist_documents']
 MISSING_DEFER=[*DOCUMENTS,'defer_missing_documents']
 
@@ -70,10 +70,11 @@ def test_cancelling_or_reading_never_signs_or_pays_and_payment_is_one_atomic_ste
 
 def test_rights_are_secondary_no_free_prompt_no_notices_or_split_payment_in_pack():
     choices=CASE['nodes']['hub_unpaid']['actions']
-    assert choices[0]['id']=='u_open_signing'
-    assert next(a for a in choices if a['id']=='u_ask_rights')['kind']=='secondary'
-    assert next(a for a in choices if a['id']=='u_defer')['target']=='haggle'
-    assert {a['target'] for a in CASE['nodes']['haggle']['actions']}=={'signing','walk_down'}
+    assert [a['id'] for a in choices]==['u_open_signing','u_defer']
+    assert choices[1]['kind']=='secondary' and choices[1]['target']=='haggle'
+    haggle_choices=CASE['nodes']['haggle']['actions']
+    assert next(a for a in haggle_choices if a['id']=='u_ask_rights')['kind']=='secondary'
+    assert {a['target'] for a in haggle_choices}=={'signing','terms','rights','walk_down'}
     assert all('find_desk' not in a['id'] for n in CASE['nodes'].values() for a in n.get('actions',[]))
     text=json.dumps({'nodes':CASE['nodes'],'tools':CASE['tools']},ensure_ascii=False)
     assert all(word not in text for word in ['模拟','公示','补付','分步支付'])
@@ -85,7 +86,7 @@ def test_doubt_offers_trust_as_primary_and_documents_as_secondary_then_joins_dow
     assert [a['id'] for a in choices]==['rights_sign','ask_authorization']
     assert choices[0].get('kind')!='secondary' and choices[0]['target']=='signing'
     assert choices[1]['kind']=='secondary' and choices[1]['target']=='authorization'
-    assert '权属证明' in choices[1]['label'] and '出租委托' in choices[1]['label']
+    assert '出租委托' in choices[1]['label'] and '权属证明' in choices[1]['label']
     asked=next_state(state,'ask_authorization')
     assert 'documents_requested' in asked['flags']
     asked_choices=[a for a in available_actions(asked,CASE) if a['id']!='stop']
@@ -136,7 +137,7 @@ def test_reviews_follow_actual_route_and_dont_invent_monday_or_owner_evidence():
     assert 'documents-delayed' in {w['id'] for w in refused['review_points']}
     assert 'time-pressure' in {w['id'] for w in refused['review_points']}
     asked=training_result(play([*DOUBT,'ask_authorization','stop']),CASE)
-    assert 'time-pressure' not in {w['id'] for w in asked['review_points']}
+    assert 'time-pressure' in {w['id'] for w in asked['review_points']}
     assert 'scope-conflict' not in {w['id'] for w in refused['warning_signs']}
 
 def test_all_reachable_states_keep_paid_facts_and_stop_result():

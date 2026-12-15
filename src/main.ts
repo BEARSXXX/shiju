@@ -5,6 +5,7 @@ import './redesign.css'
 import './immersion.css'
 import './user-qa.css'
 import './typography.css'
+import './aesthetic.css'
 declare global {
   interface Window {
     shijuBoot?: { ready: () => void; fail: (message: string) => void }

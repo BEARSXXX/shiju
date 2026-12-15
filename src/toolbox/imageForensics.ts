@@ -56,6 +56,87 @@ export function amplify(diff: ImageData, gain: number): ImageData {
   return out
 }
 
+// ---------- ELA 局部异常定量检测 ----------
+// 原理：正常 JPG 文字边缘因 4:2:0 色度抽样会产生红蓝通道误差，但平滑区域（块内亮度极差 ≤ 12）
+// 的亮度（Y）重压误差极小。若某局部区域被后期贴图或改字重存，其平滑背景也会残留异常亮度误差，
+// 形成连片的 2×2 异常块簇（正常整图通常为 0～3 簇，局部篡改块通常达数十至上百簇）。
+
+export interface ElaCheck {
+  suspicious: boolean
+  clusters: number
+  hotBlocks: number
+  baseline: number
+  peak: number
+  ratio: number
+}
+
+export const ELA_CLUSTER_SUSPICIOUS = 12
+
+export function analyzeEla(original: ImageData, diff: ImageData): ElaCheck {
+  const B = 8
+  const cols = Math.floor(original.width / B), rows = Math.floor(original.height / B)
+  if (cols < 4 || rows < 4) return { suspicious: false, clusters: 0, hotBlocks: 0, baseline: 0, peak: 0, ratio: 1 }
+
+  const smooth = new Uint8Array(cols * rows)
+  const elaMean = new Float32Array(cols * rows)
+  const smoothValues: number[] = []
+
+  for (let by = 0; by < rows; by++) {
+    for (let bx = 0; bx < cols; bx++) {
+      let lowY = 255, highY = 0, errSum = 0
+      for (let y = by * B; y < by * B + B; y++) {
+        let idx = (y * original.width + bx * B) * 4
+        for (let x = 0; x < B; x++, idx += 4) {
+          const yVal = 0.299 * original.data[idx] + 0.587 * original.data[idx + 1] + 0.114 * original.data[idx + 2]
+          if (yVal < lowY) lowY = yVal
+          if (yVal > highY) highY = yVal
+          errSum += 0.299 * diff.data[idx] + 0.587 * diff.data[idx + 1] + 0.114 * diff.data[idx + 2]
+        }
+      }
+      const pos = by * cols + bx
+      const mean = errSum / (B * B)
+      elaMean[pos] = mean
+      if (highY - lowY <= 12) {
+        smooth[pos] = 1
+        smoothValues.push(mean)
+      }
+    }
+  }
+
+  if (smoothValues.length < 100) return { suspicious: false, clusters: 0, hotBlocks: 0, baseline: 0, peak: 0, ratio: 1 }
+  smoothValues.sort((a, b) => a - b)
+  const baseline = smoothValues[Math.floor(smoothValues.length * 0.95)]
+  const peak = smoothValues[smoothValues.length - 1]
+  const threshold = Math.max(0.7, baseline * 3.0)
+
+  const hot = new Uint8Array(cols * rows)
+  let hotBlocks = 0
+  for (let i = 0; i < hot.length; i++) {
+    if (smooth[i] && elaMean[i] > threshold) {
+      hot[i] = 1
+      hotBlocks++
+    }
+  }
+
+  let clusters = 0
+  for (let by = 0; by < rows - 1; by++) {
+    for (let bx = 0; bx < cols - 1; bx++) {
+      const i = by * cols + bx
+      if (hot[i] + hot[i + 1] + hot[i + cols] + hot[i + cols + 1] >= 3) clusters++
+    }
+  }
+
+  const ratio = baseline > 0.05 ? peak / baseline : peak / 0.1
+  return {
+    suspicious: clusters >= ELA_CLUSTER_SUSPICIOUS,
+    clusters,
+    hotBlocks,
+    baseline,
+    peak,
+    ratio,
+  }
+}
+
 // ---------- 截图尺寸检查 ----------
 // 手机截图的尺寸由屏幕决定，系统截出来就是屏幕原生分辨率。P 图软件、AI 修图导出时常常会缩放，
 // 于是出现「宽高比和某款手机一样，但尺寸更小」的图。
@@ -138,36 +219,61 @@ export interface NoiseResult {
 export function backgroundNoise(pixels: ImageData): NoiseResult {
   const B = FLAT_BLOCK
   const columns = Math.floor(pixels.width / B), rows = Math.floor(pixels.height / B)
-  // 每个小块里，三个颜色通道各自「最大值 − 最小值」，取最大的那个
-  const spread = new Uint8Array(columns * rows)
+  const total = columns * rows
+  // 每个小块里：记录三通道内最大极差（spread）以及平均 RGB（用于排除手机渐变壁纸/平滑光照过渡）
+  const spread = new Uint8Array(total)
+  const meanR = new Uint8Array(total)
+  const meanG = new Uint8Array(total)
+  const meanB = new Uint8Array(total)
+  const area = B * B
+
   for (let by = 0; by < rows; by++) {
     for (let bx = 0; bx < columns; bx++) {
       let worst = 0
+      const pos = by * columns + bx
       for (let c = 0; c < 3; c++) {
-        let low = 255, high = 0
+        let low = 255, high = 0, sum = 0
         for (let y = by * B; y < by * B + B; y++) {
           let i = (y * pixels.width + bx * B) * 4 + c
           for (let x = 0; x < B; x++, i += 4) {
             const v = pixels.data[i]
+            sum += v
             if (v < low) low = v
             if (v > high) high = v
           }
         }
         if (high - low > worst) worst = high - low
+        const avg = Math.round(sum / area)
+        if (c === 0) meanR[pos] = avg
+        else if (c === 1) meanG[pos] = avg
+        else meanB[pos] = avg
       }
-      spread[by * columns + bx] = worst
+      spread[pos] = worst
     }
   }
-  const nearFlat = (bx: number, by: number) => bx >= 0 && by >= 0 && bx < columns && by < rows && spread[by * columns + bx] <= 3
+
   let background = 0
   const noisyBlocks: number[] = []
-  for (let by = 0; by < rows; by++) {
-    for (let bx = 0; bx < columns; bx++) {
+  const R = 4 // 9×9 块（72×72 像素）邻域：彻底区分真实纯色 UI 底色与手机缓慢渐变壁纸
+  for (let by = R; by < rows - R; by++) {
+    for (let bx = R; bx < columns - R; bx++) {
       let inside = true
-      for (let dy = -2; dy <= 2 && inside; dy++) {
-        for (let dx = -2; dx <= 2 && inside; dx++) inside = nearFlat(bx + dx, by + dy)
+      let minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0
+      for (let dy = -R; dy <= R && inside; dy++) {
+        for (let dx = -R; dx <= R; dx++) {
+          const p = (by + dy) * columns + (bx + dx)
+          if (spread[p] > 3) { inside = false; break }
+          const r = meanR[p], g = meanG[p], b = meanB[p]
+          if (r < minR) minR = r
+          if (r > maxR) maxR = r
+          if (g < minG) minG = g
+          if (g > maxG) maxG = g
+          if (b < minB) minB = b
+          if (b > maxB) maxB = b
+        }
       }
-      if (!inside) continue
+      // 72×72 像素内若均值漂移超过 1，说明是缓慢渐变壁纸或自然光照，并非纯色界面底色
+      if (!inside || (maxR - minR > 1) || (maxG - minG > 1) || (maxB - minB > 1)) continue
       background++
       if (spread[by * columns + bx] > 0) noisyBlocks.push(by * columns + bx)
     }
@@ -196,6 +302,8 @@ export interface MetadataClue {
   suspicious: boolean
   title: string
   detail: string
+  location?: string
+  raw?: string
 }
 
 function metadataBytes(bytes: Uint8Array, type: string): Uint8Array {
@@ -225,9 +333,9 @@ function metadataBytes(bytes: Uint8Array, type: string): Uint8Array {
 
 // 国标 GB 45438-2025 的隐式标识：元数据里有一段 AIGC={"Label":"1","ContentProducer":...} 形式的 JSON
 // Label：1 属于 AI 生成合成内容；2 可能是（传播平台判断）；3 疑似（传播平台判断）
-const AIGC_LABELS: Record<string, string> = { '1': '属于 AI 生成合成内容', '2': '可能是 AI 生成合成内容', '3': '疑似 AI 生成合成内容' }
+export const AIGC_LABELS: Record<string, string> = { '1': '属于 AI 生成合成内容', '2': '可能是 AI 生成合成内容', '3': '疑似 AI 生成合成内容' }
 
-function findAigcLabel(text: string): Record<string, string> | null {
+export function findAigcLabel(text: string): Record<string, string> | null {
   let from = 0
   while (true) {
     const at = text.indexOf('AIGC', from)
@@ -264,31 +372,61 @@ const AI_TRACES: [RegExp, string][] = [
   [/Steps: \d+, Sampler:|Negative prompt:/, '文件里存着 Stable Diffusion 类工具的生成参数（步数、采样器、提示词）'],
   [/"class_type"\s*:/, '文件里存着 ComfyUI 的生成流程'],
 ]
-const C2PA_AI_MAKERS = /OpenAI|ChatGPT|DALL|Firefly|Gemini|Imagen|Midjourney|Copilot|Bing Image/i
+export const C2PA_AI_MAKERS = /OpenAI|ChatGPT|DALL|Firefly|Gemini|Imagen|Midjourney|Copilot|Bing Image|Sora|Runway|Kling|Jimeng|Vidu|Hailuo|Pika|Seedance|Wanx/i
 
 export async function metadataClues(file: File): Promise<MetadataClue[]> {
   const bytes = new Uint8Array(await file.arrayBuffer())
   const text = new TextDecoder('utf-8').decode(metadataBytes(bytes, file.type))
   const clues: MetadataClue[] = []
+  const metaLoc = file.type === 'image/jpeg' ? 'JPG 文件头 APP1（EXIF / XMP）元数据段' : file.type === 'image/png' ? 'PNG 非图像数据块（iTXt / tEXt）' : '图片文件头元数据区'
 
   const aigc = findAigcLabel(text)
   if (aigc) {
     const meaning = AIGC_LABELS[String(aigc.Label)] ?? `标识值为 ${aigc.Label}`
     const maker = aigc.ContentProducer ? `，生成方编码 ${aigc.ContentProducer}` : ''
-    clues.push({ suspicious: true, title: '带有国家标准的 AI 生成标识', detail: `文件元数据里写着《人工智能生成合成内容标识方法》（GB 45438-2025）规定的隐式标识：${meaning}${maker}。这是生成这张图的 AI 服务按规定写进去的。` })
+    clues.push({
+      suspicious: true,
+      title: '带有国家标准的 AI 生成标识',
+      detail: `文件元数据里写着《人工智能生成合成内容标识方法》（GB 45438-2025）规定的隐式标识：${meaning}${maker}。这是生成这张图的 AI 服务按规定写进去的。`,
+      location: metaLoc,
+      raw: `TC260:AIGC = ${JSON.stringify(aigc)}`,
+    })
   }
   for (const [pattern, what] of AI_TRACES) {
-    if (pattern.test(text)) clues.push({ suspicious: true, title: '文件里记录了 AI 生成信息', detail: `${what}。` })
+    const m = text.match(pattern)
+    if (m) {
+      const idx = m.index ?? 0
+      const snippet = text.slice(Math.max(0, idx - 20), Math.min(text.length, idx + 180)).replace(/[\x00-\x1f]+/g, ' ').trim()
+      clues.push({
+        suspicious: true,
+        title: '文件里记录了 AI 生成信息',
+        detail: `${what}。`,
+        location: metaLoc,
+        raw: snippet,
+      })
+    }
   }
-  if (/c2pa/.test(text)) {
+  if (/c2pa/i.test(text)) {
     const maker = text.match(C2PA_AI_MAKERS)
+    const idx = text.search(/c2pa/i)
+    const snippet = text.slice(Math.max(0, idx), Math.min(text.length, idx + 160)).replace(/[\x00-\x1f]+/g, ' ').trim()
     clues.push(maker
-      ? { suspicious: true, title: '内容凭证显示由 AI 生成', detail: `文件带有 C2PA 内容凭证（一种记录图片来源的国际标准），里面出现了「${maker[0]}」，说明这张图由该 AI 工具生成或编辑过。` }
-      : { suspicious: false, title: '带有内容凭证', detail: '文件带有 C2PA 内容凭证（一种记录图片来源和编辑历史的国际标准），但没有看到 AI 生成的记录。' })
+      ? { suspicious: true, title: '内容凭证显示由 AI 生成', detail: `文件带有 C2PA 内容凭证（记录图片来源的国际标准），里面出现了「${maker[0]}」，说明这张图由该 AI 工具生成或编辑过。`, location: metaLoc, raw: snippet }
+      : { suspicious: false, title: '带有内容凭证', detail: '文件带有 C2PA 内容凭证（记录图片来源和编辑历史的国际标准），但没有看到 AI 生成的记录。', location: metaLoc, raw: snippet })
   }
-  const editors = EDITORS.filter(([pattern]) => pattern.test(text)).map(([, name]) => name)
-  if (editors.length) {
-    clues.push({ suspicious: true, title: '被修图软件保存过', detail: `元数据里记录着 ${[...new Set(editors)].join('、')}。手机截图本来不会经过修图软件，截图里出现这些记录，说明它被打开编辑后又重新保存过。` })
+  const editorHits = EDITORS.map(([pattern, name]) => ({ name, match: text.match(pattern) })).filter(x => x.match)
+  if (editorHits.length) {
+    const names = [...new Set(editorHits.map(x => x.name))]
+    const first = editorHits[0].match!
+    const idx = first.index ?? 0
+    const snippet = text.slice(Math.max(0, idx - 12), Math.min(text.length, idx + 80)).replace(/[\x00-\x1f]+/g, ' ').trim()
+    clues.push({
+      suspicious: true,
+      title: '被修图软件保存过',
+      detail: `元数据里记录着 ${names.join('、')}。手机截图本来不会经过修图软件，截图里出现这些记录，说明它被打开编辑后又重新保存过。`,
+      location: file.type === 'image/jpeg' ? 'JPG 头部 EXIF Software / XMP CreatorTool 字段' : metaLoc,
+      raw: snippet,
+    })
   }
   if (!clues.length) {
     clues.push({ suspicious: false, title: '没有找到 AI 标识和修图软件记录', detail: '文件元数据里没有 AI 生成标识，也没有修图软件的记录。注意：微信等软件转发时常常会清掉这些信息，没找到不代表没有。' })

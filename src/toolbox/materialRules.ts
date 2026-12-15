@@ -59,7 +59,7 @@ export function cardNetwork(digits: string): string | null {
 // 查发卡行：前缀（BIN）和卡号长度都对上的记录里，取前缀最长的那条。
 // 认得出卡组织的卡号允许 13～19 位（运通卡 15 位，部分 Visa 13 位），其余要求 16～19 位
 export function cardInfo(account: string): CardInfo | null {
-  const digits = account.replace(/[\s-]/g, '')
+  const digits = account.normalize('NFKC').replace(/[\s\-\u200B-\u200D\uFEFF]/g, '')
   const network = cardNetwork(digits)
   if (!(network ? /^\d{13,19}$/ : /^\d{16,19}$/).test(digits)) return null
   let best: (string | number)[] | null = null
@@ -74,21 +74,56 @@ export function cardInfo(account: string): CardInfo | null {
 
 // ---------- 名称 ----------
 
-const ORG_WORDS = /银行|公司|有限|集团|平台|官方|客服|中心|快递|物流|理赔|淘宝|天猫|京东|拼多多|支付宝|微信|抖音|美团|医保|社保|税务|公安|警|检察|法院|政府|学校|移动|联通|电信|店|厂|事务所/
-const AUTHORITY_WORDS = /公安|警官|警察|民警|检察|法院|反诈中心|国家安全|安全局/
-const COMPANY_PAYEE = /公司|有限|集团|银行|中心|事务所|合作社|店|厂|局|院|学校|医院/
+const ORG_WORDS = /银行|证券|保险|公司|有限|集团|平台|官方|客服|中心|快递|物流|理赔|淘宝|天猫|京东|拼多多|支付宝|微信|抖音|小红书|快手|闲鱼|美团|携程|飞猪|滴滴|微众|银联|医保|社保|税务|公积金|海关|出入境|移民|公安|警|检察|法院|政府|学校|领馆|使馆|移动|联通|电信|铁路|12306|航空|电网|顺丰|中通|圆通|韵达|申通|极兔|菜鸟|店|厂|事务所/
+const AUTHORITY_WORDS = /公安|警官|警察|民警|检察|法院|反诈中心|国家安全|安全局|通缉|经侦/
+const COMPANY_PAYEE = /公司|有限|集团|银行|证券|保险|中心|事务所|合作社|店|厂|局|院|学校|医院/
 
 const isPersonName = (text: string) => /^[一-龥·]{2,5}$/.test(text) && !COMPANY_PAYEE.test(text)
 const isOrgClaim = (text: string) => ORG_WORDS.test(text)
 
-// 银行名称的核心字：「中国工商银行」「工商银行南京分行」「工行」都归到「工商」
-const BANK_SHORT: Record<string, string> = { 工行: '工商', 建行: '建设', 农行: '农业', 中行: '中国', 交行: '交通', 招行: '招商', 邮储: '邮政储蓄', 浦发: '浦东发展' }
+// 银行名称的核心字：「中国工商银行」「工商银行南京分行」「工行」都归到「工商」；兼容 cardBins.json 里的「广东发展银行」「上海浦东发展银行」等全称
+const BANK_SHORT: Record<string, string> = {
+  工行: '工商',
+  建行: '建设',
+  农行: '农业',
+  中行: '中国',
+  交行: '交通',
+  招行: '招商',
+  邮储: '邮政储蓄',
+  浦发: '浦东发展',
+  广发: '广东发展',
+  广东发展: '广东发展',
+  光大: '光大',
+  兴业: '兴业',
+  中信: '中信',
+  民生: '民生',
+  华夏: '华夏',
+  平安: '平安',
+  深发展: '平安',
+  浙商: '浙商',
+  渤海: '渤海',
+  恒丰: '恒丰',
+  汇丰: '汇丰',
+  渣打: '渣打',
+  东亚: '东亚',
+  恒生: '恒生',
+  花旗: '花旗',
+  星展: '星展',
+}
 function bankCore(name: string): string {
-  const text = name.replace(/\s/g, '')
-  for (const [short, core] of Object.entries(BANK_SHORT)) if (text.startsWith(short)) return core
+  const text = name.normalize('NFKC').replace(/[\s（()）\u200B-\u200D\uFEFF]/g, '')
+  for (const [short, core] of Object.entries(BANK_SHORT)) {
+    if (text.startsWith(short)) return core
+  }
   if (/^中国银行/.test(text)) return '中国'
   const head = text.match(/^(.+?)银行/)?.[1] ?? text
-  return head.replace(/^中国/, '').replace(/股份有限公司$/, '')
+  return head
+    .replace(/^中国/, '')
+    .replace(/^上海(?=浦东发展)/, '')
+    .replace(/股份有限公司$/, '')
+    .replace(/有限公司$/, '')
+    .replace(/农商$/, '农村商业')
+    .replace(/农信社?$/, '农村信用')
 }
 function sameBank(a: string, b: string): boolean {
   const x = bankCore(a), y = bankCore(b)
@@ -117,10 +152,10 @@ export function checkMaterial(input: Material): Check[] {
   }
 
   // 4. 卡号本身
-  const account = input.account.trim()
+  const account = input.account.normalize('NFKC').trim()
   const card = account ? cardInfo(account) : null
   if (account && !card) {
-    const digits = account.replace(/[\s-]/g, '')
+    const digits = account.replace(/[\s\-\u200B-\u200D\uFEFF]/g, '')
     checks.push(/^\d{9,30}$/.test(digits)
       ? { level: 'info', title: '不是个人银行卡号', detail: `这串账号有 ${digits.length} 位，不是 16～19 位的银行卡号，可能是单位的对公账户。对公账户的户名应当是单位全称，可以到对方官网或营业执照上核对。` }
       : { level: 'info', title: '账号格式无法识别', detail: '这不是常见的银行卡号或对公账号格式，可能是支付宝、微信等平台账号，或者抄写有误。' })
@@ -147,7 +182,7 @@ export function checkMaterial(input: Material): Check[] {
       checks.push({ level: 'bad', title: '开户行和卡号对不上', detail: `对方说开户行是「${bank}」，可这个卡号属于${card.bank}。真实的收款信息不会出这种错，很可能是拼凑出来的。` })
     }
     // 6. 自称某家银行，给的却是别家的卡
-    if (claimed && card.bank && /银行|工行|建行|农行|中行|交行|招行|邮储/.test(claimed) && !sameBank(claimed, card.bank)) {
+    if (claimed && card.bank && /银行|工行|建行|农行|中行|交行|招行|邮储|浦发|广发|光大|兴业|中信|民生|华夏|平安|汇丰|渣打|东亚|恒生/.test(claimed) && !/证券|保险|人寿|财险/.test(claimed) && !sameBank(claimed, card.bank)) {
       checks.push({ level: 'bad', title: '自称的银行和卡号不一致', detail: `对方自称「${claimed}」，给的却是${card.bank}的卡。银行工作人员不会让客户往任何个人卡里转账。` })
     }
   }
