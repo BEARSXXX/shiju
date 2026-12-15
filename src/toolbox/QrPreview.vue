@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import jsQR from 'jsqr'
 import { readImage } from './localFiles'
 import { inspectUrl } from './urlRules'
+const props=withDefaults(defineProps<{mode?:'qr'|'url'; embedded?:boolean}>(),{mode:'qr'})
 const input = ref('')
 const content = ref('')
 const status = ref('')
@@ -47,11 +48,11 @@ async function scanFile(file:File) {
 const parsed = computed(() => inspectUrl(content.value))
 </script>
 <template>
-  <section class="tool-panel" @dragover.prevent @drop.prevent="drop" @paste="paste"><h2>二维码与链接预览</h2>
-    <p class="input-hint">选择或拖入 PNG、JPG、WebP 图片，也可在此粘贴剪贴板图片。上限 16 MB、2400 万像素。</p>
-    <label>二维码图片<input type="file" accept="image/png,image/jpeg,image/webp" @change="scan"></label>
-    <label>或粘贴链接<input v-model="input" type="text" maxlength="8192" placeholder="https://…" @input="reset"></label>
-    <button class="tool-primary" :disabled="!input.trim()" @click="preview">预览内容</button>
+  <section class="qr-preview" :class="{'tool-panel':!props.embedded}" @dragover.prevent @drop.prevent="props.mode==='qr' && drop($event)" @paste="props.mode==='qr' && paste($event)"><h2 v-if="!props.embedded">二维码与链接预览</h2>
+    <template v-if="props.mode==='qr'"><p class="input-hint">选择、拖入或粘贴二维码图片后自动检查。支持 PNG、JPG、WebP，上限 16 MB、2400 万像素；只解码，不跳转。</p>
+    <label>二维码图片<input type="file" accept="image/png,image/jpeg,image/webp" @change="scan"></label></template>
+    <template v-else><label>或粘贴链接<input v-model="input" type="text" maxlength="8192" placeholder="https://…" @input="reset" @keydown.enter="input.trim() && preview()"></label>
+    <button class="tool-primary" :disabled="!input.trim()" @click="preview">预览内容</button></template>
     <button class="clear" @click="clear">清空输入和结果</button>
     <p v-if="status" role="status">{{status}}</p>
     <div v-if="content" class="tool-result" aria-live="polite">
@@ -60,7 +61,7 @@ const parsed = computed(() => inspectUrl(content.value))
       <h3 v-else>文本内容</h3>
       <template v-if="parsed">
         <p v-if="parsed.inferred">未写协议，按 HTTPS 解析结构；未验证该服务是否支持 HTTPS。</p>
-        <dl><dt>协议类型</dt><dd>{{parsed.scheme}}</dd><dt>实际主机名</dt><dd>{{parsed.host || '无主机名'}}</dd><dt>端口</dt><dd>{{parsed.port}}</dd><dt>路径</dt><dd>{{parsed.path}}</dd><dt>查询参数</dt><dd><ul v-if="parsed.query.length"><li v-for="(item,i) in parsed.query" :key="i">{{item.key}} = {{item.value}}</li></ul><span v-else>无</span></dd></dl>
+        <details :key="'structure-'+content"><summary>网址结构与参数</summary><dl><dt>协议类型</dt><dd>{{parsed.scheme}}</dd><dt>实际主机名</dt><dd>{{parsed.host || '无主机名'}}</dd><dt>端口</dt><dd>{{parsed.port}}</dd><dt>路径</dt><dd>{{parsed.path}}</dd><dt>查询参数</dt><dd><ul v-if="parsed.query.length"><li v-for="(item,i) in parsed.query" :key="i">{{item.key}} = {{item.value}}</li></ul><span v-else>无</span></dd></dl></details>
         <p v-if="parsed.fragment">片段内容已折叠至原始内容，可能包含敏感信息。</p>
         <h3>需核实的特征</h3>
         <article v-for="feature in parsed.features" :key="feature.id"><strong>{{feature.title}}</strong><p>检测依据：{{feature.evidence}}</p><p>核实建议：{{feature.advice}}</p></article>

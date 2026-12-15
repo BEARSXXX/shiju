@@ -1,0 +1,6 @@
+https://example.com
+https://shop.example@desk.invalid
+http://127.0.0.1:8080/demo?token=DEMO_ONLY
+javascript:void(0)
+https://bit.ly/DEMO-NOT-TO-OPEN
+https://xn--fsqu00a.xn--0zwm56d/

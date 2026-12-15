@@ -1,0 +1,62 @@
+[
+  {
+    "id": "message",
+    "name": "仅收到可疑消息",
+    "selected": [
+      "message"
+    ],
+    "tasks": [
+      "verify",
+      "evidence"
+    ],
+    "amount": "",
+    "what": "收到要求支付核验费的消息，未点击、未付款。"
+  },
+  {
+    "id": "payment",
+    "name": "已经转账",
+    "selected": [
+      "payment"
+    ],
+    "tasks": [
+      "police",
+      "stop",
+      "secure",
+      "evidence"
+    ],
+    "amount": "500.00",
+    "what": "演示转账500元后发现异常，停止后续付款。"
+  },
+  {
+    "id": "code",
+    "name": "泄露密码或验证码",
+    "selected": [
+      "code"
+    ],
+    "tasks": [
+      "stop",
+      "secure",
+      "evidence"
+    ],
+    "amount": "0",
+    "what": "曾向对方透露凭据，尚未发现扣款。此处不记录具体密码或验证码。"
+  },
+  {
+    "id": "combined",
+    "name": "安装陌生软件且资金损失",
+    "selected": [
+      "software",
+      "payment"
+    ],
+    "tasks": [
+      "police",
+      "disconnect",
+      "stop",
+      "secure",
+      "software",
+      "evidence"
+    ],
+    "amount": "500.00",
+    "what": "安装演示中的陌生软件后发生扣款，已改用可信设备联系官方。"
+  }
+]

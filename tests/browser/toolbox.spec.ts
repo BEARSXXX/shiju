@@ -6,7 +6,8 @@ import { resolve } from 'node:path'
 const entry = process.env.SHIJU_OFFLINE_URL || '/'
 const qrFile = resolve('tests/fixtures/pickup-qr.png')
 async function openTool(page:Page, tool:string) {
-  await page.getByRole('navigation',{name:'实用工具'}).getByRole('button',{name:new RegExp(tool)}).click()
+  await page.getByRole('navigation',{name:'实用工具'}).getByRole('button',{name:new RegExp(tool==='二维码与链接预览'?'陌生内容安全预检':tool)}).click()
+  if(tool==='二维码与链接预览')await page.getByRole('tab',{name:'二维码',exact:true}).click()
 }
 test.beforeEach(async ({page,context})=>{
   if (process.env.SHIJU_OFFLINE_URL) await context.setOffline(true)
@@ -73,11 +74,14 @@ test('二维码本机读出取件码，链接只显示真实主机名',async ({p
   page.on('request',r=>{if (/^https?:/.test(r.url())) attempts.push(r.url())})
   await openTool(page,'二维码与链接预览')
   await page.getByLabel('二维码图片').setInputFiles(qrFile)
+  await page.getByText('原始内容',{exact:true}).click()
   await expect(page.locator('.tool-result pre')).toHaveText('PICKUP-4762')
+  await page.getByRole('tab',{name:'网址链接',exact:true}).click()
   await page.getByLabel('或粘贴链接').fill('https://shop.example@desk.invalid/status')
   await page.getByRole('button',{name:'预览内容'}).click()
   await expect(page.locator('.host')).toHaveText('desk.invalid')
   await expect(page.locator('.tool-result a')).toHaveCount(0)
+  await page.getByRole('tab',{name:'二维码',exact:true}).click()
   await page.getByLabel('二维码图片').setInputFiles({name:'broken.png',mimeType:'image/png',buffer:Buffer.from('not an image')})
   await expect(page.getByRole('status')).toContainText('图片无法读取')
   await expect(page.locator('.host')).toHaveCount(0)
@@ -111,7 +115,9 @@ test('遮挡副本在像素中固化，撤销后无法误导出',async ({page})=
 test('应急步骤优先，按发生时间导出且保留附件原件',async ({page})=>{
   await openTool(page,'受骗应急与材料整理')
   await page.getByLabel('已经转账或发生扣款').check()
+  await page.getByRole('button',{name:'查看应急处置',exact:true}).click()
   await expect(page.locator('ol.tool-result')).toContainText('110')
+  await page.getByRole('button',{name:'3. 证据整理与导出',exact:true}).click()
   await page.getByLabel('发生时间').fill('2026-11-20T18:30')
   await page.getByLabel('事情经过').fill('已联系平台')
   await page.getByRole('button',{name:'添加一条事件'}).click()

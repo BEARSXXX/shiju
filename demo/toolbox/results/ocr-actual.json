@@ -1,0 +1,196 @@
+[
+  {
+    "file": "privacy/01-sensitive.png",
+    "detections": [
+      {
+        "type": "account",
+        "kind": "姓名与账号",
+        "preview": "演***",
+        "box": [
+          125,
+          144,
+          125,
+          33
+        ]
+      },
+      {
+        "type": "phone",
+        "kind": "电话号码",
+        "preview": "138*****000",
+        "box": [
+          161,
+          221,
+          197,
+          34
+        ]
+      },
+      {
+        "type": "id_card",
+        "kind": "身份证号",
+        "preview": "000************018",
+        "box": [
+          194,
+          298,
+          321,
+          37
+        ]
+      },
+      {
+        "type": "bank_card",
+        "kind": "银行卡号",
+        "preview": "000**********000",
+        "box": [
+          194,
+          379,
+          282,
+          31
+        ]
+      },
+      {
+        "type": "address",
+        "kind": "地址",
+        "preview": "示例市******88号",
+        "box": [
+          125,
+          457,
+          340,
+          33
+        ]
+      },
+      {
+        "type": "code",
+        "kind": "验证码",
+        "preview": "2****0",
+        "box": [
+          160,
+          535,
+          107,
+          32
+        ]
+      }
+    ],
+    "activeMasks": 6,
+    "expectedCoverage": [
+      {
+        "type": "account",
+        "text": "演示同学",
+        "coverage": 1.0
+      },
+      {
+        "type": "phone",
+        "text": "13800000000",
+        "coverage": 0.995
+      },
+      {
+        "type": "id_card",
+        "text": "000000199001010018",
+        "coverage": 0.988
+      },
+      {
+        "type": "bank_card",
+        "text": "0000000000000000",
+        "coverage": 0.979
+      },
+      {
+        "type": "address",
+        "text": "示例市虚构区演示路88号",
+        "coverage": 0.997
+      },
+      {
+        "type": "code",
+        "text": "246810",
+        "coverage": 0.991
+      }
+    ]
+  },
+  {
+    "file": "privacy/02-notice.png",
+    "detections": [],
+    "activeMasks": 0,
+    "expectedCoverage": []
+  },
+  {
+    "file": "privacy/03-numbers.png",
+    "detections": [
+      {
+        "type": "long_number",
+        "kind": "订单号等长数字",
+        "preview": "202******001",
+        "box": [
+          161,
+          303,
+          212,
+          29
+        ]
+      }
+    ],
+    "activeMasks": 0,
+    "expectedCoverage": []
+  },
+  {
+    "file": "privacy/04-mixed.png",
+    "detections": [
+      {
+        "type": "account",
+        "kind": "姓名与账号",
+        "preview": "dem**********************lid",
+        "box": [
+          176,
+          146,
+          441,
+          32
+        ]
+      },
+      {
+        "type": "code",
+        "kind": "验证码",
+        "preview": "2****0",
+        "box": [
+          40,
+          301,
+          111,
+          32
+        ]
+      },
+      {
+        "type": "address",
+        "kind": "地址",
+        "preview": "示例市***88号",
+        "box": [
+          126,
+          381,
+          246,
+          29
+        ]
+      }
+    ],
+    "activeMasks": 3,
+    "expectedCoverage": [
+      {
+        "type": "account",
+        "text": "demo.student@example.invalid",
+        "coverage": 0.946
+      },
+      {
+        "type": "code",
+        "text": "246810",
+        "coverage": 1.0
+      },
+      {
+        "type": "address",
+        "text": "示例市演示路88号",
+        "coverage": 0.92
+      },
+      {
+        "type": "address",
+        "text": "虚构楼B座三层",
+        "coverage": 0.0
+      },
+      {
+        "type": "account",
+        "text": "演示同学",
+        "coverage": 0.0
+      }
+    ]
+  }
+]

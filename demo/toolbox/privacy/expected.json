@@ -1,0 +1,130 @@
+[
+  {
+    "file": "privacy/01-sensitive.png",
+    "expected": [
+      {
+        "type": "account",
+        "text": "演示同学",
+        "box": [
+          130,
+          147,
+          120,
+          29
+        ]
+      },
+      {
+        "type": "phone",
+        "text": "13800000000",
+        "box": [
+          160,
+          227,
+          198,
+          23
+        ]
+      },
+      {
+        "type": "id_card",
+        "text": "000000199001010018",
+        "box": [
+          190,
+          305,
+          324,
+          23
+        ]
+      },
+      {
+        "type": "bank_card",
+        "text": "0000000000000000",
+        "box": [
+          190,
+          383,
+          288,
+          23
+        ]
+      },
+      {
+        "type": "address",
+        "text": "示例市虚构区演示路88号",
+        "box": [
+          130,
+          458,
+          336,
+          31
+        ]
+      },
+      {
+        "type": "code",
+        "text": "246810",
+        "box": [
+          160,
+          539,
+          108,
+          23
+        ]
+      }
+    ]
+  },
+  {
+    "file": "privacy/02-notice.png",
+    "expected": []
+  },
+  {
+    "file": "privacy/03-numbers.png",
+    "expected": []
+  },
+  {
+    "file": "privacy/04-mixed.png",
+    "expected": [
+      {
+        "type": "account",
+        "text": "demo.student@example.invalid",
+        "box": [
+          167,
+          148,
+          451,
+          31
+        ]
+      },
+      {
+        "type": "code",
+        "text": "246810",
+        "box": [
+          40,
+          305,
+          108,
+          23
+        ]
+      },
+      {
+        "type": "address",
+        "text": "示例市演示路88号",
+        "box": [
+          130,
+          380,
+          246,
+          31
+        ]
+      },
+      {
+        "type": "address",
+        "text": "虚构楼B座三层",
+        "box": [
+          220,
+          458,
+          199,
+          30
+        ]
+      },
+      {
+        "type": "account",
+        "text": "演示同学",
+        "box": [
+          40,
+          537,
+          120,
+          29
+        ]
+      }
+    ]
+  }
+]

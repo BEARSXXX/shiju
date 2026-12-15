@@ -1,7 +1,7 @@
 export const situations = [
   {id:'message', name:'只收到消息或来电'},
   {id:'code', name:'透露过密码或验证码'},
-  {id:'share', name:'开启过屏幕共享'},
+  {id:'share', name:'开启过屏幕共享或远程控制'},
   {id:'payment', name:'已经转账或发生扣款'},
   {id:'software', name:'安装过陌生软件'},
   {id:'identity', name:'泄露过身份证或银行卡信息'},

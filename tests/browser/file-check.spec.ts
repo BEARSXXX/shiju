@@ -1,11 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
 import { pdfBytes, imageBytes, officeBytes, zipBytes, encryptedZip, rarBytes, peBytes, text } from '../fixtures/fileSamples'
 const entry=process.env.SHIJU_OFFLINE_URL || '/'
-const open=async(page:Page,name='这个文件能不能打开')=>page.getByRole('navigation',{name:'实用工具'}).getByRole('button',{name:new RegExp(name)}).click()
+const open=async(page:Page,name='这个文件能不能打开')=>{await page.getByRole('navigation',{name:'实用工具'}).getByRole('button',{name:new RegExp(name==='这个文件能不能打开'?'陌生内容安全预检':name)}).click();if(name==='这个文件能不能打开')await page.getByRole('tab',{name:'陌生文件',exact:true}).click()}
 async function upload(page:Page,bytes:Uint8Array,name:string,mimeType='application/octet-stream') {
   await page.getByLabel('选择待检查文件').setInputFiles({name,mimeType,buffer:Buffer.from(bytes)})
   await expect(page.locator('.file-summary')).toBeVisible()
   await expect(page.locator('.file-check').getByRole('status').first()).toContainText('检查结束')
+  await page.getByText('文件指纹 · SHA-256',{exact:true}).click()
+  if(await page.locator('.zip-structure').count())await page.locator('.zip-structure > summary').click()
 }
 test.beforeEach(async({page,context})=>{
   if (process.env.SHIJU_OFFLINE_URL) await context.setOffline(true)
@@ -134,6 +136,7 @@ test('手机端拖拽、长文件名及目录分页不撑破布局',async({page}
   const bytes=zipBytes(Array.from({length:65},(_,i)=>`资料目录/${i}.txt`))
   await page.locator('.file-check').evaluate((panel,bytes)=>{const dt=new DataTransfer();dt.items.add(new File([new Uint8Array(bytes)],'这是一个较长的中文文件名称用于测试手机端布局.zip'));panel.dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer:dt}))},Array.from(bytes))
   await expect(page.locator('.zip-entries li')).toHaveCount(50)
+  await page.locator('.zip-structure > summary').click()
   await page.getByRole('button',{name:'再显示 50 个条目'}).click()
   await expect(page.locator('.zip-entries li')).toHaveCount(65)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
