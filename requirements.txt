@@ -1,6 +1,18 @@
-fastapi==0.162.2
-uvicorn==0.54.0
-httpx==0.28.1
-pytest==9.2.0
-# 截图隐私处理的本机文字识别，模型随包安装；该包暂不支持 Python 3.13 及以上，那时跳过安装，只能手动遮挡
+# 核心 Web 服务与测试
+fastapi>=0.115.0
+uvicorn>=0.32.0
+httpx>=0.28.0
+pytest>=8.3.0
+
+# 截图隐私处理：本机离线 OCR（模型随包安装；Python 3.13+ 暂不支持时自动跳过）
 rapidocr-onnxruntime==1.4.4; python_version < "3.13"
+
+# 材料真实性核查：本机离线 ONNX 视觉鉴伪 + 图片/视频逐帧处理 + PDF 光栅化
+onnxruntime>=1.19.0
+pillow>=10.4.0
+opencv-python>=4.10.0
+imageio-ffmpeg>=0.5.1
+pypdfium2>=4.30.0
+
+# 陌生内容安全预检：一次性无头隔离浏览器网页快照（复用系统已装 Chrome / Edge）
+playwright>=1.49.0

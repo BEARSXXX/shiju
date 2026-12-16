@@ -1,0 +1,24 @@
+name: Bug 反馈
+description: 反馈界面显示异常、核验误判或运行报错
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: module
+    attributes:
+      label: 涉及模块
+      placeholder: 例如：案例 04 / 01 材料真实性核查 / 03 陌生内容安全预检
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤与预期表现
+      placeholder: 1. 打开...\n2. 操作...\n3. 实际出现的问题（请勿上传真实身份证/银行卡等个人隐私截图）
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 运行环境（系统 / Python / 浏览器）
+      placeholder: 例如：Windows 11 / Python 3.12 / Edge

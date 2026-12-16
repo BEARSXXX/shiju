@@ -1,0 +1,33 @@
+name: 官方渠道白名单补充 / 纠错
+description: 为「官方渠道核验（260 家目录）」补充新机构或修正变更的热线/主域名
+title: "[渠道库更新] "
+labels: ["channel-book"]
+body:
+  - type: input
+    id: org_name
+    attributes:
+      label: 机构名称
+      placeholder: 例如：某某银行 / 某某快递 / 某某政务服务平台
+    validations:
+      required: true
+  - type: input
+    id: hotline
+    attributes:
+      label: 官方客服热线
+      placeholder: 例如：95xxx
+    validations:
+      required: true
+  - type: input
+    id: domains
+    attributes:
+      label: 官方主域名
+      placeholder: 例如：example.com.cn
+    validations:
+      required: true
+  - type: input
+    id: proof
+    attributes:
+      label: 官方公开出处链接（必填，防止误录入非官方信息）
+      placeholder: https://...
+    validations:
+      required: true
