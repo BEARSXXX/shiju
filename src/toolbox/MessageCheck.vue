@@ -84,7 +84,7 @@ const activeText = computed(() => {
 const hasReport = computed(() => localChecked.value || Boolean(modelResult.value))
 const appsFound = computed(() => hasReport.value ? mentionedApps(activeText.value) : [])
 
-// 实时从当前文本（用户输入、截图抄录及本机离线 OCR）提取结构化实体，并用本机 192 家官方库 + BIN 码做零幻觉交叉核验
+// 实时从当前文本（用户输入、截图抄录及本机离线 OCR）提取结构化实体，并用本机 260 家官方库 + BIN 码做零幻觉交叉核验
 const extractedClues = computed(() => hasReport.value ? extractCluesFromText(activeText.value) : null)
 
 const matchedOfficial = computed(() => {
@@ -553,7 +553,7 @@ onActivated(() => {
     <header class="tool-head compact">
       <div>
         <h2>消息疑点检查</h2>
-        <p class="tool-head-sub">本机脱敏/打码护隐私 + 192 家官方库/BIN 码零幻觉实体验真 + AI 语义拆解，一键联动隔离预检与应急报案。</p>
+        <p class="tool-head-sub">本机脱敏/打码护隐私 + 260 家官方库/BIN 码零幻觉实体验真 + AI 语义拆解，一键联动隔离预检与应急报案。</p>
       </div>
       <span class="tool-privacy-pill" :class="{ online: useAi || inputMode === 'shot' }">
         <LockKeyhole :size="13"/>
@@ -702,7 +702,7 @@ onActivated(() => {
           <div class="bg-card">
             <span class="bg-icon"><ShieldCheck :size="18"/></span>
             <strong>零幻觉实体实时交叉验真</strong>
-            <p>自动抓取文中的号码、钓鱼域名、银行卡 BIN 码与远控软件，直连本机 192 家官方库当场抓出硬性矛盾。</p>
+            <p>自动抓取文中的号码、钓鱼域名、银行卡 BIN 码与远控软件，直连本机 260 家官方库当场抓出硬性矛盾。</p>
           </div>
           <div class="bg-card">
             <span class="bg-icon"><Sparkles :size="18"/></span>
@@ -836,7 +836,7 @@ onActivated(() => {
             <div class="eb-head">
               <div>
                 <h4>本机确定性实体交叉核验</h4>
-                <span>192 家官方库 + 银行卡 BIN 码实时比对 · 零幻觉</span>
+                <span>260 家官方库 + 银行卡 BIN 码实时比对 · 零幻觉</span>
               </div>
               <button type="button" class="eb-all-btn" @click="sendAllCluesToChannel">
                 <span>带全部线索去「官方渠道核验」深查</span>

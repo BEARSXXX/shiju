@@ -31,7 +31,7 @@ const tools = [
     id: 'channel',
     code: '02',
     title: '官方渠道核验',
-    tag: '192 家官方库 · BIN 核验',
+    tag: '260 家官方库 · BIN 核验',
     mode: '本地秒查 · 防高仿',
     detail: '交叉核验来电号码、官网主域名、常用软件名称与银行卡 BIN 码归属。',
     accent: 'cobalt',
@@ -170,7 +170,7 @@ onBeforeUnmount(() => {
             <span>独立核验工作区</span>
           </div>
           <div>
-            <b>192</b>
+            <b>260</b>
             <span>官方机构直查库</span>
           </div>
           <div>

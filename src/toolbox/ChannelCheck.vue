@@ -12,6 +12,7 @@ import {
 } from './channelBook'
 import { cardInfo, checkMaterial } from './materialRules'
 import { appHandoff, channelCluesHandoff, siteHandoff } from './handoff'
+import { sanitizeForCloud } from './textSanitizer'
 
 interface Risk { title: string; level: '高' | '中' | '低'; evidence: string; advice: string }
 interface Analysis { risks: Risk[]; summary: string }
@@ -235,8 +236,8 @@ async function askModel() {
   aiResult.value = null
   aiStatus.value = '正在脱敏后联网进行深度研判，通常需要数秒…'
 
-  const ruleLines = findings.value.map(f => `[${f.category}/${f.badge}] ${f.title}：${f.detail}`)
-  if (site.value.trim()) ruleLines.unshift(`对方给出的网址或邮箱：${site.value.trim()}`)
+  const ruleLines: string[] = []
+  if (site.value.trim()) ruleLines.push(`对方给出的网址或邮箱：${site.value.trim()}`)
   if (payee.value.trim() || account.value.trim() || bank.value.trim()) {
     const paySummary = [
       payee.value.trim() ? `收款户名「${payee.value.trim().slice(0, 1)}*」` : '',
@@ -245,6 +246,14 @@ async function askModel() {
       liveCard.value?.bank ? `本机 BIN 解析真实发卡行「${liveCard.value.bank}（${liveCard.value.type || ''}）」` : '',
     ].filter(Boolean).join('，')
     if (paySummary) ruleLines.push(`转账收款信息：${paySummary}`)
+  }
+  if (rawPaste.value.trim()) {
+    const cleanPaste = sanitizeForCloud(rawPaste.value.trim()).sanitized.replace(/\s+/g, ' ').slice(0, 480)
+    ruleLines.push(`原始消息上下文（已本机脱敏）：${cleanPaste}`)
+  }
+  const localTitles = findings.value.map(f => f.title).filter(Boolean)
+  if (localTitles.length) {
+    ruleLines.push(`本机已提示（请勿重复复述这几条，只输出新的套路拆解与语义补充）：${localTitles.join('、')}`)
   }
 
   try {

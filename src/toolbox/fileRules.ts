@@ -90,7 +90,7 @@ export async function inspectFile(file:File,cancelled:()=>boolean=()=>false):Pro
         const risky=nonDirectories.filter(e=>executable.has(fileExtension(e.name)))
         if (risky.length) add('zip-executable','alert','包内存在需核实的文件类型',`危险！包内藏有可直接执行系统命令的脚本或程序：${risky.slice(0,5).map(e=>visibleFileName(e.name)).join('、')}。这类文件绝不是普通文档或理赔单，双击后会静默运行指令（常见于暗中下载远控木马、窃取信息或写入开机自启）。`,'切勿解压或双击运行！直接看上方隔离区已标红的危险代码原句，或点「一键查微步权威病毒库」复核。')
         const nested=nonDirectories.filter(e=>archives.has(fileExtension(e.name)))
-        if (nested.length) add('zip-nested','limited','包内存在嵌套压缩包后缀',`包内“套娃”藏了 ${nested.length} 个二级压缩包（${nested.slice(0,5).map(e=>visibleFileName(e.name)).join('、')}）。木马和诈骗文件常通过多层压缩来躲避邮箱和杀毒软件拦截，内层文件尚未展开。`,'陌生人发来的多层套娃压缩包风险极高，切勿直接解压，先独立核实对方身份并用杀毒软件扫描。')
+        if (nested.length) add('zip-nested','limited','包内存在嵌套压缩包后缀',`包内“套娃”藏了 ${nested.length} 个二级压缩包（${nested.slice(0,5).map(e=>visibleFileName(e.name)).join('、')}）。木马和诈骗文件常通过多层压缩来躲避邮箱和杀毒软件拦截；本机隔离区已自动往深层递归探测（最多 3 层、带防压缩包炸弹熔断），请查看上方深扫结果。`,'陌生人发来的多层套娃压缩包风险极高，切勿直接解压到本地硬盘，先在上方隔离深扫中查看内层内容，必要时用微步病毒库复核。')
         const suspectNames=nonDirectories.filter(e=>inspectFileName(e.name).some(f=>['double-extension','invisible-name','spacing-name'].includes(f.id)))
         if (suspectNames.length) add('zip-name','alert','包内文件名存在误认特征',`${suspectNames.length} 个条目含双重后缀、异常空白或不可见字符：${suspectNames.slice(0,5).map(e=>visibleFileName(e.name)).join('、')}，这是典型伪装成文档诱骗双击的木马手法。`,'正常办公文件极少使用双后缀或隐藏字符，高度疑似木马伪装，切勿直接运行。')
         const macroNames=nonDirectories.filter(e=>macro.has(fileExtension(e.name)))

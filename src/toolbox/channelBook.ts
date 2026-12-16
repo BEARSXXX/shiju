@@ -1,4 +1,4 @@
-// 官方渠道核验：确定性号码规则、官方核验名录（192 家银行/保险/券商/支付/电商/快递/航司/出行/运营商/科技/政务与公用事业热线 + 官方主域名 + 自查入口）、
+// 官方渠道核验：确定性号码规则、官方核验名录（260 家银行/保险/券商/基金/支付/电商/快递/航司/出行/运营商/科技/政务与公用事业热线 + 官方主域名 + 自查入口）、
 // 仿冒域名/个人邮箱检测、高危软件库、以及纯本机智能线索拆解器。界面在 ChannelCheck.vue。
 // 全部规则在浏览器本机离线毫秒级完成，零幻觉、不上传银行卡号与手机号。
 
@@ -17,7 +17,7 @@ export interface Contact {
 }
 
 export const contacts: Contact[] = [
-  // ==================== 银行、保险与券商（67 家） ====================
+  // ==================== 银行、保险、券商与基金（95 家） ====================
   // 六大国有行 + 股份制银行 + 城商行/外资行/民营银行
   { name: '中国工商银行', category: '银行与保险', number: '95588', aliases: ['工商银行', '工行', 'icbc'], domains: ['icbc.com.cn'], domainHints: ['icbc', 'gongshang'], officialPortal: '「中国工商银行」App → 首页右上角客服，或拨打银行卡背面 95588' },
   { name: '中国建设银行', category: '银行与保险', number: '95533', aliases: ['建设银行', '建行', 'ccb'], domains: ['ccb.com'], domainHints: ['ccb', 'jianshe'], officialPortal: '「中国建设银行」App → 首页右上角客服，或拨打银行卡背面 95533' },
@@ -57,7 +57,21 @@ export const contacts: Contact[] = [
   { name: '渣打银行（中国）', category: '银行与保险', number: '956083', aliases: ['渣打银行', '渣打', 'standardchartered'], domains: ['sc.com'], domainHints: ['standardchartered'], officialPortal: '「渣打移动银行」App 或拨打 956083 核实账户' },
   { name: '东亚银行（中国）', category: '银行与保险', number: '95382', aliases: ['东亚银行', '东亚', 'hkbea'], domains: ['hkbea.com.cn', 'hkbea.com'], domainHints: ['hkbea'], officialPortal: '「东亚中国」App 或拨打 95382 核实业务' },
   { name: '恒生银行（中国）', category: '银行与保险', number: '4008308008', altNumbers: ['8008308008'], aliases: ['恒生银行', '恒生', 'hangseng'], domains: ['hangseng.com.cn', 'hangseng.com'], domainHints: ['hangseng'], officialPortal: '「恒生中国」App 或拨打 400-830-8008 核实账户' },
-  // 保险公司（21 家）
+  { name: '苏州银行', category: '银行与保险', number: '96067', aliases: ['苏州银行', 'suzhoubank'], domains: ['suzhoubank.com'], domainHints: ['suzhoubank'], officialPortal: '「苏州银行」App → 在线客服，或拨打 96067' },
+  { name: '青岛银行', category: '银行与保险', number: '96588', altNumbers: ['4006696588'], aliases: ['青岛银行', 'qdccb'], domains: ['qdccb.com'], domainHints: ['qdccb'], officialPortal: '「青岛银行」App → 在线客服，或拨打 96588 / 400-66-96588' },
+  { name: '齐鲁银行', category: '银行与保险', number: '4006096588', aliases: ['齐鲁银行', 'qlbchina'], domains: ['qlbchina.com'], domainHints: ['qlbchina'], officialPortal: '「齐鲁银行」App → 在线客服，或拨打 400-60-96588' },
+  { name: '厦门银行', category: '银行与保险', number: '4008588888', aliases: ['厦门银行', 'xmbank'], domains: ['xmbankonline.com'], domainHints: ['xmbank'], officialPortal: '「厦门银行」App → 在线客服，或拨打 400-858-8888' },
+  { name: '厦门国际银行', category: '银行与保险', number: '956085', altNumbers: ['4001623623'], aliases: ['厦门国际银行', 'xib'], domains: ['xib.com.cn'], domainHints: ['xib'], officialPortal: '「厦门国际银行」App → 在线客服，或拨打 956085' },
+  { name: '西安银行', category: '银行与保险', number: '96779', altNumbers: ['4008696779'], aliases: ['西安银行', 'xacbank'], domains: ['xacbank.com'], domainHints: ['xacbank'], officialPortal: '「西安银行」App → 在线客服，或拨打 96779 / 400-86-96779' },
+  { name: '贵阳银行', category: '银行与保险', number: '4001196033', aliases: ['贵阳银行', 'bankgy'], domains: ['bankgy.cn'], domainHints: ['bankgy'], officialPortal: '「爽爽银行」App → 在线客服，或拨打 40011-96033' },
+  { name: '兰州银行', category: '银行与保险', number: '4008896799', aliases: ['兰州银行', 'lzbank'], domains: ['lzbank.com'], domainHints: ['lzbank'], officialPortal: '「兰州银行」App → 在线客服，或拨打 400-88-96799' },
+  { name: '大连银行', category: '银行与保险', number: '4006640099', aliases: ['大连银行', 'bankofdl'], domains: ['bankofdl.com'], domainHints: ['bankofdl'], officialPortal: '「大连银行」App → 在线客服，或拨打 400-664-0099' },
+  { name: '重庆农村商业银行', category: '银行与保险', number: '95389', aliases: ['重庆农商行', '重庆农村商业银行', '渝农商行', 'cqrcb'], domains: ['cqrcb.com'], domainHints: ['cqrcb'], officialPortal: '「重庆农商行」App → 在线客服，或拨打 95389' },
+  { name: '上海农商银行', category: '银行与保险', number: '962999', altNumbers: ['4006962999'], aliases: ['上海农商银行', '上海农商行', 'srcb'], domains: ['srcb.com'], domainHints: ['srcb'], officialPortal: '「上海农商银行」App → 在线客服，或拨打 962999 / 4006962999' },
+  { name: '北京农商银行', category: '银行与保险', number: '96198', altNumbers: ['4006696198'], aliases: ['北京农商银行', '北京农商行', 'bjrcb'], domains: ['bjrcb.com'], domainHints: ['bjrcb'], officialPortal: '「凤凰智家」或「北京农商银行」App → 在线客服，或拨打 96198' },
+  { name: '广州农商银行', category: '银行与保险', number: '95313', aliases: ['广州农商银行', '广州农商行', 'grcbank'], domains: ['grcbank.com'], domainHints: ['grcbank'], officialPortal: '「广州农商银行」App → 在线客服，或拨打 95313' },
+  { name: '四川新网银行', category: '银行与保险', number: '95394', aliases: ['新网银行', '四川新网银行', '好人贷', 'xwbank'], domains: ['xwbank.com'], domainHints: ['xwbank'], officialPortal: '「新网银行」App 或官方公众号核实，切勿轻信陌生“注销额度”来电' },
+  // 保险公司（27 家）
   { name: '中国人寿', category: '银行与保险', number: '95519', aliases: ['中国人寿', '国寿', '人寿', 'chinalife'], domains: ['chinalife.com.cn', 'e-chinalife.com'], domainHints: ['chinalife'], officialPortal: '「中国人寿寿险」App → 官方客服，或拨打 95519' },
   { name: '中国人保', category: '银行与保险', number: '95518', aliases: ['中国人保', '人保', 'picc'], domains: ['picc.com'], domainHints: ['picc'], officialPortal: '「中国人保」App → 官方客服，或拨打 95518' },
   { name: '中国太平洋保险', category: '银行与保险', number: '95500', aliases: ['中国太平洋保险', '太平洋保险', '太保', 'cpic'], domains: ['cpic.com.cn'], domainHints: ['cpic', 'taipingyang'], officialPortal: '「太平洋保险」App → 官方客服，或拨打 95500' },
@@ -79,7 +93,13 @@ export const contacts: Contact[] = [
   { name: '农银人寿', category: '银行与保险', number: '95581', aliases: ['农银人寿'], domains: ['abchinalife.cn'], domainHints: ['abchinalife'], officialPortal: '通过农银人寿官方渠道或拨打 95581 核实保单' },
   { name: '工银安盛人寿', category: '银行与保险', number: '95359', aliases: ['工银安盛人寿', '工银安盛'], domains: ['icbc-axa.com'], domainHints: ['icbc-axa'], officialPortal: '通过工银安盛官方 App 或拨打 95359 核实保单' },
   { name: '招商信诺人寿', category: '银行与保险', number: '95362', aliases: ['招商信诺人寿', '招商信诺'], domains: ['cignacmb.com'], domainHints: ['cignacmb'], officialPortal: '通过「完美人生」App 或拨打 95362 核实保单' },
-  // 证券机构（8 家，荐股/假券商 App 诈骗高发）
+  { name: '申能财险 / 原天安财险', category: '银行与保险', number: '95505', aliases: ['申能财险', '天安财险', '天安保险'], domains: ['95505.com.cn'], domainHints: ['95505'], officialPortal: '通过官方服务渠道或拨打 95505 核实保单与理赔' },
+  { name: '华安保险', category: '银行与保险', number: '95556', aliases: ['华安保险', '华安财险', 'sinosafe'], domains: ['sinosafe.com.cn'], domainHints: ['sinosafe'], officialPortal: '通过华安保险官网或拨打 95556 核实保单与理赔' },
+  { name: '紫金保险', category: '银行与保险', number: '95312', aliases: ['紫金保险', '紫金财险', 'zking'], domains: ['zking.com'], domainHints: ['zking'], officialPortal: '通过紫金保险官网/公众号或拨打 95312 核实保单' },
+  { name: '国华人寿', category: '银行与保险', number: '95549', aliases: ['国华人寿', '国华保险'], domains: ['95549.com'], domainHints: ['95549'], officialPortal: '通过国华人寿官方 App 或拨打 95549 核实保单' },
+  { name: '泰山保险', category: '银行与保险', number: '4001195579', aliases: ['泰山保险', '泰山财险'], domains: ['taishanpic.com'], domainHints: ['taishanpic'], officialPortal: '通过泰山保险官网或拨打 400-11-95579 核实保单与理赔' },
+  { name: '中宏保险', category: '银行与保险', number: '95383', aliases: ['中宏保险', '中宏人寿'], domains: ['manulife-sinochem.com'], domainHints: ['manulife'], officialPortal: '通过「中宏官方服务」或拨打 95383 核实保单' },
+  // 证券与基金机构（16 家，荐股/假券商 App 诈骗高发）
   { name: '中信证券', category: '银行与保险', number: '95548', aliases: ['中信证券', 'citics'], domains: ['citics.com'], domainHints: ['citics'], officialPortal: '「中信证券信e投」官方应用商店版 App 或拨打 95548，绝不点击陌生“内部荐股/机构席位”链接' },
   { name: '华泰证券', category: '银行与保险', number: '95597', aliases: ['华泰证券', '涨乐财富通', 'htsc'], domains: ['htsc.com.cn'], domainHints: ['htsc'], officialPortal: '「涨乐财富通」官方 App 或拨打 95597，警惕仿冒券商大宗交易软件' },
   { name: '国泰君安证券', category: '银行与保险', number: '95521', aliases: ['国泰君安', '国泰君安证券', '国泰海通', 'gtja'], domains: ['gtja.com'], domainHints: ['gtja'], officialPortal: '「国泰君安君弘」官方 App 或拨打 95521 核实开户与投顾身份' },
@@ -88,8 +108,16 @@ export const contacts: Contact[] = [
   { name: '广发证券', category: '银行与保险', number: '95575', aliases: ['广发证券', '易淘金'], domains: ['gf.com.cn'], domainHints: ['gfzq'], officialPortal: '「广发易淘金」官方 App 或拨打 95575 核实投顾与活动真实性' },
   { name: '东方财富证券', category: '银行与保险', number: '95357', aliases: ['东方财富', '东方财富证券', 'eastmoney'], domains: ['eastmoney.com', '18.cn'], domainHints: ['eastmoney'], officialPortal: '「东方财富」官方 App 或拨打 95357，勿轻信陌生群聊“内幕票”' },
   { name: '中金财富证券', category: '银行与保险', number: '95532', aliases: ['中金财富', '中金证券', '中金公司', 'cicc'], domains: ['ciccwm.com', 'cicc.com'], domainHints: ['cicc', 'ciccwm'], officialPortal: '「中金财富」官方 App 或拨打 95532 核实工作人员身份' },
+  { name: '中信建投证券', category: '银行与保险', number: '95587', aliases: ['中信建投', '中信建投证券', '蜻蜓点金', 'csc108'], domains: ['csc108.com'], domainHints: ['csc108'], officialPortal: '「蜻蜓点金」官方应用商店版 App 或拨打 95587，警惕假冒投顾群' },
+  { name: '申万宏源证券', category: '银行与保险', number: '95523', aliases: ['申万宏源', '申万宏源证券', 'swhysc'], domains: ['swhysc.com'], domainHints: ['swhysc'], officialPortal: '「申万宏源大赢家」官方 App 或拨打 95523 核实投顾资质' },
+  { name: '国信证券', category: '银行与保险', number: '95536', aliases: ['国信证券', '金太阳', 'guosen'], domains: ['guosen.com.cn'], domainHints: ['guosen'], officialPortal: '「金太阳」官方 App 或拨打 95536 核实开户与理财活动' },
+  { name: '兴业证券', category: '银行与保险', number: '95562', aliases: ['兴业证券', '优理宝', 'xyzq'], domains: ['xyzq.com.cn'], domainHints: ['xyzq'], officialPortal: '「优理宝」官方 App 或拨打 95562 核实员工身份' },
+  { name: '光大证券', category: '银行与保险', number: '95525', aliases: ['光大证券', '金阳光', 'ebscn'], domains: ['ebscn.com'], domainHints: ['ebscn'], officialPortal: '「金阳光」官方 App 或拨打 95525 核实业务与投顾身份' },
+  { name: '长江证券', category: '银行与保险', number: '95579', aliases: ['长江证券', '长江e号'], domains: ['95579.com'], domainHints: ['95579'], officialPortal: '「长江e号」官方 App 或拨打 95579 核实投顾身份' },
+  { name: '方正证券', category: '银行与保险', number: '95571', aliases: ['方正证券', '小方'], domains: ['foundersc.com'], domainHints: ['foundersc'], officialPortal: '「小方」官方 App 或拨打 95571 核实工作人员身份' },
+  { name: '易方达基金', category: '银行与保险', number: '4008818088', aliases: ['易方达基金', '易方达', 'efunds'], domains: ['efunds.com.cn'], domainHints: ['efunds'], officialPortal: '通过「e钱包」官方 App 或拨打 400-881-8088，警惕假基金返利群' },
 
-  // ==================== 支付、消费金融、电商与生活服务（34 家） ====================
+  // ==================== 支付、消费金融、电商与生活服务（50 家） ====================
   { name: '支付宝 / 网商银行', category: '支付与电商', number: '95188', aliases: ['支付宝', '蚂蚁', '花呗', '借呗', '网商银行', 'alipay'], domains: ['alipay.com', 'antgroup.com', 'mybank.cn'], domainHints: ['alipay', 'zhifubao', 'antgroup'], officialPortal: '打开「支付宝」App → 我的 → 我的客服（一切百万保障/花呗额度均在此核实）' },
   { name: '微信支付', category: '支付与电商', number: '95017', aliases: ['微信支付', '微信', '财付通', '百万保障', 'wechat'], domains: ['weixin.qq.com', 'pay.weixin.qq.com', 'tenpay.com'], domainHints: ['weixin', 'wechat', 'tenpay'], officialPortal: '打开「微信」→ 我 → 服务 → 钱包 → 消费者保护 → 帮助中心（百万保障完全免费）' },
   { name: '中国银联 / 云闪付', category: '支付与电商', number: '95516', aliases: ['中国银联', '银联', '云闪付', 'unionpay'], domains: ['unionpay.com', '95516.com'], domainHints: ['unionpay', '95516'], officialPortal: '「云闪付」App → 我的 → 在线客服，或拨打 95516' },
@@ -124,8 +152,24 @@ export const contacts: Contact[] = [
   { name: '爱奇艺', category: '支付与电商', number: '4009237171', aliases: ['爱奇艺', 'iqiyi'], domains: ['iqiyi.com'], domainHints: ['iqiyi'], officialPortal: '打开「爱奇艺」App → 我的 → 帮助与反馈，切勿轻信陌生“自动续费扣款”来电' },
   { name: '优酷', category: '支付与电商', number: '4008100580', altNumbers: ['4008103568'], aliases: ['优酷', '优酷视频', 'youku'], domains: ['youku.com'], domainHints: ['youku'], officialPortal: '打开「优酷」App → 我的 → 客服中心核实会员与扣费记录' },
   { name: '网易官方客服', category: '支付与电商', number: '95163', aliases: ['网易', '网易游戏', '网易严选', 'netease'], domains: ['netease.com', '163.com'], domainHints: ['netease'], officialPortal: '通过网易官方产品内客服中心或拨打 95163 核实游戏/账号安全（切勿轻信陌生个人 @163.com 邮件）' },
+  { name: '腾讯视频', category: '支付与电商', number: '4009700988', aliases: ['腾讯视频', '极光tv'], domains: ['v.qq.com'], domainHints: ['vqq'], officialPortal: '打开「腾讯视频」App → 个人中心 → 帮助与反馈核实会员与自动续费' },
+  { name: '哔哩哔哩（B站）', category: '支付与电商', number: '4001782233', aliases: ['哔哩哔哩', 'b站', 'bilibili'], domains: ['bilibili.com'], domainHints: ['bilibili'], officialPortal: '打开「哔哩哔哩」App → 我的 → 联系客服，警惕假冒大会员自动扣费来电' },
+  { name: '芒果TV', category: '支付与电商', number: '4009770770', aliases: ['芒果tv', '芒果视频', 'mgtv'], domains: ['mgtv.com'], domainHints: ['mgtv'], officialPortal: '打开「芒果TV」App → 我的 → 客服中心核实会员扣费状态' },
+  { name: '喜马拉雅', category: '支付与电商', number: '4008385616', aliases: ['喜马拉雅', 'ximalaya'], domains: ['ximalaya.com'], domainHints: ['ximalaya'], officialPortal: '打开「喜马拉雅」App → 我的 → 帮助与反馈核实有声书/兼职配音真伪' },
+  { name: '网易云音乐', category: '支付与电商', number: '95163298', aliases: ['网易云音乐', '网易云'], domains: ['music.163.com'], domainHints: ['music163'], officialPortal: '打开「网易云音乐」App → 侧边栏 → 客服中心核实黑胶会员扣费' },
+  { name: '知乎', category: '支付与电商', number: '4009190001', aliases: ['知乎', 'zhihu'], domains: ['zhihu.com'], domainHints: ['zhihu'], officialPortal: '打开「知乎」App → 我的 → 帮助与客服核实盐选会员与账号安全' },
+  { name: '微博官方客服', category: '支付与电商', number: '4000960960', aliases: ['微博', '新浪微博', 'weibo'], domains: ['weibo.com'], domainHints: ['weibo'], officialPortal: '打开「微博」App → 我 → 客服中心，警惕站外打赏/刷单引流' },
+  { name: '百度官方客服', category: '支付与电商', number: '4009216900', aliases: ['百度', '百度网盘', 'baidu'], domains: ['baidu.com'], domainHints: ['baidu'], officialPortal: '通过百度/百度网盘 App 内客服核实会员与账号安全' },
+  { name: '麦当劳中国', category: '支付与电商', number: '4009200205', aliases: ['麦当劳', 'mcdonalds'], domains: ['mcdonalds.com.cn'], domainHints: ['mcdonalds'], officialPortal: '通过「麦当劳」官方 App/小程序核实订单与会员券，警惕低价代点诈骗' },
+  { name: '肯德基', category: '支付与电商', number: '4008823823', aliases: ['肯德基', 'kfc'], domains: ['kfc.com.cn'], domainHints: ['kfc'], officialPortal: '通过「肯德基」官方 App/小程序核实订单与礼品卡' },
+  { name: '瑞幸咖啡', category: '支付与电商', number: '4000100100', aliases: ['瑞幸咖啡', '瑞幸', 'luckin'], domains: ['lkcoffee.com'], domainHints: ['lkcoffee'], officialPortal: '打开「瑞幸咖啡」官方 App/小程序核实订单与储值卡' },
+  { name: '星巴克中国', category: '支付与电商', number: '4008206998', aliases: ['星巴克', 'starbucks'], domains: ['starbucks.com.cn'], domainHints: ['starbucks'], officialPortal: '打开「星巴克」官方 App 核实星礼卡与订单' },
+  { name: '叮咚买菜', category: '支付与电商', number: '4006687959', aliases: ['叮咚买菜', '叮咚'], domains: ['100.me'], domainHints: ['dingdong'], officialPortal: '打开「叮咚买菜」App → 我的 → 客服核实退款与会员' },
+  { name: '山姆会员商店', category: '支付与电商', number: '4006336868', aliases: ['山姆', '山姆会员商店', 'samsclub'], domains: ['samsclub.cn'], domainHints: ['samsclub'], officialPortal: '打开「山姆会员商店」App 核实会籍与售后，警惕“低价代购/退会费”诈骗' },
+  { name: '永辉超市', category: '支付与电商', number: '4000601933', aliases: ['永辉超市', '永辉生活'], domains: ['yonghui.com.cn'], domainHints: ['yonghui'], officialPortal: '打开「永辉生活」App → 客服中心核实订单与储值卡' },
+  { name: '自如', category: '支付与电商', number: '4001001111', aliases: ['自如', '自如租房', 'ziroom'], domains: ['ziroom.com'], domainHints: ['ziroom'], officialPortal: '在「自如」官方 App 内签约缴费，绝不向陌生个人账户私下打房租押金' },
 
-  // ==================== 快递物流（18 家） ====================
+  // ==================== 快递物流（22 家） ====================
   { name: '顺丰速运', category: '快递物流', number: '95338', aliases: ['顺丰速运', '顺丰', 'sf'], domains: ['sf-express.com'], domainHints: ['sf', 'sf-express', 'shunfeng'], officialPortal: '「顺丰速运」小程序或 App 内查询运单与理赔，绝不私下加群或开屏幕共享' },
   { name: '京东物流', category: '快递物流', number: '950616', aliases: ['京东物流', '京东快递', 'jdl'], domains: ['jdl.com'], domainHints: ['jdl'], officialPortal: '「京东快递」小程序或京东 App 内查询物流与理赔' },
   { name: '中通快递', category: '快递物流', number: '95311', aliases: ['中通快递', '中通', 'zto'], domains: ['zto.com'], domainHints: ['zto', 'zhongtong'], officialPortal: '通过购物平台原订单或「中通快递」官方 App 核实物流状态' },
@@ -144,8 +188,12 @@ export const contacts: Contact[] = [
   { name: 'DHL 中外运敦豪', category: '快递物流', number: '95538', aliases: ['dhl', '中外运敦豪', '敦豪'], domains: ['dhl.com', '5idhl.cn'], domainHints: ['dhl'], officialPortal: '在 DHL 官网（dhl.com）查单，警惕“国际包裹被海关扣留需缴清关费”诈骗' },
   { name: 'FedEx 联邦快递', category: '快递物流', number: '4008861888', aliases: ['fedex', '联邦快递'], domains: ['fedex.com'], domainHints: ['fedex'], officialPortal: '在 FedEx 官网（fedex.com）查单，切勿向陌生个人账户汇清关费' },
   { name: 'UPS 联合包裹', category: '快递物流', number: '4008208388', aliases: ['ups', '联合包裹'], domains: ['ups.com'], domainHints: ['ups'], officialPortal: '在 UPS 官网（ups.com）查单，警惕仿冒国际快递清关短信链接' },
+  { name: '宅急送', category: '快递物流', number: '4006789000', aliases: ['宅急送', 'zjs'], domains: ['zjs.com.cn'], domainHints: ['zjs'], officialPortal: '通过宅急送官网（zjs.com.cn）或拨打 400-678-9000 查单' },
+  { name: '优速快递', category: '快递物流', number: '95349', aliases: ['优速快递', '优速物流'], domains: ['uc56.com'], domainHints: ['uc56'], officialPortal: '通过优速官网或拨打 95349 核实运单状态' },
+  { name: '闪送', category: '快递物流', number: '4006126688', aliases: ['闪送', 'ishansong'], domains: ['ishansong.com'], domainHints: ['ishansong'], officialPortal: '打开「闪送」App 核实同城订单，警惕诱导用闪送寄送现金/黄金的诈骗' },
+  { name: '达达快送', category: '快递物流', number: '4009919512', aliases: ['达达快送', '达达'], domains: ['imdada.cn'], domainHints: ['imdada'], officialPortal: '打开「达达快送」App 核实订单，警惕陌生人要求用同城跑腿寄送现金或购物卡' },
 
-  // ==================== 出行与航空（22 家，机票退改签诈骗高发） ====================
+  // ==================== 出行与航空（30 家，机票退改签诈骗高发） ====================
   { name: '铁路 12306', category: '出行与航空', number: '12306', aliases: ['12306', '铁路', '火车票', '高铁'], domains: ['12306.cn'], domainHints: ['12306'], officialPortal: '打开「铁路 12306」官方 App 查看车票与退改签，一切退票费均原路退回' },
   { name: '中国国际航空', category: '出行与航空', number: '95583', aliases: ['中国国际航空', '中国国航', '国际航空', '国航', 'airchina'], domains: ['airchina.com.cn'], domainHints: ['airchina'], officialPortal: '打开「中国国航」App 或原购票平台查航班动态，绝不下载屏幕共享软件办理赔' },
   { name: '中国东方航空', category: '出行与航空', number: '95530', aliases: ['中国东方航空', '东方航空', '东航', 'ceair'], domains: ['ceair.com'], domainHints: ['ceair'], officialPortal: '打开「东方航空」App 查航班延误/取消状态，延误理赔不会要求验证银行卡余额' },
@@ -168,8 +216,16 @@ export const contacts: Contact[] = [
   { name: 'T3出行', category: '出行与航空', number: '10100077', aliases: ['t3出行', 't3'], domains: ['t3go.cn'], domainHints: ['t3go'], officialPortal: '打开「T3出行」App → 客服中心核实行程与订单' },
   { name: '曹操出行', category: '出行与航空', number: '4006866666', aliases: ['曹操出行', '曹操专车'], domains: ['caocao.cn'], domainHints: ['caocao'], officialPortal: '打开「曹操出行」App → 客服中心核实行程与费用' },
   { name: '哈啰出行', category: '出行与航空', number: '4009100000', aliases: ['哈啰出行', '哈啰', '哈罗单车'], domains: ['hello-inc.com'], domainHints: ['hello-inc'], officialPortal: '打开「哈啰」App → 我的 → 客服中心核实扣费与押金' },
+  { name: '西藏航空', category: '出行与航空', number: '956096', aliases: ['西藏航空', '藏航'], domains: ['tibetairlines.com.cn'], domainHints: ['tibetairlines'], officialPortal: '打开「西藏航空」官方 App 或拨打 956096 核实航班动态' },
+  { name: '成都航空', category: '出行与航空', number: '956028', aliases: ['成都航空'], domains: ['cdal.com.cn'], domainHints: ['cdal'], officialPortal: '打开「成都航空」官网或拨打 956028 核实航班动态' },
+  { name: '河北航空', category: '出行与航空', number: '031196699', altNumbers: ['96699'], aliases: ['河北航空', '冀航'], domains: ['hbhk.com.cn'], domainHints: ['hbhk'], officialPortal: '打开「河北航空」官网或拨打 0311-96699 核实航班动态' },
+  { name: '昆明航空', category: '出行与航空', number: '95370', aliases: ['昆明航空', '昆航'], domains: ['airkunming.com'], domainHints: ['airkunming'], officialPortal: '打开「昆明航空」官网或拨打 95370 核实航班动态' },
+  { name: '瑞丽航空', category: '出行与航空', number: '952801', aliases: ['瑞丽航空'], domains: ['rlair.net'], domainHints: ['rlair'], officialPortal: '打开「瑞丽航空」官网或拨打 952801 核实航班动态' },
+  { name: '神州租车', category: '出行与航空', number: '4006166666', aliases: ['神州租车', '神州专车'], domains: ['zuche.com'], domainHints: ['zuche'], officialPortal: '打开「神州租车」官方 App 核实租车订单与违章押金' },
+  { name: '一嗨租车', category: '出行与航空', number: '4008886608', aliases: ['一嗨租车', '一嗨'], domains: ['1hai.cn'], domainHints: ['1hai'], officialPortal: '打开「一嗨租车」官方 App 核实订单与押金退还' },
+  { name: '高德打车 / 高德地图', category: '出行与航空', number: '4008100080', aliases: ['高德打车', '高德地图', '高德', 'amap'], domains: ['amap.com'], domainHints: ['amap'], officialPortal: '打开「高德地图」App → 我的 → 帮助与反馈核实打车订单与扣费' },
 
-  // ==================== 运营商、科技、车企与家电（24 家） ====================
+  // ==================== 运营商、科技、车企与家电（32 家） ====================
   { name: '中国移动', category: '运营商与科技', number: '10086', aliases: ['中国移动', '移动', 'cmcc'], domains: ['10086.cn'], domainHints: ['10086', 'chinamobile'], officialPortal: '「中国移动」App 查询话费与积分兑换，警惕“积分清零”钓鱼短信' },
   { name: '中国联通', category: '运营商与科技', number: '10010', aliases: ['中国联通', '联通', 'unicom'], domains: ['10010.com', 'chinaunicom.com.cn'], domainHints: ['10010', 'unicom'], officialPortal: '「中国联通」App 查询业务与账单，或直接拨打 10010' },
   { name: '中国电信', category: '运营商与科技', number: '10000', aliases: ['中国电信', '电信', 'chinatelecom'], domains: ['189.cn', 'chinatelecom.com.cn'], domainHints: ['chinatelecom', '10000'], officialPortal: '「中国电信」App 查询业务与账单，或直接拨打 10000' },
@@ -194,8 +250,16 @@ export const contacts: Contact[] = [
   { name: '海尔官方客服', category: '运营商与科技', number: '95179', altNumbers: ['4006999999'], aliases: ['海尔', 'haier'], domains: ['haier.com'], domainHints: ['haier'], officialPortal: '通过「海尔智家」App 或拨打 95179 预约官方上门维修，警惕山寨维修电话' },
   { name: '美的官方客服', category: '运营商与科技', number: '4008899315', aliases: ['美的', 'midea'], domains: ['midea.com'], domainHints: ['midea'], officialPortal: '通过「美的美居」App 或拨打 400-8899-315 核实官方售后' },
   { name: '格力官方客服', category: '运营商与科技', number: '95082', altNumbers: ['4008365315'], aliases: ['格力', 'gree'], domains: ['gree.com'], domainHints: ['gree'], officialPortal: '通过「格力董明珠店」或拨打 95082 / 400-836-5315 预约官方售后' },
+  { name: '三星中国', category: '运营商与科技', number: '4008105858', aliases: ['三星', 'samsung'], domains: ['samsung.com'], domainHints: ['samsung'], officialPortal: '通过三星官网（samsung.com）或拨打 400-810-5858 预约官方售后' },
+  { name: '戴尔中国', category: '运营商与科技', number: '4008868616', aliases: ['戴尔', 'dell'], domains: ['dell.com'], domainHints: ['dell'], officialPortal: '通过戴尔官网（dell.com）或拨打 400-886-8616 核实官方维修' },
+  { name: '惠普中国', category: '运营商与科技', number: '4006103888', aliases: ['惠普', 'hp'], domains: ['hp.com'], domainHints: ['hp'], officialPortal: '通过惠普官网（hp.com）或拨打 400-610-3888 预约官方售后' },
+  { name: '华硕中国', category: '运营商与科技', number: '4006006655', aliases: ['华硕', 'asus'], domains: ['asus.com.cn', 'asus.com'], domainHints: ['asus'], officialPortal: '通过华硕官网（asus.com.cn）或拨打 400-600-6655 核实售后' },
+  { name: '索尼中国', category: '运营商与科技', number: '4008109000', aliases: ['索尼', 'sony'], domains: ['sony.com.cn', 'sony.com'], domainHints: ['sony'], officialPortal: '通过索尼中国官网或拨打 400-810-9000 预约官方售后' },
+  { name: '海信官方客服', category: '运营商与科技', number: '4006111111', aliases: ['海信', 'hisense'], domains: ['hisense.com'], domainHints: ['hisense'], officialPortal: '通过「海信爱家」App 或拨打 4006-111-111 预约官方上门维修' },
+  { name: 'TCL 官方客服', category: '运营商与科技', number: '4008123456', aliases: ['tcl', '王牌'], domains: ['tcl.com'], domainHints: ['tcl'], officialPortal: '通过 TCL 官方小程序或拨打 4008-123456 核实官方维修点' },
+  { name: '方太官方客服', category: '运营商与科技', number: '952315', aliases: ['方太', 'fotile'], domains: ['fotile.com'], domainHints: ['fotile'], officialPortal: '通过方太官方公众号或拨打 952315 预约官方厨电维修，警惕山寨高价维修' },
 
-  // ==================== 政务、领保、公用事业与反诈（27 家） ====================
+  // ==================== 政务、领保、公用事业与反诈（31 家） ====================
   { name: '国家反诈中心预警劝阻专线', category: '政务与反诈', number: '96110', aliases: ['反诈中心', '反诈', '96110', '公安', '民警', '警官', '警察', '派出所'], domains: ['mps.gov.cn'], domainHints: ['mps', 'gongan', 'fanzha'], officialPortal: '公安机关绝不通过电话/视频办案，更无“安全账户”；遇疑直接拨打 96110 或 110 核实' },
   { name: '外交部全球领事保护热线', category: '政务与反诈', number: '12308', altNumbers: ['01012308', '1012308', '01065612308', '1065612308'], aliases: ['领馆', '大使馆', '总领馆', '领事馆', '外交部', '领事保护', '12308'], domains: ['mfa.gov.cn', 'cs.mfa.gov.cn'], domainHints: ['mfa', 'embassy', 'consulate'], officialPortal: '驻外使领馆绝不会电话通知“涉案/包裹被扣”并转接国内公检法；请直接拨打 +86-10-12308 核实' },
   { name: '工信部反诈预警短信', category: '政务与反诈', number: '12381', aliases: ['12381', '工信部'], domains: ['miit.gov.cn'], domainHints: ['miit'], officialPortal: '12381 仅发送涉诈预警提醒短信，绝不要求转账或点击链接填写银行卡信息' },
@@ -222,7 +286,11 @@ export const contacts: Contact[] = [
   { name: '水上搜救报警电话', category: '政务与反诈', number: '12395', aliases: ['12395', '海事局', '水上搜救'], domains: ['msa.gov.cn'], domainHints: ['12395'], officialPortal: '水上遇险报警请直接拨打 12395' },
   { name: '国家电网 / 南方电网', category: '政务与反诈', number: '95598', aliases: ['国家电网', '南方电网', '电网', '供电局'], domains: ['sgcc.com.cn', 'csg.cn'], domainHints: ['sgcc', '95598'], officialPortal: '电费欠费与退费请通过「网上国网 / 南网在线」官方 App 或拨打 95598 核实，警惕“电费充值折扣”诈骗' },
   { name: '中国石油', category: '政务与反诈', number: '956100', aliases: ['中国石油', '中石油', '昆仑加油卡'], domains: ['cnpc.com.cn', 'petrochina.com.cn'], domainHints: ['petrochina', 'cnpc'], officialPortal: '加油卡充值请通过「中油好客e站」官方 App 或拨打 956100，警惕低价代充油卡诈骗' },
-  { name: '中国石化', category: '政务与反诈', number: '95105888', altNumbers: ['95105988'], aliases: ['中国石化', '中石化', '易捷加油'], domains: ['sinopec.com'], domainHints: ['sinopec'], officialPortal: '加油卡充值请通过「易捷加油」官方 App 或拨打 95105888 核实' }
+  { name: '中国石化', category: '政务与反诈', number: '95105888', altNumbers: ['95105988'], aliases: ['中国石化', '中石化', '易捷加油'], domains: ['sinopec.com'], domainHints: ['sinopec'], officialPortal: '加油卡充值请通过「易捷加油」官方 App 或拨打 95105888 核实' },
+  { name: '中国燃气', category: '政务与反诈', number: '95007', aliases: ['中国燃气', '中燃', '燃气公司'], domains: ['chinagasholdings.com'], domainHints: ['95007'], officialPortal: '燃气费缴纳与安检请通过官方公众号或拨打 95007 核实，警惕冒充上门换阀收费' },
+  { name: '证监会投资者服务热线', category: '政务与反诈', number: '12386', aliases: ['12386', '证监会', '证券投诉'], domains: ['csrc.gov.cn'], domainHints: ['csrc', '12386'], officialPortal: '核实证券期货机构资质请访问中国证监会官网（csrc.gov.cn）或拨打 12386' },
+  { name: '纪检监察机关举报电话', category: '政务与反诈', number: '12388', aliases: ['12388', '纪委', '监委'], domains: ['12388.gov.cn'], domainHints: ['12388'], officialPortal: '纪检监察举报请通过 12388 官网或直接拨打 12388' },
+  { name: '教育部国家学生资助热线', category: '政务与反诈', number: '01066097980', altNumbers: ['01066096590'], aliases: ['助学贷款', '助学金', '学生资助', '教育部资助'], domains: ['xszz.cee.edu.cn', 'moe.gov.cn'], domainHints: ['xszz'], officialPortal: '高校助学金与助学贷款绝不会要求先交“手续费/保证金”或屏幕共享，请向学校资助中心或拨打 010-66097980 核实' }
 ]
 
 export interface Finding {
@@ -838,10 +906,13 @@ export function extractCluesFromText(raw: string): ExtractedClues {
   )
   if (numMatch) out.number = numMatch[0].trim()
 
-  // 4. 提取软件（按高危优先级排序，最多合并 2 个）
+  // 4. 提取软件（按高危优先级排序，最多合并 2 个；未收录的小众软件也从「下载/安装/通过「XXX」」中兜底提取）
   const foundApps = mentionedApps(withoutSite)
   if (foundApps.length) {
     out.app = foundApps.slice(0, 2).map(a => a.name.split('（')[0]).join('、')
+  } else {
+    const customApp = withoutSite.match(/(?:下载|安装|通过|登录|打开|使用)\s*[「《"“]([^」》"”\n]{2,16})[」》"”]/)
+    if (customApp) out.app = customApp[1].trim()
   }
 
   // 5. 提取对方自称身份

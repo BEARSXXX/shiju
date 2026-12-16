@@ -526,13 +526,41 @@ progress { accent-color: #0071e3; }
 .modal-backdrop {
   background: rgba(0, 0, 0, 0.38) !important;
   backdrop-filter: blur(16px) !important;
+  padding: 20px !important;
 }
-.modal {
+.modal,
+.modal.start-modal {
+  width: min(720px, 92vw) !important;
+  max-width: 720px !important;
+  max-height: 90dvh !important;
+  overflow-y: auto !important;
+  padding: 36px 42px !important;
   border-radius: 26px !important;
   border: 0 !important;
   background: #ffffff !important;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.22) !important;
   animation: apple-pop .24s cubic-bezier(.22, 1, .36, 1);
+}
+.modal h2 {
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  color: #1d1d1f !important;
+  margin: 8px 0 14px !important;
+}
+.modal > p {
+  font-size: 16px !important;
+  line-height: 1.78 !important;
+  color: #424245 !important;
+  max-width: none !important;
+}
+.consent-notes {
+  margin: 18px 0 22px !important;
+  padding-top: 16px !important;
+}
+.consent-notes p {
+  font-size: 15px !important;
+  line-height: 1.65 !important;
+  color: #515154 !important;
 }
 .modal-symbol {
   background: rgba(0, 113, 227, 0.09) !important;
@@ -542,7 +570,8 @@ progress { accent-color: #0071e3; }
 .modal .primary {
   background: #0071e3 !important;
   border-radius: 980px !important;
-  padding: 13px 24px !important;
+  padding: 14px 28px !important;
+  font-size: 16px !important;
   font-weight: 600;
   box-shadow: none !important;
 }

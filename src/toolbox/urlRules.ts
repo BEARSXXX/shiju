@@ -87,7 +87,7 @@ export function inspectUrl(raw: string): InspectedUrl | null {
     add('sensitive', '查询参数可能包含敏感信息', '命中参数：' + query.filter(q => q.sensitive).map(q => q.key).join('、') + '（值已隐藏）', '分享前移除敏感参数；参数名和内容检测可能遗漏，请自行检查原始内容。', 'mid')
   }
 
-  // 打通 192 家官方主域名库（仅对真实网页域名做高仿钓鱼检测与官方正牌对照）
+  // 打通 260 家官方主域名库（仅对真实网页域名做高仿钓鱼检测与官方正牌对照）
   let officialOrg: Contact | null = null
   let spoofedOrg: Contact | null = null
   if (web && host && !isIp && !shortHosts.has(host)) {

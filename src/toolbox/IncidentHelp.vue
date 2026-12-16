@@ -1001,11 +1001,11 @@ async function exportNotes() {
         </div>
       </fieldset>
 
-      <!-- 选填：涉及银行或平台，打通 192 家官方热线库 -->
+      <!-- 选填：涉及银行或平台，打通 260 家官方热线库 -->
       <div class="org-picker">
         <div class="org-picker-head">
           <strong><Building2 :size="15"/>涉及哪家银行或支付平台？（选填，下一步直接弹出官方止付热线）</strong>
-          <small>从 192 家官方库直查，避免慌乱中搜索到假客服电话</small>
+          <small>从 260 家官方库直查，避免慌乱中搜索到假客服电话</small>
         </div>
         <div class="org-chips">
           <button

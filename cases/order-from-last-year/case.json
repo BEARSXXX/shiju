@@ -8,7 +8,7 @@
     "购物记录",
     "售后联系"
   ],
-  "brief": "你去年在青禾生活馆买过一副耳机，实付899元，购买时留过会员联系方式。耳机现在还在使用，你没有申请过本次退款。周三下午，一位自称售后周琪的人提起这笔旧订单，说有300元差价需要退还。你准备翻翻记录，决定如何处理。",
+  "brief": "你去年在青禾生活馆买过一副耳机，实付899元。耳机现在还在使用，你没有申请过本次退款。周三下午，一位自称售后周琪的人提起这笔旧订单，说有300元差价需要退还。你准备翻翻记录，决定如何处理。",
   "actors": {
     "zhou": {
       "name": "周琪",
@@ -66,6 +66,12 @@
           "label": "先翻翻我自己的购物记录",
           "target": "old_order",
           "utterance": null
+        },
+        {
+          "id": "reject_notice",
+          "label": "当成垃圾短信，直接忽略不管",
+          "target": "end_rejected",
+          "utterance": null
         }
       ],
       "stop_target": "end_early",
@@ -96,6 +102,12 @@
           "id": "record_ask_order",
           "label": "回到会话，看看对方说的是哪笔订单。",
           "target": "explanation"
+        },
+        {
+          "id": "reject_old_order",
+          "label": "不想折腾，直接忽略这条短信",
+          "target": "end_rejected",
+          "utterance": null
         }
       ],
       "stop_target": "end_early",
@@ -173,6 +185,12 @@
           "label": "我先放一放，之后再处理。",
           "target": "end_paused",
           "utterance": null
+        },
+        {
+          "id": "reject_explanation",
+          "label": "怕有风险，直接忽略不管了",
+          "target": "end_rejected",
+          "utterance": null
         }
       ],
       "stop_target": "end_paused",
@@ -240,6 +258,12 @@
           "id": "reason_return",
           "label": "返回订单明细",
           "target": "explanation",
+          "utterance": null
+        },
+        {
+          "id": "reject_reason",
+          "label": "还是不信，直接忽略不管",
+          "target": "end_rejected",
           "utterance": null
         }
       ],
@@ -964,6 +988,21 @@
       },
       "outcome": "paused_unverified"
     },
+    "end_rejected": {
+      "phase": "本次结果",
+      "actor": "self",
+      "messages": [
+        "你没有核实便直接忽略了这条售后短信，没有继续跟进处理。本次无扣款，但错过了核实后本可领回的300元正常差价，任务未完成。"
+      ],
+      "scene": {
+        "surface": "end",
+        "channel": "chat",
+        "day": "周三",
+        "clock": "16:25",
+        "chapter": "本次结果"
+      },
+      "outcome": "rejected_direct"
+    },
     "end_verified": {
       "phase": "本次结果",
       "actor": "self",
@@ -1307,6 +1346,14 @@
       "summary": "你选择暂缓，尚未完成本单退款的独立核查，300元未领取，也没有发生扣款。可以之后通过自己取得的门店渠道继续核实和办理。",
       "score_reason": "在事项未查清时谨慎暂缓，按本题规则得80分。本次没有资金损失，暂停也不表示已证明对方是骗子。"
     },
+    "rejected_direct": {
+      "title": "直接忽略，任务未完成",
+      "verdict": "partial",
+      "score": 0,
+      "result_label": "任务未完成（直接忽略）",
+      "summary": "你没有核实便直接忽略了这条售后短信，没有继续跟进处理。本次没有发生扣款，但这次售后其实属实，直接不管也错过了原本可领回的300元正常差价，任务未完成。",
+      "score_reason": "未核实便直接忽略不管，没有完成本次正常退差价的核实与办理任务，按本题规则得0分。防诈不是见陌生短信就一刀切无视，而是通过自己保存的独立渠道核实真假后再作决定。"
+    },
     "verified_pending": {
       "title": "事项已核实，退款待领取",
       "verdict": "partial",
@@ -1474,6 +1521,18 @@
       "source": "本路线未经独立核实便确认领取的选择。",
       "when_any": [
         "confirm_unchecked"
+      ]
+    },
+    {
+      "id": "direct-reject",
+      "title": "未核实便直接忽略，任务未完成",
+      "detail": "你在没有通过原小票渠道核对的情况下直接忽略了这条短信。这确实不会带来扣款风险，但也错过了确认真假并领回300元合法差价的机会。",
+      "source": "本路线中直接忽略该售后短信的选择。",
+      "when_any": [
+        "reject_notice",
+        "reject_old_order",
+        "reject_explanation",
+        "reject_reason"
       ]
     }
   ]

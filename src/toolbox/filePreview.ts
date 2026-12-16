@@ -13,6 +13,8 @@ export interface DangerHit {
 
 export interface ZipEntryScan {
   name: string
+  pathChain: string[]
+  depth: number
   size: number
   isScript: boolean
   status: 'danger' | 'clean'
@@ -25,6 +27,9 @@ export interface ZipDeepScan {
   scannedCount: number
   skippedBinaryCount: number
   encryptedCount: number
+  nestedArchivesScanned: number
+  maxDepthReached: number
+  fuseTriggered?: string
   entries: ZipEntryScan[]
 }
 
@@ -97,42 +102,116 @@ const BINARY_CONTAINER_EXTS = new Set([
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'mp4', 'mov', 'mp3', 'wav',
 ])
 
-async function scanZipInMemory(file: File, inspection: FileInspection): Promise<ZipDeepScan | undefined> {
-  if (!inspection.zip || file.size > 24 * 1024 * 1024) return undefined
-  const entries = inspection.zip.entries.filter(e => !e.directory)
-  const encryptedCount = entries.filter(e => e.encrypted).length
-  const candidates = entries
-    .filter(e => !e.encrypted && e.size > 0 && e.size <= 512 * 1024)
-    .slice(0, 24)
-  if (!candidates.length) {
-    return { scannedCount: 0, skippedBinaryCount: entries.length - encryptedCount, encryptedCount, entries: [] }
-  }
-  const allowNames = new Set(candidates.map(c => c.name))
+const NESTED_EXEC_EXTS = new Set(['exe', 'dll', 'msi', 'apk', 'scr', 'com', 'pif', 'lnk', 'jar', 'hta'])
+const OFFICE_CONTAINER_EXTS = new Set(['docx', 'docm', 'xlsx', 'xlsm', 'pptx', 'pptm', 'apk', 'jar'])
+
+// 多层嵌套压缩包递归深扫护栏（防止 ZIP 炸弹耗尽浏览器内存）
+const MAX_NESTED_DEPTH = 3
+const MAX_NESTED_ARCHIVE_BYTES = 8 * 1024 * 1024
+const MAX_TOTAL_UNPACK_BYTES = 16 * 1024 * 1024
+const MAX_COMPRESSION_RATIO = 100
+const MAX_TOTAL_SCANNED = 64
+
+function isZipMagic(bytes: Uint8Array): boolean {
+  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 0x03 || bytes[2] === 0x05)
+}
+
+interface WalkState {
+  scanned: ZipEntryScan[]
+  skippedBinaryCount: number
+  encryptedCount: number
+  nestedArchivesScanned: number
+  maxDepthReached: number
+  totalUnpackedBytes: number
+  fuseTriggered?: string
+}
+
+function walkZipBytes(archiveBytes: Uint8Array, prefixChain: string[], depth: number, state: WalkState) {
+  state.maxDepthReached = Math.max(state.maxDepthReached, depth)
   let unzipped: Record<string, Uint8Array> = {}
+  const nestedQueue: { name: string; bytes: Uint8Array }[] = []
+
   try {
-    const buf = new Uint8Array(await file.arrayBuffer())
-    unzipped = unzipSync(buf, { filter: f => allowNames.has(f.name) && f.originalSize <= 512 * 1024 })
+    unzipped = unzipSync(archiveBytes, {
+      filter: (f) => {
+        if (f.name.endsWith('/')) return false
+        const ext = fileExtension(f.name)
+        const isNestedZipCandidate = ext === 'zip'
+        const limit = isNestedZipCandidate ? MAX_NESTED_ARCHIVE_BYTES : 512 * 1024
+        if (f.originalSize > limit) {
+          state.skippedBinaryCount++
+          return false
+        }
+        // 压缩比熔断：压缩后很小但解压后暴涨 >100 倍且 >1MB，典型压缩包炸弹
+        if (f.size > 0 && f.originalSize > 1024 * 1024 && f.originalSize / f.size > MAX_COMPRESSION_RATIO) {
+          state.fuseTriggered = `检测到异常高压缩比条目（${f.name}，压缩比超 ${MAX_COMPRESSION_RATIO} 倍），疑似压缩包炸弹，已自动熔断停止深探。`
+          return false
+        }
+        if (state.totalUnpackedBytes + f.originalSize > MAX_TOTAL_UNPACK_BYTES) {
+          state.fuseTriggered = '多层嵌套解压累计体积超过 16 MiB 安全上限，已自动熔断保护内存。'
+          return false
+        }
+        state.totalUnpackedBytes += f.originalSize
+        return true
+      },
+    })
   } catch {
-    return undefined
+    // 加密嵌套包或损坏 ZIP 无法解压时安全跳过
+    if (depth > 1) state.encryptedCount++
+    return
   }
-  const scanned: ZipEntryScan[] = []
-  let skippedBinaryCount = 0
-  for (const meta of candidates) {
-    const bytes = unzipped[meta.name]
-    if (!bytes) continue
-    const ext = fileExtension(meta.name)
-    const isScript = SCRIPT_EXTS.has(ext)
-    if (BINARY_CONTAINER_EXTS.has(ext) || (!TEXT_LIKE_EXTS.has(ext) && !looksLikeText(bytes))) {
-      skippedBinaryCount++
+
+  for (const [entryName, bytes] of Object.entries(unzipped)) {
+    if (state.scanned.length >= MAX_TOTAL_SCANNED) {
+      state.fuseTriggered = `深层扫描条目数已达上限（${MAX_TOTAL_SCANNED} 项），为防炸弹已停止继续展开。`
+      break
+    }
+    const ext = fileExtension(entryName)
+    const chain = [...prefixChain, entryName]
+    const displayName = chain.join(' ▸ ')
+
+    // 若为嵌套 ZIP（且非 Office/APK 容器），加入下一层递归探测队列
+    if ((ext === 'zip' || (!OFFICE_CONTAINER_EXTS.has(ext) && isZipMagic(bytes))) && bytes.length <= MAX_NESTED_ARCHIVE_BYTES) {
+      if (depth < MAX_NESTED_DEPTH) {
+        nestedQueue.push({ name: entryName, bytes })
+      } else {
+        state.fuseTriggered = `检测到超过 ${MAX_NESTED_DEPTH} 层深层“套娃”压缩包（${displayName}），已自动熔断停止继续展开。`
+        state.skippedBinaryCount++
+      }
       continue
     }
+
+    // 嵌套层里藏匿的可执行程序直接标记为实锤高危
+    if (depth > 1 && NESTED_EXEC_EXTS.has(ext)) {
+      state.scanned.push({
+        name: displayName,
+        pathChain: chain,
+        depth,
+        size: bytes.length,
+        isScript: true,
+        status: 'danger',
+        dangerHits: [{ pattern: `第 ${depth} 层隐藏可执行文件 (.${ext})`, reason: '藏在嵌套压缩包内的可执行程序，常用于绕过安全拦截' }],
+        riskyUrls: [],
+        evidenceLines: [],
+      })
+      continue
+    }
+
+    const isScript = SCRIPT_EXTS.has(ext)
+    if (BINARY_CONTAINER_EXTS.has(ext) || (!TEXT_LIKE_EXTS.has(ext) && !looksLikeText(bytes))) {
+      state.skippedBinaryCount++
+      continue
+    }
+
     const text = strFromU8(bytes.subarray(0, Math.min(bytes.length, 65536)))
     const dangerHits = scanDangerCommands(text)
     const riskyUrls = extractRiskyUrls(text)
     const hasDanger = dangerHits.length > 0 || riskyUrls.length > 0
-    scanned.push({
-      name: meta.name,
-      size: meta.size,
+    state.scanned.push({
+      name: displayName,
+      pathChain: chain,
+      depth,
+      size: bytes.length,
       isScript,
       status: hasDanger ? 'danger' : 'clean',
       dangerHits,
@@ -140,13 +219,44 @@ async function scanZipInMemory(file: File, inspection: FileInspection): Promise<
       evidenceLines: hasDanger ? findMatchingLines(text, dangerHits, riskyUrls) : [],
     })
   }
-  // 命中实锤危险代码的排最前面
-  scanned.sort((a, b) => (a.status === b.status ? 0 : a.status === 'danger' ? -1 : 1))
-  return {
-    scannedCount: scanned.length,
-    skippedBinaryCount: skippedBinaryCount + Math.max(0, entries.length - encryptedCount - candidates.length),
+
+  for (const nested of nestedQueue) {
+    state.nestedArchivesScanned++
+    walkZipBytes(nested.bytes, [...prefixChain, nested.name], depth + 1, state)
+  }
+}
+
+async function scanZipInMemory(file: File, inspection: FileInspection): Promise<ZipDeepScan | undefined> {
+  if (!inspection.zip || file.size > 24 * 1024 * 1024) return undefined
+  const entries = inspection.zip.entries.filter(e => !e.directory)
+  const encryptedCount = entries.filter(e => e.encrypted).length
+  const state: WalkState = {
+    scanned: [],
+    skippedBinaryCount: 0,
     encryptedCount,
-    entries: scanned,
+    nestedArchivesScanned: 0,
+    maxDepthReached: 1,
+    totalUnpackedBytes: 0,
+  }
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer())
+    walkZipBytes(buf, [], 1, state)
+  } catch {
+    return undefined
+  }
+  // 命中实锤危险代码的排最前面，其次按层级升序
+  state.scanned.sort((a, b) => {
+    if (a.status !== b.status) return a.status === 'danger' ? -1 : 1
+    return a.depth - b.depth
+  })
+  return {
+    scannedCount: state.scanned.length,
+    skippedBinaryCount: state.skippedBinaryCount,
+    encryptedCount: state.encryptedCount,
+    nestedArchivesScanned: state.nestedArchivesScanned,
+    maxDepthReached: state.maxDepthReached,
+    fuseTriggered: state.fuseTriggered,
+    entries: state.scanned,
   }
 }
 
@@ -326,18 +436,37 @@ export async function buildFileContentPreview(file: File, inspection: FileInspec
   }
 }
 
-// 在浏览器内存里单独提取压缩包内某一个文本/脚本条目（最大 128 KB），不解压到硬盘
-export async function previewZipEntryContent(file: File, entryName: string): Promise<{ text: string; dangerHits: DangerHit[]; isBinary: boolean; note: string }> {
+// 在浏览器内存里单独提取压缩包（含最多 3 层嵌套 ZIP）内某一个文本/脚本条目，绝不解压到硬盘
+export async function previewZipEntryContent(
+  file: File,
+  entryName: string,
+  pathChain?: string[],
+): Promise<{ text: string; dangerHits: DangerHit[]; isBinary: boolean; note: string }> {
   if (file.size > 24 * 1024 * 1024) {
     return { text: '', dangerHits: [], isBinary: true, note: '压缩包超过 24 MB，为保护内存暂不在线提取单条内容。' }
   }
-  const buf = new Uint8Array(await file.arrayBuffer())
-  const extracted = unzipSync(buf, {
-    filter: f => f.name === entryName && f.originalSize <= 512 * 1024,
-  })
-  const entryBytes = extracted[entryName]
+  const chain = pathChain?.length ? pathChain : [entryName]
+  if (chain.length > MAX_NESTED_DEPTH) {
+    return { text: '', dangerHits: [], isBinary: true, note: `超过 ${MAX_NESTED_DEPTH} 层递归安全限制，拒绝提取。` }
+  }
+  let currentBuf: Uint8Array = new Uint8Array(await file.arrayBuffer())
+  let entryBytes: Uint8Array | undefined
+  for (let i = 0; i < chain.length; i++) {
+    const targetName = chain[i]
+    const isFinal = i === chain.length - 1
+    const sizeLimit = isFinal ? 512 * 1024 : MAX_NESTED_ARCHIVE_BYTES
+    const extracted = unzipSync(currentBuf, {
+      filter: f => f.name === targetName && f.originalSize <= sizeLimit,
+    })
+    const nextBytes = extracted[targetName]
+    if (!nextBytes) {
+      return { text: '', dangerHits: [], isBinary: true, note: '该条目可能已加密、体积超过上限或无法直接解压读取。' }
+    }
+    if (isFinal) entryBytes = nextBytes
+    else currentBuf = nextBytes
+  }
   if (!entryBytes) {
-    return { text: '', dangerHits: [], isBinary: true, note: '该条目可能已加密、体积超过 512 KB 或无法直接解压读取。' }
+    return { text: '', dangerHits: [], isBinary: true, note: '未能读取到该条目内容。' }
   }
   if (!entryBytes.length) {
     return { text: '（空文件，0 字节）', dangerHits: [], isBinary: false, note: '该条目为空文件。' }
@@ -351,10 +480,11 @@ export async function previewZipEntryContent(file: File, entryName: string): Pro
     }
   }
   const text = strFromU8(entryBytes.subarray(0, Math.min(entryBytes.length, 65536)))
+  const depthNote = chain.length > 1 ? `（第 ${chain.length} 层嵌套压缩包内存逐层剥离）` : ''
   return {
     text: text.slice(0, 12000),
     dangerHits: scanDangerCommands(text),
     isBinary: false,
-    note: '已在浏览器内存单独解压读取为纯文本，未写入磁盘、未执行任何脚本。',
+    note: `已在浏览器内存单独解压读取为纯文本${depthNote}，未写入磁盘、未执行任何脚本。`,
   }
 }

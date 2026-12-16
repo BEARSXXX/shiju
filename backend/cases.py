@@ -64,8 +64,8 @@ def validate_case(case: dict) -> None:
         if outcome.get('verdict') == 'partial':
             score = outcome.get('score')
             reason = outcome.get('score_reason')
-            if type(score) is not int or not 0 < score < 100 or not isinstance(reason, str) or not reason.strip():
-                raise CaseError('部分止损结局需要 1 至 99 的整数分数和评分理由')
+            if type(score) is not int or not 0 <= score < 100 or not isinstance(reason, str) or not reason.strip():
+                raise CaseError('部分止损或未完成结局需要 0 至 99 的整数分数和评分理由')
     for node in case['nodes'].values():
         flags.update(node.get('sets', []))
         for action in node.get('actions', []):

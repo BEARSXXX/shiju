@@ -100,12 +100,20 @@ SEVERITY_LABELS: dict[str, str] = {
     'medium': '中危',
     'low': '低危',
     'info': '提示/无风险',
+    '极高': '极高危',
+    '高': '高危',
+    '中': '中危',
+    '低': '低危',
+    '无威胁': '无威胁',
 }
 
 CONFIDENCE_LABELS: dict[str, str] = {
     'high': '高可信度',
     'medium': '中可信度',
     'low': '低可信度',
+    '高': '高可信度',
+    '中': '中可信度',
+    '低': '低可信度',
 }
 
 _REPORT_CACHE: dict[str, dict[str, Any]] = {}
@@ -491,14 +499,17 @@ def _extract_tags_classes(items: Any) -> list[str]:
     for item in items:
         if isinstance(item, dict):
             tags = item.get('tags')
+            added = False
             if isinstance(tags, list):
                 for t in tags:
                     st = str(t).strip()
                     if st and st not in out:
                         out.append(st)
-            t_type = str(item.get('tags_type') or '').strip()
-            if t_type and t_type not in out:
-                out.append(t_type)
+                        added = True
+            if not added:
+                t_type = str(item.get('tags_type') or '').strip()
+                if t_type and t_type not in out:
+                    out.append(t_type)
         elif isinstance(item, str) and item.strip() and item.strip() not in out:
             out.append(item.strip())
     return out[:8]
@@ -567,11 +578,19 @@ def query_host_intel(target: str) -> dict[str, Any]:
         raise AnalysisError(502, f'微步威胁情报查询未成功（{msg or f"状态码 {code}"}）。')
 
     raw_data = payload.get('data') if isinstance(payload.get('data'), dict) else {}
-    entry = raw_data.get(host)
-    if not isinstance(entry, dict) and raw_data:
-        first_val = next(iter(raw_data.values()))
+    # v3/scene/dns 返回 data.domains[host]；v3/scene/ip_reputation 返回 data[host]（兼容 data.ips[host]）
+    container = raw_data
+    if kind == 'domain' and isinstance(raw_data.get('domains'), dict):
+        container = raw_data['domains']
+    elif kind == 'ip' and isinstance(raw_data.get('ips'), dict):
+        container = raw_data['ips']
+    entry = container.get(host)
+    if not isinstance(entry, dict) and container:
+        first_val = next(iter(container.values()))
         entry = first_val if isinstance(first_val, dict) else {}
     entry = entry or {}
+    if isinstance(entry.get('permalink'), str) and entry['permalink'].strip():
+        permalink = entry['permalink'].strip()
 
     is_malicious = bool(entry.get('is_malicious', False))
     severity_raw = str(entry.get('severity') or ('high' if is_malicious else 'info')).lower()
