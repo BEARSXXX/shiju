@@ -19,7 +19,7 @@ defineEmits<{start:[item: CaseInfo]}>()
 </script>
 <template>
   <div class="new-home">
-    <div class="home-intro"><div><span class="home-kicker"><i></i> 识局 · 情境体验计划</span><h1>如果是你，<br>故事会怎么继续<span>？</span></h1><p>这里会有暗藏骗局的经历，也会有不涉及诈骗、只需办好一件事的日常。<br>按你的判断推进事情、保护自己，看看最后能得多少分。</p></div><div class="home-index"><Fingerprint :size="66" :stroke-width=".7"/><span>亲历 · 判断 · 回看</span><small>INTERACTIVE STORIES</small></div></div>
+    <div class="home-intro"><div><span class="home-kicker"><i></i> 识局 · 情境体验计划</span><h1>如果是你，<br>故事会怎么继续<span>？</span></h1><p class="home-lead">这里既有<strong class="lead-risk">暗藏骗局</strong>的经历，也有<strong class="lead-normal">不涉及诈骗、只需办好一件事的正常日常</strong>。<br>按你的判断<strong class="lead-key">独立核实、推进事情并保护自己</strong>，看看最后能得多少分。</p></div><div class="home-index"><Fingerprint :size="66" :stroke-width=".7"/><span>亲历 · 判断 · 回看</span><small>INTERACTIVE STORIES</small></div></div>
     <ScoreSummary :scores="scores" :available="cases.length" dark />
     <div class="story-section-title"><span>选择一段经历</span><small>{{cases.length}} 段可体验<span v-if="pendingCount"> · {{pendingCount}} 段待添加</span></small></div>
     <article v-for="(item,i) in cases" :key="item.id" class="featured-story" :class="{'text-story':item.id !== 'extra-700' && !covers[item.id]}">
@@ -158,6 +158,26 @@ defineEmits<{start:[item: CaseInfo]}>()
   color: #515154;
   font-size: 13.5px;
   font-weight: 500;
+}
+.home-lead {
+  max-width: 760px !important;
+}
+.home-lead strong {
+  font-weight: 700;
+  padding: 0 3px;
+  border-radius: 4px;
+}
+.home-lead .lead-risk {
+  color: #9a3412;
+  background: linear-gradient(transparent 62%, rgba(220, 38, 38, 0.14) 62%);
+}
+.home-lead .lead-normal {
+  color: #0e5a36;
+  background: linear-gradient(transparent 58%, rgba(22, 163, 74, 0.18) 58%);
+}
+.home-lead .lead-key {
+  color: #1d1d1f;
+  padding: 0 1px;
 }
 @media(max-width:680px) {
   .pending-stories { grid-template-columns: 1fr; gap: 14px; }

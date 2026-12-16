@@ -51,12 +51,14 @@ const rank = computed(() => average.value === null ? null : [...titles].reverse(
 .not-earned .rank-symbol { background:#e1e9ed; border-color:#bacdd5; color:#547180; }
 .not-earned strong { color:#547180; }
 .score-rules { border-top:1px solid #c6d8df; }
+.score-rules[open] { padding-bottom:24px; }
 .score-rules summary { display:flex; align-items:center; justify-content:space-between; min-height:48px; gap:10px; cursor:pointer; font-size:var(--type-caption); list-style:none; }
+.score-rules summary svg { transition:transform 0.22s ease; }
 .score-rules summary::-webkit-details-marker { display:none; }
 .score-rules[open] summary svg { transform:rotate(180deg); }
 .score-rules summary:focus-visible { outline:2px solid #6d99ae; outline-offset:3px; }
 .score-rules p { margin:0 0 18px; font-size:var(--type-caption); line-height:1.75; }
-.title-levels { list-style:none; padding:0; margin:0 0 24px; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+.title-levels { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
 .title-levels li { display:grid; gap:5px; border:1px solid #bacdd5; border-radius:10px; padding:12px; }
 .title-levels span,.title-levels small { font-size:15px; }
 .title-levels b { font-size:17px; font-weight:600; }

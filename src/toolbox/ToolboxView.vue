@@ -272,20 +272,22 @@ onBeforeUnmount(() => {
       </div>
 
       <div ref="panel" tabindex="-1" class="panel-wrap full-canvas">
-        <KeepAlive>
-          <component
-            v-if="mountedTool"
-            :key="mountedTool.id"
-            :is="mountedTool.component"
-            v-bind="mountedTool.id === 'safety' ? { tab: safetyTab } : {}"
-            @update:tab="safetyTab = $event"
-            @check-app="openChannelCheck"
-            @send-to-message="openTool('message')"
-            @open-tool="openTool"
-            @check-qr="openTool('qr')"
-            @check-file="openTool('file')"
-          />
-        </KeepAlive>
+        <Transition name="tool-swap" mode="out-in">
+          <KeepAlive>
+            <component
+              v-if="mountedTool"
+              :key="mountedTool.id"
+              :is="mountedTool.component"
+              v-bind="mountedTool.id === 'safety' ? { tab: safetyTab } : {}"
+              @update:tab="safetyTab = $event"
+              @check-app="openChannelCheck"
+              @send-to-message="openTool('message')"
+              @open-tool="openTool"
+              @check-qr="openTool('qr')"
+              @check-file="openTool('file')"
+            />
+          </KeepAlive>
+        </Transition>
       </div>
     </div>
   </div>

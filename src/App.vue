@@ -156,13 +156,14 @@ onMounted(async () => {
 onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.removeEventListener('keydown',modalKeys) })
 </script>
 <template>
-  <div class="app-shell" :class="{'in-play':view==='play','at-home':view==='home'}">
+  <div class="app-shell" :class="{'in-play':view==='play','at-home':view==='home'||view==='result','at-toolbox':view==='toolbox'}">
     <aside class="sidebar" :class="{expanded:mobileMenu}">
       <button class="brand" @click="navigate('home')" aria-label="识局首页"><span class="brand-mark"><Fingerprint :size="29" /></span><span>识局<small>SHIJU</small></span></button>
       <div class="workspace-label">反诈情境实验室 <span>β</span></div>
-      <nav aria-label="主导航">
-        <button :aria-current="view==='home' ? 'page' : undefined" :class="{active:view==='home'||view==='play'}" @click="navigate('home')"><Layers3 :size="19"/><span>情境演练</span><span class="nav-dot" v-if="view==='home'||view==='play'"></span></button>
-        <button :class="{active:view==='toolbox'}" :aria-current="view==='toolbox' ? 'page' : undefined" @click="navigate('toolbox')"><Wrench :size="19"/><span>反诈工具箱</span><span v-if="view==='toolbox'" class="nav-dot"></span></button>
+      <nav aria-label="主导航" class="mode-switcher" :class="{ 'is-toolbox': view==='toolbox' }">
+        <span class="nav-slider" :class="{ right: view==='toolbox' }" aria-hidden="true"></span>
+        <button type="button" :aria-current="view==='home' ? 'page' : undefined" :class="{active:view==='home'||view==='play'||view==='result'}" @click="navigate('home')"><Layers3 :size="17"/><span>情境演练</span></button>
+        <button type="button" :class="{active:view==='toolbox'}" :aria-current="view==='toolbox' ? 'page' : undefined" @click="navigate('toolbox')"><Wrench :size="17"/><span>反诈工具箱</span></button>
       </nav>
       <div class="side-note"><span class="little-line"></span><p>先停一下，<br>再看清一点。</p><span>每一次查证，都是主动权。</span></div>
       <div class="team"><span class="team-avatar">16</span><div>反诈宣传队<small>软件结构设计 · 课程项目</small></div></div>
@@ -170,17 +171,17 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
     <main class="main">
       <header class="topbar"><button class="mobile-toggle icon-btn" aria-label="展开导航" @click="mobileMenu=!mobileMenu"><Menu :size="22"/></button><div class="breadcrumb">识局实验室 <ChevronRight :size="14"/> <span>{{view==='home'?'情境演练':view==='play'?'正在演练':view==='toolbox'?'反诈工具箱':'本次成绩'}}</span></div><span class="top-status"><i></i>{{view==='toolbox'?'本机工具':'安全模拟环境'}}</span></header>
       <div class="error-banner" v-if="error" role="alert"><Info :size="18"/><span>{{error}}</span><button @click="error=''" aria-label="关闭提示"><X :size="18"/></button></div>
-      <div v-if="loading" class="loading-page"><span class="spinner"></span><p>正在准备情境…</p></div>
+      <Transition name="page-fade" mode="out-in">
+        <div v-if="loading" key="loading" class="loading-page"><span class="spinner"></span><p>正在准备情境…</p></div>
+        <HomeScreen v-else-if="view==='home'" key="home" :cases="cases" :busy="busy" :scores="bestScores" @start="consentCase=$event" />
+        <ToolboxView v-else-if="view==='toolbox'" key="toolbox" @home="navigate('home')" />
+        <RentalScene v-else-if="view==='play' && current?.case_id==='keys-in-hand'" :key="'play-' + current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
+        <OnboardingDesk v-else-if="view==='play' && current?.case_id==='onboarding-monday'" :key="'play-' + current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
+        <OrderDesktop v-else-if="view==='play' && current?.case_id==='order-from-last-year'" :key="'play-' + current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
+        <TradeScene v-else-if="view==='play' && current && ['market','courtyard'].includes(current.scene.surface)" :key="'play-' + current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
+        <ImmersiveScene v-else-if="view==='play' && current" :key="'play-' + current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
 
-      <HomeScreen v-else-if="view==='home'" :cases="cases" :busy="busy" :scores="bestScores" @start="consentCase=$event" />
-      <ToolboxView v-else-if="view==='toolbox'" @home="navigate('home')" />
-      <RentalScene v-else-if="view==='play' && current?.case_id==='keys-in-hand'" :key="current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
-      <OnboardingDesk v-else-if="view==='play' && current?.case_id==='onboarding-monday'" :key="current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
-      <OrderDesktop v-else-if="view==='play' && current?.case_id==='order-from-last-year'" :key="current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
-      <TradeScene v-else-if="view==='play' && current && ['market','courtyard'].includes(current.scene.surface)" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
-      <ImmersiveScene v-else-if="view==='play' && current" :key="current.id" :session="current" :busy="busy" :tool="openedTool" :error="error" @action="submit" @leave="navigate('home')" @close-tool="openedTool=null" />
-
-      <div v-else-if="view==='result' && result" class="page review-page">
+        <div v-else-if="view==='result' && result" key="result" class="page review-page">
         <section class="review-hero" :class="result.verdict">
           <span class="result-label">本次演练得分</span>
           <div class="score-value" v-if="result.score !== null">{{result.score}} <small>/ 100 分</small></div>
@@ -216,9 +217,12 @@ onUnmounted(() => { window.removeEventListener('pagehide',leavePage); window.rem
         </section>
         <button class="primary" @click="navigate('home')">回到首页 <ArrowRight :size="18"/></button>
       </div>
+      </Transition>
     </main>
 
-    <div class="modal-backdrop" v-if="consentCase" @click.self="!busy&&(consentCase=null)"><section class="modal start-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title"><button class="modal-close icon-btn" aria-label="关闭" @click="consentCase=null" :disabled="busy"><X :size="21"/></button><span class="modal-symbol"><Fingerprint :size="31"/></span><span class="eyebrow">{{consentCase.id==="keys-in-hand"?"墨尔本 · 新学期前":"BEFORE YOU BEGIN"}}</span><h2 id="consent-title">{{consentCase.title}}</h2><p>{{consentCase.brief}}</p><div v-if="consentCase.id==='keys-in-hand'" class="consent-notes"><p><Check :size="16"/>今天的安排：与带看人许明实地看房。</p><p><Check :size="16"/>见面地点：公寓楼下一楼，物业办公室的对面。</p><p><Check :size="16"/>你可以自己走动、观察，再决定是否签下这间房。</p></div><div v-else class="consent-notes"><p><Check :size="16"/>你知道这是一次教学模拟，情节仍值得认真判断。</p><p><Check :size="16"/>所有操作发生在演练内，不使用真实个人信息。</p><p><Check :size="16"/>你可以随时暂停或退出，完成后立即查看本次得分。</p></div><button class="primary full" @click="start" :disabled="busy">{{busy?'正在准备…':'我已了解，进入情境'}}<ArrowRight :size="18"/></button><span class="modal-foot">{{consentCase.duration}} · 不计时催促你的操作</span></section></div>
+    <Transition name="modal-fade">
+      <div class="modal-backdrop" v-if="consentCase" @click.self="!busy&&(consentCase=null)"><section class="modal start-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title"><button class="modal-close icon-btn" aria-label="关闭" @click="consentCase=null" :disabled="busy"><X :size="21"/></button><span class="modal-symbol"><Fingerprint :size="31"/></span><span class="eyebrow">{{consentCase.id==="keys-in-hand"?"墨尔本 · 新学期前":"BEFORE YOU BEGIN"}}</span><h2 id="consent-title">{{consentCase.title}}</h2><p>{{consentCase.brief}}</p><div v-if="consentCase.id==='keys-in-hand'" class="consent-notes"><p><Check :size="16"/>今天的安排：与带看人许明实地看房。</p><p><Check :size="16"/>见面地点：公寓楼下一楼，物业办公室的对面。</p><p><Check :size="16"/>你可以自己走动、观察，再决定是否签下这间房。</p></div><div v-else class="consent-notes"><p><Check :size="16"/>你知道这是一次教学模拟，情节仍值得认真判断。</p><p><Check :size="16"/>所有操作发生在演练内，不使用真实个人信息。</p><p><Check :size="16"/>你可以随时暂停或退出，完成后立即查看本次得分。</p></div><button class="primary full" @click="start" :disabled="busy">{{busy?'正在准备…':'我已了解，进入情境'}}<ArrowRight :size="18"/></button><span class="modal-foot">{{consentCase.duration}} · 不计时催促你的操作</span></section></div>
+    </Transition>
 
   </div>
 </template>

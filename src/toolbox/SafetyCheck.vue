@@ -62,10 +62,12 @@ function move(event: KeyboardEvent) {
     </div>
 
     <div id="safety-content" role="tabpanel" :aria-labelledby="'safety-tab-' + tab">
-      <KeepAlive>
-        <FileCheck v-if="tab === 'file'" embedded @open-tool="$emit('open-tool', $event)"/>
-        <QrPreview v-else :key="tab" :mode="tab" embedded @open-tool="$emit('open-tool', $event)"/>
-      </KeepAlive>
+      <Transition name="tab-swap" mode="out-in">
+        <KeepAlive>
+          <FileCheck v-if="tab === 'file'" key="file" embedded @open-tool="$emit('open-tool', $event)"/>
+          <QrPreview v-else :key="tab" :mode="tab" embedded @open-tool="$emit('open-tool', $event)"/>
+        </KeepAlive>
+      </Transition>
     </div>
 
     <!-- 微步在线云端威胁情报配额总览 & 个人免费自配引导 -->
